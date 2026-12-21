@@ -25,6 +25,16 @@ var status_label: Label
 var selected_label: Label
 var reset_confirm: ConfirmationDialog
 
+var progress: Label
+var guest_panel: PanelContainer
+var guest: VBoxContainer
+var supplier: PanelContainer
+var actions: HBoxContainer
+var exchange: HBoxContainer
+var toggle: Button
+var selected := ""
+var shopping := false
+
 func _ready() -> void:
 	_build_ui()
 	state.new_run()
@@ -105,6 +115,8 @@ func _build_ui() -> void:
 	header.add_child(_label("강호만물상", 29))
 	date_label = _label("", 22, GREEN)
 	header.add_child(date_label)
+	progress = _label("", 19, GREEN)
+	header.add_child(progress)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -118,6 +130,11 @@ func _build_ui() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
 
+	guest_panel = _panel()
+	body.add_child(guest_panel)
+	guest = VBoxContainer.new()
+	guest.add_theme_constant_override("separation", 12)
+	guest_panel.add_child(guest)
 	var left := _panel()
 	body.add_child(left)
 	var left_col := VBoxContainer.new()
@@ -142,7 +159,25 @@ func _build_ui() -> void:
 	expand_button.pressed.connect(_on_expand)
 	left_col.add_child(expand_button)
 
+	actions = HBoxContainer.new()
+	left_col.add_child(actions)
+	for action in ["sale", "gift"]:
+		var button := _button("판매" if action == "sale" else "선물", true)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_trade.bind(action))
+		actions.add_child(button)
+
+	exchange = HBoxContainer.new()
+	actions.add_child(exchange)
+	var accept := _button("교환 수락", true)
+	accept.pressed.connect(_trade.bind("swap"))
+	exchange.add_child(accept)
+	var reject := _button("거절")
+	reject.pressed.connect(_decline)
+	exchange.add_child(reject)
+
 	var right := _panel()
+	supplier = right
 	body.add_child(right)
 	var right_col := VBoxContainer.new()
 	right_col.add_theme_constant_override("separation", 10)
@@ -177,11 +212,14 @@ func _build_ui() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer.add_child(status_label)
+	toggle = _button("공급상인")
+	toggle.pressed.connect(_toggle)
+	footer.add_child(toggle)
 	var reset := _button("다시 시작")
 	reset.pressed.connect(func(): reset_confirm.popup_centered())
 	footer.add_child(reset)
 	next_button = _button("다음 날", true)
-	next_button.pressed.connect(_on_next_day)
+	next_button.pressed.connect(_advance)
 	footer.add_child(next_button)
 	reset_confirm = ConfirmationDialog.new()
 	reset_confirm.title = "새로운 테스트"
@@ -201,6 +239,9 @@ func _refresh(message: String) -> void:
 	silver_label.text = "은자  %d" % state.silver
 	space_label.text = "창고  %d / %d" % [state.slots_used(), state.capacity()]
 	status_label.text = message
+	_refresh_guest()
+	if selected != "":
+		_show_item(selected)
 	_refresh_inventory()
 	_refresh_supplier()
 	var cost := state.next_upgrade_cost()
@@ -264,7 +305,8 @@ func _refresh_supplier() -> void:
 
 func _show_item(item_id: String) -> void:
 	var item: Dictionary = state.catalog[item_id]
-	selected_label.text = "%s · %s · 보유 %d개\n%s" % [item.name, item.rarity, int(state.inventory.get(item_id, 0)), item.description]
+	selected = item_id
+	selected_label.text = "%s · %s · 판매가 %d은자 · 보유 %d개\n%s" % [item.name, item.rarity, int(item.sell_price), int(state.inventory.get(item_id, 0)), item.description]
 
 func _on_buy(item_id: String) -> void:
 	var error := state.purchase_error(item_id)
@@ -296,5 +338,77 @@ func _on_next_day() -> void:
 func _on_reset() -> void:
 	state.new_run()
 	interest_select.select(0)
+	selected = ""
+	shopping = false
 	selected_label.text = "물품을 선택하면 용도를 확인할 수 있어."
 	_refresh("새로운 여정을 시작했어.")
+
+func _advance() -> void:
+	shopping = false
+	selected = ""
+	selected_label.text = "창고에서 물품을 선택해."
+	if not state.opened:
+		state.open_shop()
+	elif not state.current.is_empty():
+		state.finish_visit()
+	else:
+		_on_next_day()
+		return
+	_refresh("오늘 영업을 마쳤어." if state.current.is_empty() else "손님의 이야기를 들어 보자.")
+
+func _toggle() -> void:
+	shopping = not shopping
+	_refresh("매입 후 응대로 돌아갈 수 있어." if shopping else "응대를 계속하자.")
+
+func _trade(action: String) -> void:
+	var item: String = state.visit.offer.give if action == "swap" else selected
+	if item == "":
+		status_label.text = "먼저 창고에서 물품을 선택해."
+		return
+	var error := state.trade(action, item)
+	if error != "":
+		status_label.text = error
+		return
+	var change: int = state.visit.trades.back().favor
+	_refresh("%s · %s 완료  |  호감도 +%d" % [state.catalog[item].name, {"sale":"판매","swap":"교환","gift":"선물"}[action], change])
+
+func _decline() -> void:
+	state.decline()
+	_refresh("교환을 거절했어.")
+
+func _refresh_guest() -> void:
+	_clear(guest)
+	var person := state.current
+	var active := not person.is_empty()
+	toggle.visible = active
+	toggle.text = "응대로 돌아가기" if shopping else "공급상인"
+	supplier.visible = not active or shopping
+	guest_panel.visible = not supplier.visible
+	actions.visible = guest_panel.visible
+	next_button.text = "거래 종료" if active else ("다음 날" if state.opened else "영업 시작")
+	progress.text = "방문객 %d / %d  ·  남은 손님 %d명" % [state.total - state.queue.size(), state.total, state.queue.size()] if state.opened else "영업 준비"
+	if state.invasion_reached():
+		progress.text = "영업 종료"
+	if not active:
+		return
+	var p: Dictionary = state.profiles[person.id]
+	guest.add_child(_label("%s    ·    %s    ·    %d은자" % [p.name, person.rank, person.silver], 24))
+	var portrait := _label("초상 준비 중", 18, MUTED)
+	portrait.add_theme_stylebox_override("normal", _style(Color("#e7d7b7"), Color("#bfab87")))
+	portrait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	portrait.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	guest.add_child(portrait)
+	guest.add_child(_label("호감도  %d / 100    ·    %s" % [person.favor, state.relationship()], 20, GREEN))
+	var missing := state.needs()
+	var line := _label(p.idle if missing.is_empty() else person.requests[0].line)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guest.add_child(line)
+	var names: Array[String] = []
+	for item in missing:
+		names.append("%s ×%d" % [state.catalog[item].name, missing[item]])
+	guest.add_child(_label("필요 물품    " + ("없음" if names.is_empty() else " 또는 ".join(names)), 18, GREEN))
+	var offer: Dictionary = state.visit.offer
+	exchange.visible = not offer.is_empty()
+	if exchange.visible:
+		guest.add_child(_label("교환 제안    내 %s  ↔  손님의 %s" % [state.catalog[offer.give].name, state.catalog[offer.take].name], 18))
