@@ -25,6 +25,8 @@ var status_label: Label
 var selected_label: Label
 var reset_confirm: ConfirmationDialog
 
+var finale := preload("res://scripts/defense_screen.gd").new()
+var shop_margin: MarginContainer
 var body: HBoxContainer
 var records: PanelContainer
 var book_button: Button
@@ -50,6 +52,14 @@ func _ready() -> void:
 	_build_ui()
 	state.new_run(_test_seed())
 	_refresh("공급상인에게 필요한 물품을 매입해 보자.")
+	add_child(finale)
+	finale.hide()
+	if "--last-result" in OS.get_cmdline_user_args():
+		if state.defense.load_result():
+			shop_margin.hide()
+			finale.display(true)
+		else:
+			status_label.text = "저장된 항전 결과를 읽을 수 없어."
 
 func _style(bg: Color, border: Color, radius: int = 8, padding: int = 10) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -112,6 +122,7 @@ func _build_ui() -> void:
 	add_child(bg)
 
 	var margin := MarginContainer.new()
+	shop_margin = margin
 	margin.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for edge in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + edge, 20)
@@ -349,7 +360,9 @@ func _on_expand() -> void:
 func _on_next_day() -> void:
 	if state.next_day():
 		if state.invasion_reached():
-			_refresh("제10일 마교 침공 도달. 침공 판정은 후속 단계에서 구현해.")
+			_refresh("마교 침공")
+			shop_margin.hide()
+			finale.display(false)
 		elif state.day == 5:
 			_refresh("무림대회가 열리는 날이야. 영업을 마치면 소식을 확인할 수 있어.")
 		else:
@@ -358,6 +371,8 @@ func _on_next_day() -> void:
 			status_label.text = ("무림대회 당일 · " if state.day == 5 else "") + " ".join(state.world.alerts)
 
 func _on_reset() -> void:
+	finale.hide()
+	shop_margin.show()
 	reading = false
 	page = ""
 	state.new_run(_test_seed())

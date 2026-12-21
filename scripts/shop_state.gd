@@ -3,6 +3,9 @@ extends RefCounted
 
 const Activities = preload("res://scripts/activities.gd")
 const Journal = preload("res://scripts/journal.gd")
+const Defense = preload("res://scripts/defense.gd")
+var defense: Defense
+var run_id: String
 var medical_contribution := 0
 const World = preload("res://scripts/world_events.gd")
 var world: World
@@ -45,6 +48,8 @@ func new_run(seed_value: int = -1) -> void:
 		rng.randomize()
 	else:
 		rng.seed = seed_value
+	run_id = "%s-%d-%d" % [Time.get_unix_time_from_system(),Time.get_ticks_usec(),get_instance_id()]
+	defense = Defense.new()
 	day = 1
 	silver = int(config.initial_silver)
 	warehouse_level = 0
@@ -92,7 +97,8 @@ func next_day() -> bool:
 		restock()
 	else:
 		story.sync_patients(self)
-		medical_contribution = activities.joint.contribution(self)
+		defense.prepare(self)
+		medical_contribution = defense.preparation.medicine
 		new_today.clear()
 	return true
 
@@ -114,6 +120,8 @@ func set_interest(item_id: String) -> bool:
 	return true
 
 func restock() -> void:
+	if invasion_reached():
+		return
 	new_today.clear()
 	var pool := supplier_ids()
 	var count := rng.randi_range(int(config.daily_supply_types_min), int(config.daily_supply_types_max))
@@ -390,3 +398,18 @@ func trade(action: String, item: String) -> String:
 		story.reaction(self,request)
 	_propose()
 	return ""
+
+func start_defense() -> Dictionary:
+	if not invasion_reached():
+		return {}
+	if defense.result.is_empty():
+		var report := defense.resolve()
+		if report.is_empty():
+			return {}
+		for id in report.roster:
+			var row: Dictionary = report.roster[id]
+			if row.damage == "전사":
+				people[id].alive = false
+			elif row.damage == "부상":
+				activities.joint.injure(people[id],day,"부상")
+	return defense.result

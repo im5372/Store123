@@ -20,10 +20,13 @@ func contribution(shop) -> int:
 	var h: Dictionary = shop.people.hwa
 	if shop.activities.busy(h, shop.day):
 		return 0
+	return available_points(h,rules.capacity[_level(shop)])
+
+func available_points(h: Dictionary,capacity: int) -> int:
 	var points := 0
 	for item in rules.points:
 		points += int(h.stock.get(item, 0)) * int(rules.points[item])
-	return mini(points, rules.capacity[_level(shop)])
+	return mini(points,capacity)
 
 func _patient_plan(shop, patient: Dictionary) -> Dictionary:
 	var h: Dictionary = shop.people.hwa
@@ -201,4 +204,7 @@ func _finish(shop) -> void:
 				target.requests.erase(request)
 				shop.journal.request_news(shop, target, true, "치료로 요청 해결")
 	if ok:
+		var prior: String = target.rank
 		engine._growth(shop, target if mentor else actor, event.growth, event.key)
+		if mentor:
+			event.student_advanced = prior != target.rank

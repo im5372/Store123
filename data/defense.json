@@ -1,0 +1,23 @@
+{
+  "roles": {
+    "baek":{"role":"전투","participation":"available"},
+    "jang":{"role":"전투","participation":"available"},
+    "hwa":{"role":"의료 지원","participation":"available"}
+  },
+  "victory": [
+    {"id":"A","title":"압도적인 고수","fighters":["초절정"]},
+    {"id":"B","title":"균형 잡힌 전력","fighters":["절정","이류"]},
+    {"id":"C","title":"전투 및 의료 협력","fighters":["일류","일류"],"medical":"보통"}
+  ],
+  "levels":["부족","보통","양호"],
+  "medical":[6,12],"supply":[3,6],"provisions":{"rations":1},
+  "risk":{
+    "victory":1,"defeat":2,"strong":"절정","weak_below":"일류",
+    "medical":[1,0,-1],"minor":1,
+    "outcomes":[[90,10,0],[70,25,5],[40,40,20]]
+  },
+  "civilian":{
+    "victory":["심각","심각","보통","적음","적음"],
+    "defeat":["심각","심각","보통","보통","적음"]
+  }
+}
