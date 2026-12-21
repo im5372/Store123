@@ -1,6 +1,7 @@
 extends RefCounted
 ## One journey. Only confirmed reports cross into the journal.
 var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/activities_test.json"))
+var joint := preload("res://scripts/interactions.gd").new()
 var rng := RandomNumberGenerator.new()
 var contest_rng := RandomNumberGenerator.new()
 var tournament := {}
@@ -10,15 +11,16 @@ var broken_day := 0
 var reports: Array[String] = []
 
 func setup(shop) -> void:
+	joint.rng.seed = hash([shop.rng.seed, "interactions"])
 	rng.seed = shop.rng.seed
 	# Keep the draw independent of the number of activity and inventory rolls.
 	contest_rng.seed = hash([shop.rng.seed, "tournament"])
 	for p in shop.people.values():
-		p.merge({"activity":{}, "history":[], "attempted":{}, "bonus":0, "hurt_until":0,
+		p.merge({"activity":{}, "history":[], "attempted":{}, "bonus":0, "hurt_until":0,"injury":"","alive":true,
 			"path":shop.profiles[p.id].path})
 
 func busy(p: Dictionary, day: int) -> bool:
-	return not p.activity.is_empty() or p.hurt_until >= day
+	return not p.alive or not p.activity.is_empty() or p.hurt_until == -1 or p.hurt_until >= day
 
 func best_sword(p: Dictionary) -> String:
 	return _first(p.stock, rules.tournament.priority)
@@ -48,7 +50,9 @@ func morning(shop) -> void:
 	var reasons: Array[String] = []
 	if weapon == "":
 		reasons.append("적합한 검 부족")
-	if p.hurt_until >= shop.day:
+	if not p.alive:
+		reasons.append("사망")
+	if p.hurt_until == -1 or p.hurt_until >= shop.day:
 		reasons.append("부상")
 	if not p.activity.is_empty():
 		reasons.append("다른 활동 중")
@@ -164,13 +168,13 @@ func tournament_result(weapon: String, roll: int) -> String:
 		return "우승"
 	return "입상" if roll <= odds[0] + odds[1] else "탈락"
 
-func _report(shop, p: Dictionary, text: String, status: String = "") -> void:
-	if shop.journal.confirm(shop, p, text, status):
+func _report(shop, p: Dictionary, text: String, status: String = "", key: String = "") -> void:
+	if shop.journal.confirm(shop, p, text, status, key):
 		reports.append("%s  ·  %s" % [shop.profiles[p.id].name, text])
 
-func _growth(shop, p: Dictionary, base: float) -> void:
+func _growth(shop, p: Dictionary, base: float, key: String = "") -> void:
 	if base > 0 and grow(p, base):
-		_report(shop, p, "%s 상승  ·  %s" % ["전문성" if p.path == "medical" else "경지", p.rank])
+		_report(shop, p, "%s 상승  ·  %s" % ["전문성" if p.path == "medical" else "경지", p.rank], "", key)
 
 func _contest(shop, p: Dictionary) -> void:
 	var result := tournament_result(tournament.weapon, contest_rng.randi_range(1, 100))
@@ -204,8 +208,8 @@ func _finish(shop, p: Dictionary) -> void:
 	elif e.get("risk", false):
 		var armor := _first(p.stock, rules.protection.keys())
 		if _roll(rules.injury_chance - rules.protection.get(armor, 0)):
-			p.hurt_until = shop.day + int(rules.injury_days)
-			status = "부상으로 휴식 중"
+			joint.injure(p, shop.day)
+			status = p.injury + " · 휴식 중"
 			text += " · " + status
 	a.result = text
 	p.history.append(a)
@@ -234,9 +238,14 @@ func close_day(shop) -> void:
 	if shop.day == rules.tournament.day and tournament.result == "":
 		reports.append("제5일 무림대회가 열렸다.")
 		_contest(shop, shop.people.baek)
+	var reserved := joint.process_day(shop)
 	for p in shop.people.values():
+		if p.id in reserved or not p.alive:
+			continue
 		if p.hurt_until == shop.day:
+			joint.recover(p)
 			_report(shop, p, "부상에서 회복했다.", "회복")
+			continue
 		if p.id == "baek" and shop.day == rules.tournament.day and p.activity.is_empty():
 			continue
 		if not busy(p, shop.day):

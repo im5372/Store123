@@ -2,8 +2,8 @@ extends RefCounted
 ## Public snapshots, independent of private inventories, schedules and event rolls.
 var entries := {}
 
-func _log(entry: Dictionary, day: int, source: String, text: String) -> void:
-	entry.lines.append({"day":day,"source":source,"text":text})
+func _log(entry: Dictionary, day: int, source: String, text: String, key: String = "") -> void:
+	entry.lines.append({"day":day,"source":source,"text":text,"event":key})
 
 func _request(shop, entry: Dictionary, p: Dictionary) -> void:
 	var names: Array[String] = []
@@ -48,21 +48,21 @@ func trade(shop, record: Dictionary, solved: bool) -> void:
 	entry.relation = shop.relationship()
 	_request(shop, entry, shop.current)
 
-func confirm(shop, p: Dictionary, text: String, status: String) -> bool:
+func confirm(shop, p: Dictionary, text: String, status: String, key: String = "") -> bool:
 	if not entries.has(p.id):
 		return false
 	var entry: Dictionary = entries[p.id]
-	_log(entry, shop.day, "소식", text)
+	_log(entry, shop.day, "소식", text, key)
 	entry.rank = p.rank
 	if status != "":
 		entry.status = status
 		entry.status_day = shop.day
 	return true
 
-func request_news(shop, p: Dictionary, solved: bool) -> void:
+func request_news(shop, p: Dictionary, solved: bool, reason: String = "스스로 마련해 요청 해결") -> void:
 	if not entries.has(p.id):
 		return
 	var entry: Dictionary = entries[p.id]
 	if solved and entry.need != "없음":
-		_log(entry, shop.day, "소식", entry.need + " · 스스로 마련해 요청 해결")
+		_log(entry, shop.day, "소식", entry.need + " · " + reason)
 	_request(shop, entry, p)
