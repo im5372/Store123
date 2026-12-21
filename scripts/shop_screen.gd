@@ -279,10 +279,22 @@ func _refresh(message: String) -> void:
 	next_button.disabled = state.invasion_reached()
 	interest_select.disabled = state.invasion_reached()
 
+class InventorySlot extends Button:
+	func _make_custom_tooltip(text: String) -> Object:
+		var label := Label.new()
+		label.text = text
+		label.add_theme_font_size_override("font_size",18)
+		label.add_theme_color_override("font_color",Color("#fff3da"))
+		var panel := StyleBoxFlat.new()
+		panel.bg_color = Color("#352820")
+		panel.set_content_margin_all(12)
+		label.add_theme_stylebox_override("normal",panel)
+		return label
+
 func _refresh_inventory() -> void:
 	_clear(warehouse_grid)
 	for slot in state.warehouse_slots():
-		var b := Button.new()
+		var b := InventorySlot.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(110, 82)
 		b.add_theme_font_size_override("font_size", 16)
@@ -298,8 +310,16 @@ func _refresh_inventory() -> void:
 			var item: Dictionary = state.catalog[slot.item_id]
 			var border: Color = RARITY_COLORS[item.rarity]
 			b.text = "%s\n× %d" % [item.name, slot.quantity]
-			for mode in ["normal", "hover", "pressed"]:
-				b.add_theme_stylebox_override(mode, _style(Color("#fff2d6"), border, 6, 3))
+			b.tooltip_text = "%s · %s\n기본 판매가 %d은자 · 보유 %d개\n%s" % [
+				item.name,item.rarity,item.sell_price,state.inventory[slot.item_id],item.description]
+			b.set_meta("item",slot.item_id)
+			b.toggle_mode = true
+			b.button_pressed = selected == slot.item_id
+			b.add_theme_stylebox_override("normal", _style(Color("#fff2d6"),border,6,3))
+			b.add_theme_stylebox_override("hover", _style(Color("#ffdfa5"),border,6,3))
+			for mode in ["pressed","hover_pressed"]:
+				b.add_theme_stylebox_override(mode,_style(Color("#bce1d2"),GREEN,6,3))
+			b.add_theme_color_override("font_hover_pressed_color",INK)
 			b.pressed.connect(_show_item.bind(str(slot.item_id)))
 		warehouse_grid.add_child(b)
 
@@ -307,7 +327,8 @@ func _refresh_supplier() -> void:
 	_clear(supplier_list)
 	for item in state.items:
 		var item_id := str(item.id)
-		var qty := int(state.supplier_stock.get(item_id, 0))
+		var special := state.world.special_stock(item_id,state.day)
+		var qty := special if item_id == "century_herb" else int(state.supplier_stock.get(item_id,0))
 		if qty <= 0:
 			continue
 		var row_panel := PanelContainer.new()
@@ -318,7 +339,8 @@ func _refresh_supplier() -> void:
 		var labels := VBoxContainer.new()
 		labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var new_tag := " · 오늘 입고" if state.new_today.has(item_id) else ""
-		labels.add_child(_label(str(item.name), 19, RARITY_COLORS[item.rarity]))
+		var title := "특별 입고 · %s (제%d일까지)" % [item.name,state.world.events.herbs.end] if special else str(item.name)
+		labels.add_child(_label(title, 19, RARITY_COLORS[item.rarity]))
 		var price := state.world.price(state,item_id)
 		var delta := price - int(item.buy_price)
 		var change := " (+%d)" % delta if delta > 0 else ""
@@ -332,12 +354,17 @@ func _refresh_supplier() -> void:
 		buy_button.pressed.connect(_on_buy.bind(item_id))
 		row.add_child(buy_button)
 		supplier_list.add_child(row_panel)
+		if special:
+			supplier_list.move_child(row_panel,0)
 	if supplier_list.get_child_count() == 0:
 		supplier_list.add_child(_label("현재 매입 가능한 재고가 없어.", 19, MUTED))
 
 func _show_item(item_id: String) -> void:
 	var item: Dictionary = state.catalog[item_id]
 	selected = item_id
+	for slot in warehouse_grid.get_children():
+		if slot.toggle_mode:
+			slot.set_pressed_no_signal(slot.get_meta("item") == selected)
 	selected_label.text = "%s · %s · 판매가 %d은자 · 보유 %d개\n%s" % [item.name, item.rarity, int(item.sell_price), int(state.inventory.get(item_id, 0)), item.description]
 
 func _on_buy(item_id: String) -> void:
@@ -448,10 +475,7 @@ func _refresh_guest() -> void:
 	var missing := state.needs()
 	var speech: Array = state.visit.lines.duplicate()
 	if state.visit.get("ask","") != "":
-		if "긴급 요청" in state.visit.purposes or "사건 준비" in state.visit.purposes:
-			speech.push_front(state.visit.ask)
-		else:
-			speech.append(state.visit.ask)
+		speech.append(state.visit.ask)
 	var line := _label("\n".join(speech) if not speech.is_empty() else state.story.words.facts.done, 18)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	guest.add_child(line)

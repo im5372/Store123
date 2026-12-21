@@ -16,7 +16,7 @@ func setup(shop) -> void:
 	# Keep the draw independent of the number of activity and inventory rolls.
 	contest_rng.seed = hash([shop.rng.seed, "tournament"])
 	for p in shop.people.values():
-		p.merge({"activity":{}, "history":[], "attempted":{}, "bonus":0, "hurt_until":0,"injury":"","alive":true,
+		p.merge({"herb_loot":0,"activity":{}, "history":[], "attempted":{}, "bonus":0, "hurt_until":0,"injury":"","alive":true,
 			"path":shop.profiles[p.id].path})
 
 func busy(p: Dictionary, day: int) -> bool:
@@ -159,6 +159,8 @@ func _start(p: Dictionary, day: int, before_open: bool = false) -> void:
 	p.attempted[id] = true
 	for item in p.activity.cost:
 		p.stock[item] -= int(p.activity.cost[item])
+		if item == "century_herb":
+			p.herb_loot = mini(p.herb_loot,p.stock[item])
 
 func tournament_result(weapon: String, roll: int) -> String:
 	if weapon == "":
@@ -171,6 +173,22 @@ func tournament_result(weapon: String, roll: int) -> String:
 func _report(shop, p: Dictionary, text: String, status: String = "", key: String = "") -> void:
 	if shop.journal.confirm(shop, p, text, status, key):
 		reports.append("%s  ·  %s" % [shop.profiles[p.id].name, text])
+
+# A shared stage has one public headline, but both known participants keep it.
+var reported := {}
+
+func shared(shop,key: String,stage: String,message: String,people: Array,target_status := "") -> void:
+	var token := key + ":" + stage
+	if reported.has(token):
+		return
+	reported[token] = shop.day
+	var visible := false
+	for id in people:
+		var status := target_status if id == people.back() else ""
+		if shop.journal.confirm(shop,shop.people[id],message,status,key):
+			visible = true
+	if visible:
+		reports.append(message)
 
 func _growth(shop, p: Dictionary, base: float, key: String = "") -> void:
 	if base > 0 and grow(p, base):
@@ -211,7 +229,10 @@ func _finish(shop, p: Dictionary) -> void:
 			a.loot = item
 			p.stock[item] = int(p.stock.get(item, 0)) + int(e.amount)
 		if a.id == "reunion" and _roll(e.rare_chance):
+			a.loot = "century_herb"
 			p.stock.century_herb = int(p.stock.get("century_herb", 0)) + 1
+		if a.get("loot","") == "century_herb":
+			p.herb_loot += int(e.get("amount",1))
 	elif e.get("risk", false):
 		var armor := _first(p.stock, rules.protection.keys())
 		var risk := int(rules.injury_chance) - int(rules.protection.get(armor, 0))

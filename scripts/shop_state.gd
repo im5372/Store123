@@ -145,7 +145,8 @@ func purchase_error(item_id: String, quantity: int = 1) -> String:
 		return "운영 기간이 종료되었어."
 	if quantity <= 0 or not catalog.has(item_id):
 		return "올바른 물품과 수량을 선택해."
-	if int(supplier_stock.get(item_id, 0)) < quantity:
+	var stock := world.special_stock(item_id,day) if item_id == "century_herb" else int(supplier_stock.get(item_id,0))
+	if stock < quantity:
 		return "공급상인의 재고가 부족해."
 	var cost := world.price(self,item_id) * quantity
 	if silver < cost:
@@ -162,7 +163,10 @@ func buy(item_id: String, quantity: int = 1) -> bool:
 	var cost := world.price(self,item_id) * quantity
 	silver -= cost
 	inventory[item_id] = int(inventory.get(item_id, 0)) + quantity
-	supplier_stock[item_id] = int(supplier_stock[item_id]) - quantity
+	if item_id == "century_herb":
+		world.events.herbs.special_stock -= quantity
+	else:
+		supplier_stock[item_id] = int(supplier_stock[item_id]) - quantity
 	return true
 
 func next_upgrade_cost() -> int:
@@ -291,17 +295,38 @@ func _propose() -> void:
 	visit.offer = {}
 	if visit.declined:
 		return
-	visit.offer = offer_for(current,visit.sent)
+	visit.offer = offer_for(current,visit.sent,not visit.received.has("century_herb"))
 
-func offer_for(p: Dictionary, sent: Dictionary) -> Dictionary:
+# Only unspent autonomous loot is eligible. Keep medicine for patients and research.
+func _spare_herb(p: Dictionary, sent: Dictionary) -> bool:
+	var count := int(p.stock.get("century_herb",0)) - int(sent.get("century_herb",0))
+	if count <= 0 or p.herb_loot <= 0 or p.injured or not p.activity.is_empty():
+		return false
+	for r in p.requests:
+		if r.options.has("century_herb"):
+			return false
+	if p.id == "hwa":
+		for plan in story.care.plans.values():
+			if plan.options.has("century_herb"):
+				count -= 1
+		var study: Dictionary = activities.plan(p,"study",day)
+		count -= int(study.get("cost",{}).get("century_herb",0))
+	return count > 0
+
+func offer_for(p: Dictionary, sent: Dictionary, allow_rare := true) -> Dictionary:
 	if p.requests.is_empty():
 		return {}
+	var rare := allow_rare and _spare_herb(p,sent)
 	for give in _missing(p.requests[0],p.stock):
+		if rare and give != "century_herb" and hash([rng.seed,day,p.id]) % 2 == 0:
+			return {"give":give,"take":"century_herb"}
 		for take in rules.barter_stock.get(p.id, {}):
 			if take == story.BOOK and not story.chain.is_empty():
 				continue
 			if take != give and p.stock.get(take, 0) > sent.get(take, 0):
 				return {"give":give, "take":take}
+		if rare and give != "century_herb":
+			return {"give":give,"take":"century_herb"}
 	return {}
 
 func decline() -> void:
@@ -349,6 +374,8 @@ func trade(action: String, item: String) -> String:
 		if visit.offer.get("give", "") != item:
 			return "교환 제안과 맞지 않아."
 		take = visit.offer.take
+		if take == "century_herb" and (visit.received.has(take) or not _spare_herb(current,visit.sent)):
+			return "지금은 백년영초를 교환할 수 없어."
 		if current.stock.get(take, 0) <= visit.sent.get(take, 0):
 			return "교환할 소지품이 부족해."
 		after[take] = int(after.get(take, 0)) + 1
@@ -360,6 +387,8 @@ func trade(action: String, item: String) -> String:
 	current.stock[item] = int(current.stock.get(item, 0)) + 1
 	if take != "":
 		current.stock[take] -= 1
+		if take == "century_herb":
+			current.herb_loot -= 1
 		visit.received[take] = int(visit.received.get(take, 0)) + 1
 	# Both directions are locked by item type for the units just received.
 	visit.sent[item] = int(visit.sent.get(item, 0)) + 1
@@ -381,7 +410,7 @@ func trade(action: String, item: String) -> String:
 	record.event = request.get("event","")
 	if current.id == "hwa":
 		story.care.receive(self,record)
-		if take != "":
+		if take != "" and take != "century_herb":
 			story.care.consume(take,1)
 	record.acquired = solved and request.state == "물품 확보"
 	if solved and request.get("kind","") == "mentor":

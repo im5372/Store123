@@ -80,19 +80,35 @@ func care_plan(shop) -> Dictionary:
 	var old := _old_plan(shop)
 	return best if old.is_empty() else old
 
+func mentor_block(shop) -> Dictionary:
+	var ranks: Array = shop.activities.rules.paths.martial.ranks
+	var last := mini(int(rules.mentor.window[1]),int(shop.config.invasion_day)-1)
+	var block := {}
+	for id in ["jang","baek"]:
+		var p: Dictionary = shop.people[id]
+		var name: String = shop.profiles[id].name if shop.journal.entries.has(id) else ("스승" if id == "jang" else "제자")
+		if not p.alive:
+			return {"reason":name+"의 사망으로 함께할 수 없어","terminal":true}
+		if not p.activity.is_empty():
+			var action: String = shop.activities.rules.events.get(p.activity.id,{}).get("title","부상 치료")
+			block = {"reason":name+"의 "+action+" 일정이 겹쳐","terminal":p.activity.end >= last}
+		elif p.hurt_until == -1 or p.hurt_until >= shop.day:
+			var too_late: bool = p.hurt_until >= last or p.hurt_until == -1
+			var care := _patient_plan(shop,p)
+			var can_treat: bool = not care.is_empty() and not shop.activities.busy(shop.people.hwa,shop.day) and shop.day + care.duration <= last
+			block = {"reason":name+"의 "+p.injury+" 치료가 필요해","terminal":too_late and not can_treat and p.hurt_until != -1}
+		if block.get("terminal",false):
+			return block
+	if ranks.find(shop.people.jang.rank) <= ranks.find(shop.people.baek.rank):
+		return {"reason":"스승의 경지가 제자보다 높지 않아","terminal":true}
+	return block
+
 func _mentor_plan(shop) -> Dictionary:
 	var spec: Dictionary = rules.mentor
-	if taught or shop.day < spec.window[0] or shop.day > spec.window[1]:
+	if taught or shop.day < spec.window[0] or shop.day > spec.window[1] or not mentor_block(shop).is_empty():
 		return {}
 	var j: Dictionary = shop.people.jang
-	var b: Dictionary = shop.people.baek
-	var engine = shop.activities
-	if engine.busy(j, shop.day) or engine.busy(b, shop.day):
-		return {}
-	var ranks: Array = engine.rules.paths.martial.ranks
-	if ranks.find(j.rank) <= ranks.find(b.rank):
-		return {}
-	var penalty := int(engine.rules.old_wound_penalty) if j.injured else 0
+	var penalty := int(shop.activities.rules.old_wound_penalty) if j.injured else 0
 	return {"id":"mentor","target":"baek","cost":{},"success":spec.success - penalty,
 		"duration":int(spec.duration),"growth":spec.growth}
 
@@ -106,7 +122,12 @@ func _start(shop) -> void:
 			if rng.randi_range(1,100) > rules.mentor.chance:
 				return
 			shop.story.promise(shop)
-		if shop.story.chain.state != "준비 완료":
+		if shop.story.chain.state == "연기":
+			if shop.story.waiting():
+				shop.story._stage(shop,"물품 준비 중","waiting")
+			else:
+				shop.story._stage(shop,"준비 완료","ready")
+		if shop.story.chain.state != "준비 완료" or shop.people.jang.stock.get(shop.story.BOOK,0) < 1:
 			return
 	var mentor: bool = plan.id == "mentor"
 	if mentor:
@@ -120,7 +141,10 @@ func _start(shop) -> void:
 	else:
 		shop.story.care.begin(shop,plan)
 	for item in plan.cost:
-		shop.people.hwa.stock[item] -= plan.cost[item]
+		var doctor: Dictionary = shop.people.hwa
+		doctor.stock[item] -= plan.cost[item]
+		if item == "century_herb":
+			doctor.herb_loot = mini(doctor.herb_loot,doctor.stock[item])
 	pending = plan
 	shop.people[plan.actor].activity = plan
 	shop.people[plan.target].activity = plan
@@ -128,24 +152,23 @@ func _start(shop) -> void:
 # All current pairs overlap, so at most one joint event can be active.
 # Return the reserved IDs even on completion to prevent another action tonight.
 func process_day(shop) -> Array:
-	if shop.story.chain.get("state","") in ["물품 준비 중","준비 완료"]:
-		if _mentor_plan(shop).is_empty():
-			var delayed := false
-			for id in shop.story.chain.participants:
-				var p: Dictionary = shop.people[id]
-				if not p.activity.is_empty() and p.activity.end < shop.story.chain.deadline and p.alive:
-					delayed = true
-			if delayed:
-				for id in shop.story.chain.participants:
-					shop.story.notify(id,shop.story.chain.id+"delay","delay",{},shop.story.chain.id)
-			else:
-				shop.story.cancel(shop,false)
 	if pending.is_empty():
 		_start(shop)
-	if shop.story.chain.get("state","") in ["물품 준비 중","준비 완료"] and shop.day >= shop.story.chain.deadline:
-		shop.story.cancel(shop,shop.story.waiting())
+	var story = shop.story
+	var chain: Dictionary = story.chain
+	if chain.get("state","") in ["물품 준비 중","준비 완료","연기"]:
+		var block := mentor_block(shop)
+		if block.get("terminal",false):
+			story.cancel(shop,false,block.reason)
+		elif shop.day >= chain.deadline:
+			story.cancel(shop,true,block.get("reason","기초검법 비급을 구하지 못해"))
+		elif not block.is_empty():
+			story.lesson_notice(shop,"연기",block.reason)
+	if chain.get("state","") == "활동 진행 중" and shop.day == shop.config.invasion_day-1 and chain.end > shop.day:
+		chain.result = "항전 시점 미완료"
+		story.lesson_notice(shop,chain.result,"제%d일까지 수련해야 하지만 항전 전까지 남은 기간이 부족해" % chain.end)
 	if pending.is_empty():
-		if shop.story.waiting() and not shop.story.chain.get("asked",false):
+		if chain.get("state","") == "물품 준비 중" and not chain.get("asked",false):
 			return shop.story.chain.participants
 		return []
 	var reserved := [pending.actor, pending.target]
@@ -180,19 +203,17 @@ func _finish(shop) -> void:
 	var names: Dictionary = shop.profiles
 	var known: Dictionary = shop.journal.entries
 	var who: String = names[actor.id].name if known.has(actor.id) else ("한 무인" if mentor else "한 의원")
-	var whom: String = names[target.id].name if known.has(target.id) else ("제자" if mentor else "환자")
-	var action: String = "무공 지도" if mentor else event.condition + " 치료"
+	var whom: String = names[target.id].name if known.has(target.id) else ("한 후학" if mentor else "환자")
 	var engine = shop.activities
-	engine._report(shop, actor, "%s · %s %s" % [whom,action,event.result], "", event.key)
-	var outcome := "무공 지도를 받았다." if mentor else "치료를 받았다."
-	if not ok:
-		outcome = "무공 지도가 실패했다." if mentor else "치료가 실패했다."
-	if status != "":
-		outcome += " " + ("건강을 되찾았다." if ok else "자연 회복했다.")
-	var message := "%s의 %s" % [who,outcome]
-	if ok and event.id == "old_care":
-		message = "%s의 치료로 옛 부상에서 회복했다." % who
-	engine._report(shop, target, message, status, event.key)
+	var message: String
+	if mentor:
+		message = "%s의 무공 지도 덕에 %s이 검법 수련을 마쳤다." % [who,whom] if ok else "%s의 무공 지도에도 %s의 수련은 뜻대로 되지 않았다." % [who,whom]
+	else:
+		var wound: String = "오래된 상처" if event.id == "old_care" else event.condition
+		message = "%s이 %s의 %s 치료에 성공했다." % [who,whom,wound] if ok else "%s이 %s의 %s 치료를 시도했으나 회복에는 실패했다." % [who,whom,wound]
+		if not ok and status != "":
+			message += " 이후 자연 회복했다."
+	engine.shared(shop,event.key,event.result,message,[actor.id,target.id],status)
 	if mentor:
 		shop.story.finished(shop,ok)
 	else:

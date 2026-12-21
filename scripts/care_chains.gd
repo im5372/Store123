@@ -141,4 +141,4 @@ func finish(s,event: Dictionary,ok: bool) -> void:
 	elif event.target == "baek":
 		s.story.notify("baek",c.id,"care_ok" if ok else "care_fail",{"target":"hwa","result":event.result},c.id)
 	else:
-		s.story.notify("jang",c.id,"success" if ok else "failure",{"event":"부상 치료","target":"hwa"},c.id)
+		s.story.notify("jang",c.id,"care_ok" if ok else "care_fail",{"event":"부상 치료","target":"hwa"},c.id)

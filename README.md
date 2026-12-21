@@ -30,6 +30,7 @@ godot --headless --path . --script res://tests/test_activities.gd
 godot --headless --path . --script res://tests/test_interactions.gd
 godot --headless --path . --script res://tests/test_story.gd
 godot --headless --path . --script res://tests/test_world.gd
+godot --headless --path . --script res://tests/test_quality.gd
 godot --headless --path . --script res://tests/test_defense.gd
 godot --headless --path . --quit-after 3
 ```
@@ -52,6 +53,10 @@ godot --headless --path . --quit-after 3
 강호열전과 역대 만물상 기록, 재도전 특전
 
 현재는 기능 검증용 UI이며 아이템 이미지와 결말 전용 일러스트, 음악, 최종 전투 연출은 포함하지 않는다.
+
+## 품질 개선
+
+[첫 만남, 창고 툴팁, 특별 입고와 공동 소식 검증](docs/prototype-quality.md)
 
 ## 기본 그래픽 설정
 

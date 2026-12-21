@@ -50,6 +50,8 @@ func morning(s) -> void:
 		elif s.day >= e.start:
 			if not e.occurred:
 				e.occurred = true
+				if e.id == "herbs":
+					e.special_stock = 1
 				_change(s,e,"진행 중",e.start_text)
 		elif s.day >= e.start - e.lead and not e.heard:
 			var tier: int = s.tier(s.people[e.speaker].favor)
@@ -66,6 +68,11 @@ func heard(s,id: String,record: Dictionary) -> void:
 func active(id: String,day: int) -> bool:
 	var e: Dictionary = events.get(id,{})
 	return not e.is_empty() and e.status == "진행 중" and day >= e.start and day <= e.end
+
+func special_stock(item: String,day: int) -> int:
+	if item == "century_herb" and active("herbs",day):
+		return events.herbs.get("special_stock",0)
+	return 0
 
 func price(s,item: String) -> int:
 	var base := int(s.catalog[item].buy_price)
