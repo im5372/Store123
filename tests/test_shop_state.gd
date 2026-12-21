@@ -10,6 +10,12 @@ func check(condition: bool, label: String) -> void:
 		failures += 1
 		push_error("FAIL: " + label)
 
+func advance(s) -> bool:
+	s.open_shop()
+	while not s.current.is_empty():
+		s.finish_visit()
+	return s.next_day()
+
 func _initialize() -> void:
 	var s := ShopState.new()
 	s.new_run(12345)
@@ -26,7 +32,7 @@ func _initialize() -> void:
 	for item_id in s.new_today:
 		check(s.catalog[item_id].supplier_eligible, "regular supply eligibility")
 	var old_stock := s.supplier_stock.duplicate()
-	s.next_day()
+	advance(s)
 	for item_id in old_stock:
 		check(int(s.supplier_stock.get(item_id,0)) >= int(old_stock[item_id]), "unbought stock persists")
 	s.supplier_stock["iron_sword"] = 3
@@ -40,7 +46,7 @@ func _initialize() -> void:
 	var snapshot := s.inventory.duplicate()
 	var supply_snapshot := s.supplier_stock.duplicate()
 	check(not s.buy("iron_sword") and s.inventory == snapshot and s.supplier_stock == supply_snapshot and s.silver == 0, "insufficient silver leaves both states unchanged")
-	check(s.next_day() and s.silver == 0, "zero silver still continues")
+	check(advance(s) and s.silver == 0, "zero silver still continues")
 	s.silver = 300
 	s.inventory = {"iron_sword":11, "hemostatic_powder":4}
 	s.supplier_stock["hemostatic_powder"] = 3
@@ -65,7 +71,7 @@ func _initialize() -> void:
 		var selected_day := s.day
 		var seen := false
 		for d in range(1,7):
-			s.next_day()
+			advance(s)
 			if s.new_today.has("protective_talisman"):
 				seen = true
 		check(seen and s.day - selected_day <= 6, "7-day interest guarantee")
@@ -75,8 +81,8 @@ func _initialize() -> void:
 		check(s.interest_checked_day <= s.day, "interest timer")
 	s.new_run(42)
 	while not s.invasion_reached():
-		check(s.next_day(), "advance to invasion")
-	check(s.day == 10 and not s.next_day(), "invasion date cap")
+		check(advance(s), "advance to invasion")
+	check(s.day == 10 and not advance(s), "invasion date cap")
 	check(not s.buy("iron_sword") and not s.expand_warehouse() and not s.set_interest("rations"), "invasion locks operations")
 	s.new_run(42)
 	check(s.day == 1 and s.silver == 300 and s.capacity() == 12 and s.slots_used() == 5 and s.interest_id == "", "reset")

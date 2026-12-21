@@ -1,5 +1,5 @@
 extends RefCounted
-## Plain game state for the first prototype. No UI or NPC behavior here.
+## Shop and daily visitor state.
 
 var items: Array = []
 var catalog: Dictionary = {}
@@ -20,6 +20,15 @@ func _init() -> void:
 	for item in items:
 		catalog[item.id] = item
 
+var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/visitors.json"))
+var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/visitor_test.json"))
+var people := {}
+var queue := []
+var current := {}
+var opened := false
+var total := 0
+var visit := {}
+
 func new_run(seed_value: int = -1) -> void:
 	if seed_value < 0:
 		rng.randomize()
@@ -34,6 +43,7 @@ func new_run(seed_value: int = -1) -> void:
 	interest_id = ""
 	interest_checked_day = 1
 	restock()
+	_reset_people()
 
 func capacity() -> int:
 	return int(config.warehouse_capacities[warehouse_level])
@@ -50,9 +60,11 @@ func invasion_reached() -> bool:
 	return day >= int(config.invasion_day)
 
 func next_day() -> bool:
-	if invasion_reached():
+	if invasion_reached() or not opened or not current.is_empty():
 		return false
 	day += 1
+	opened = false
+	total = 0
 	if not invasion_reached():
 		restock()
 	else:
@@ -145,3 +157,162 @@ func warehouse_slots() -> Array[Dictionary]:
 	while slots.size() < capacity():
 		slots.append({})
 	return slots
+
+func _reset_people() -> void:
+	opened = false
+	total = 0
+	queue.clear()
+	current = {}
+	visit = {}
+	people.clear()
+	for id in profiles:
+		var p: Dictionary = profiles[id]
+		var stock: Dictionary = rules.barter_stock.get(id, {}).duplicate()
+		var chances: Dictionary = rules.initial_percent.get(id, {}).duplicate()
+		chances.merge(p.get("initial", {}), true)
+		for item in chances:
+			if rng.randi_range(1, 100) <= chances[item]:
+				stock[item] = 1
+		for item in p.get("stock", {}):
+			var bounds: Array = p.stock[item]
+			stock[item] = rng.randi_range(bounds[0], bounds[1])
+		var injured := rng.randi_range(1, 100) <= int(p.get("injury", 0))
+		var requests := []
+		for request in p.requests:
+			if request.get("injured_only", false) and not injured:
+				continue
+			if not _missing(request, stock).is_empty():
+				requests.append(request)
+		people[id] = {
+			"id":id, "rank":p.rank, "stock":stock, "injured":injured,
+			"silver":rng.randi_range(p.silver[0], p.silver[1]), "favor":20,
+			"requests":requests, "resolved":[], "visits":[], "available":1
+		}
+
+func _missing(request: Dictionary, stock: Dictionary) -> Dictionary:
+	var result := {}
+	for item in request.options:
+		var amount := int(request.options[item]) - int(stock.get(item, 0))
+		if amount <= 0:
+			return {}
+		result[item] = amount
+	return result
+
+func needs() -> Dictionary:
+	if current.is_empty() or current.requests.is_empty():
+		return {}
+	return _missing(current.requests[0], current.stock)
+
+func open_shop() -> void:
+	if opened or invasion_reached():
+		return
+	opened = true
+	var roll := rng.randi_range(1, 100)
+	var target := 2 if roll <= 20 else (3 if roll <= 80 else 4)
+	var weights := {}
+	for id in people:
+		var person: Dictionary = people[id]
+		if person.available > day:
+			continue
+		var weight := int(rules.new_weight) if person.visits.is_empty() else day - int(person.visits.back().day)
+		weights[id] = weight + int(person.favor / 20.0) + (0 if person.requests.is_empty() else int(rules.need_bonus))
+	while queue.size() < target and not weights.is_empty():
+		var index := rng.rand_weighted(PackedFloat32Array(weights.values()))
+		var id: String = weights.keys()[index]
+		queue.append(id)
+		weights.erase(id)
+	total = queue.size()
+	_receive()
+
+func _receive() -> void:
+	current = {}
+	visit = {}
+	if queue.is_empty():
+		return
+	current = people[queue.pop_front()]
+	current.available = day + rng.randi_range(rules.return_days[0], rules.return_days[1])
+	visit = {"day":day, "trades":[], "bonus":false, "received":{}, "sent":{}, "offer":{}, "declined":false}
+	current.visits.append(visit)
+	_propose()
+
+func finish_visit() -> void:
+	if not current.is_empty():
+		_receive()
+
+func _propose() -> void:
+	visit.offer = {}
+	if visit.declined:
+		return
+	for give in needs():
+		for take in rules.barter_stock.get(current.id, {}):
+			if take != give and current.stock.get(take, 0) > visit.sent.get(take, 0):
+				visit.offer = {"give":give, "take":take}
+				return
+
+func decline() -> void:
+	if not current.is_empty() and not visit.offer.is_empty():
+		visit.declined = true
+		visit.offer = {}
+
+func adjust_favor(base: int) -> void:
+	var profile: Dictionary = profiles[current.id]
+	var change := int(base * float(profile.gain if base >= 0 else profile.loss))
+	current.favor = clampi(current.favor + change, 0, 100)
+
+func relationship() -> String:
+	return ["경계","안면","신뢰","친우","은인"][mini(4, floori(current.favor / 20.0))]
+
+# Validate both sides before committing one unit. Empty string means success.
+func trade(action: String, item: String) -> String:
+	if current.is_empty() or action not in ["sale","gift","swap"]:
+		return "진행 중인 거래가 없어."
+	if not catalog.has(item) or inventory.get(item, 0) <= visit.received.get(item, 0):
+		return "보유 수량 부족 또는 이번 방문에서 받은 물품이야."
+	var request := {}
+	for pending in current.requests:
+		if _missing(pending, current.stock).has(item):
+			request = pending
+			break
+	var required := not request.is_empty()
+	var useful: bool = item in profiles[current.id].useful
+	var price := 0
+	var take := ""
+	var after := inventory.duplicate()
+	after[item] -= 1
+	if after[item] == 0:
+		after.erase(item)
+	if action == "sale":
+		if not required and (not useful or current.stock.get(item, 0) > 0):
+			return "구매할 의사가 없어."
+		price = int(catalog[item].sell_price)
+		if current.silver < price:
+			return "방문객의 은자가 부족해."
+	elif action == "swap":
+		if visit.offer.get("give", "") != item:
+			return "교환 제안과 맞지 않아."
+		take = visit.offer.take
+		if current.stock.get(take, 0) <= visit.sent.get(take, 0):
+			return "교환할 소지품이 부족해."
+		after[take] = int(after.get(take, 0)) + 1
+		if slots_used(after) > capacity():
+			return "창고에 빈 칸이 부족해."
+	inventory = after
+	silver += price
+	current.silver -= price
+	current.stock[item] = int(current.stock.get(item, 0)) + 1
+	if take != "":
+		current.stock[take] -= 1
+		visit.received[take] = int(visit.received.get(take, 0)) + 1
+	# Both directions are locked by item type for the units just received.
+	visit.sent[item] = int(visit.sent.get(item, 0)) + 1
+	var before: int = current.favor
+	if required and _missing(request, current.stock).is_empty():
+		current.requests.erase(request)
+		current.resolved.append({"day":day, "request":request, "item":item})
+		adjust_favor(10 if action == "gift" else 5)
+	elif not required and useful and action == "gift" and not visit.bonus:
+		visit.bonus = true
+		adjust_favor(2)
+	visit.trades.append({"action":action, "given":item, "taken":take, "price":price, "favor":current.favor - before})
+	_propose()
+	return ""

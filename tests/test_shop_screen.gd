@@ -33,8 +33,25 @@ func _run() -> void:
 	scene.state.silver = 300
 	scene._on_expand()
 	check(scene.warehouse_grid.get_child_count() == 16 and scene.state.capacity() == 16, "expand refreshes slots")
+	scene.next_button.pressed.emit()
+	await process_frame
+	var visitor = scene.state.current.id
+	check(scene.guest_panel.visible and not scene.supplier.visible and scene.actions.visible, "visitor UI")
+	scene.toggle.pressed.emit()
+	check(scene.supplier.visible and not scene.guest_panel.visible, "supplier during visit")
+	scene.state.supplier_stock.rations = 1
+	scene._on_buy("rations")
+	scene.toggle.pressed.emit()
+	check(scene.state.current.id == visitor and scene.guest_panel.visible and scene.state.inventory.rations == 4, "resume same visit")
+	scene._show_item("rations")
+	scene.actions.get_child(1).pressed.emit()
+	check(scene.state.inventory.rations == 3 and scene.state.visit.trades.size() == 1, "gift button")
+	scene._on_reset()
 	for d in range(9):
-		scene._on_next_day()
+		scene.next_button.pressed.emit()
+		while not scene.state.current.is_empty():
+			scene.next_button.pressed.emit()
+		scene.next_button.pressed.emit()
 	check(scene.state.day == 10 and scene.next_button.disabled and scene.interest_select.disabled, "day ten operation lock")
 	scene._on_reset()
 	check(scene.state.day == 1 and scene.warehouse_grid.get_child_count() == 12 and not scene.next_button.disabled, "restart refreshes UI")
