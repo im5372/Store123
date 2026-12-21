@@ -25,6 +25,7 @@ func setup(day: int = 6) -> void:
 		p.requests = []
 		p.available = 11
 		p.history.clear()
+	j.stock.basic_sword_manual = 1
 	j.injured = false
 	for event in shop.activities.rules.events.values():
 		event.chance = 0

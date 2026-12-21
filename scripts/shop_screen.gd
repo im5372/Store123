@@ -418,7 +418,10 @@ func _refresh_guest() -> void:
 	guest.add_child(portrait)
 	guest.add_child(_label("호감도  %d / 100    ·    %s" % [person.favor, state.relationship()], 20, GREEN))
 	var missing := state.needs()
-	var line := _label(p.idle if missing.is_empty() else person.requests[0].line)
+	var speech: Array = state.visit.lines.duplicate()
+	if state.visit.get("ask","") != "":
+		speech.append(state.visit.ask)
+	var line := _label("\n".join(speech) if not speech.is_empty() else state.story.words.facts.done, 18)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	guest.add_child(line)
 	var names: Array[String] = []

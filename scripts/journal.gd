@@ -15,7 +15,7 @@ func _request(shop, entry: Dictionary, p: Dictionary) -> void:
 		entry.need = description
 		entry.need_day = shop.day
 		if not names.is_empty():
-			_log(entry, shop.day, "요청", description + " · " + p.requests[0].line)
+			_log(entry, shop.day, "요청", description + " · " + p.requests[0].line,p.requests[0].get("event",""))
 
 func meet(shop) -> void:
 	var p: Dictionary = shop.current
@@ -41,9 +41,10 @@ func trade(shop, record: Dictionary, solved: bool) -> void:
 	if record.price:
 		text += " · %d은자" % record.price
 	if solved:
-		entry.resolved.append(shop.catalog[record.given].name)
-		text += " · 요청 해결"
-	_log(entry, shop.day, action, text)
+		if not record.acquired:
+			entry.resolved.append(shop.catalog[record.given].name)
+		text += " · 물품 확보" if record.acquired else " · 요청 해결"
+	_log(entry, shop.day, action, text,record.event)
 	entry.favor = shop.current.favor
 	entry.relation = shop.relationship()
 	_request(shop, entry, shop.current)

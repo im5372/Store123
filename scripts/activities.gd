@@ -174,15 +174,18 @@ func _report(shop, p: Dictionary, text: String, status: String = "", key: String
 
 func _growth(shop, p: Dictionary, base: float, key: String = "") -> void:
 	if base > 0 and grow(p, base):
+		shop.story.notify(p.id,"rank"+p.rank,"growth",{"rank":p.rank},key)
 		_report(shop, p, "%s 상승  ·  %s" % ["전문성" if p.path == "medical" else "경지", p.rank], "", key)
 
 func _contest(shop, p: Dictionary) -> void:
 	var result := tournament_result(tournament.weapon, contest_rng.randi_range(1, 100))
 	tournament.result = result
+	if result in ["우승","입상"]:
+		shop.story.notify("baek","contest","info",{"news":shop.story.words.facts.contest.format({"result":result})},"tournament")
 	p.history.append({"id":"tournament","start":shop.day,"duration":1,"end":shop.day,"result":result,"weapon":tournament.weapon,"reason":tournament.reason})
 	if p.activity.get("id") == "tournament":
 		p.activity = {}
-	_report(shop, p, "무림대회 " + result + (" · " + tournament.reason if result == "불참" else ""))
+	_report(shop, p, "무림대회 " + result + (" · " + tournament.reason if result == "불참" else ""),"","tournament")
 	_growth(shop, p, rules.tournament.growth.get(result, 0))
 
 func _finish(shop, p: Dictionary) -> void:
@@ -211,6 +214,10 @@ func _finish(shop, p: Dictionary) -> void:
 			joint.injure(p, shop.day)
 			status = p.injury + " · 휴식 중"
 			text += " · " + status
+	if a.id == "heal":
+		shop.story.resolve(p,"old","해결" if ok else "종료")
+	if a.id != "break":
+		shop.story.notify(p.id,"%d-%s" % [a.start,a.id],"success" if ok else "failure",{"event":e.title})
 	a.result = text
 	p.history.append(a)
 	p.activity = {}
@@ -224,11 +231,20 @@ func _sync_requests(shop, p: Dictionary, id: String, ok: bool) -> void:
 		return
 	var first: Dictionary = {} if p.requests.is_empty() else p.requests.front()
 	for request in shop.profiles[p.id].requests:
+		var existing := {}
+		for pending in p.requests:
+			if pending.options == request.options:
+				existing = pending
+				break
 		if shop._missing(request, p.stock).is_empty():
-			p.requests.erase(request)
-		elif not p.requests.has(request):
+			if not existing.is_empty():
+				existing.state = "해결"
+				p.requests.erase(existing)
+		elif existing.is_empty():
 			if id == "break" or (id == "heal" and not ok and request.get("injured_only", false)):
-				p.requests.push_front(request)
+				var fresh: Dictionary = request.duplicate(true)
+				shop.story.register(shop,p,fresh)
+				p.requests.push_front(fresh)
 	shop.journal.request_news(shop, p, not first.is_empty() and not p.requests.has(first))
 
 func close_day(shop) -> void:
@@ -252,3 +268,4 @@ func close_day(shop) -> void:
 			_start(p, shop.day)
 		if not p.activity.is_empty() and p.activity.end <= shop.day:
 			_finish(shop, p)
+	shop.story.sync_patients(shop)

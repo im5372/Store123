@@ -97,7 +97,13 @@ func _start(shop) -> void:
 	var plan := care_plan(shop)
 	if plan.is_empty() or rng.randi_range(1,100) > rules.care.chance:
 		plan = _mentor_plan(shop)
-		if plan.is_empty() or rng.randi_range(1,100) > rules.mentor.chance:
+		if plan.is_empty():
+			return
+		if shop.story.chain.is_empty():
+			if rng.randi_range(1,100) > rules.mentor.chance:
+				return
+			shop.story.promise(shop)
+		if shop.story.chain.state != "준비 완료":
 			return
 	var mentor: bool = plan.id == "mentor"
 	if mentor:
@@ -106,6 +112,8 @@ func _start(shop) -> void:
 	plan.start = shop.day
 	plan.end = shop.day + plan.duration - 1
 	plan.key = "%d-%s" % [shop.day, plan.id]
+	if mentor:
+		shop.story.started(shop,plan)
 	for item in plan.cost:
 		shop.people.hwa.stock[item] -= plan.cost[item]
 	pending = plan
@@ -115,9 +123,16 @@ func _start(shop) -> void:
 # All current pairs overlap, so at most one joint event can be active.
 # Return the reserved IDs even on completion to prevent another action tonight.
 func process_day(shop) -> Array:
+	if shop.story.chain.get("state","") in ["물품 준비 중","준비 완료"]:
+		if _mentor_plan(shop).is_empty():
+			shop.story.cancel(shop,false)
 	if pending.is_empty():
 		_start(shop)
+	if shop.story.chain.get("state","") in ["물품 준비 중","준비 완료"] and shop.day >= shop.story.chain.deadline:
+		shop.story.cancel(shop,shop.story.waiting())
 	if pending.is_empty():
+		if shop.story.waiting() and not shop.story.chain.get("asked",false):
+			return shop.story.chain.participants
 		return []
 	var reserved := [pending.actor, pending.target]
 	if pending.end <= shop.day:
@@ -143,6 +158,7 @@ func _finish(shop) -> void:
 			status = "회복"
 	elif event.id == "old_care" and ok:
 		target.injured = false
+		shop.story.resolve(target,"old","해결")
 		status = "옛 부상 회복"
 	for person in [actor,target]:
 		person.activity = {}
@@ -163,9 +179,17 @@ func _finish(shop) -> void:
 	if ok and event.id == "old_care":
 		message = "%s의 치료로 옛 부상에서 회복했다." % who
 	engine._report(shop, target, message, status, event.key)
+	if mentor:
+		shop.story.finished(shop,ok)
+	else:
+		if ok:
+			var fact := "old_recovered" if event.id == "old_care" else "recovered"
+			shop.story.notify(target.id,event.key,"info",{"news":shop.story.words.facts[fact]},event.key)
+		shop.story.notify("hwa",event.key,"success" if ok else "failure",{"event":event.condition + " 치료"},event.key)
 	if event.id == "old_care" and ok:
 		for request in target.requests.duplicate():
 			if request.get("injured_only", false):
+				request.state = "해결"
 				target.requests.erase(request)
 				shop.journal.request_news(shop, target, true, "치료로 요청 해결")
 	if ok:

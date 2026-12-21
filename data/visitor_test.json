@@ -1,6 +1,7 @@
 {
+  "manual_percent":75,
   "initial_percent":{"jang":{"saber":50},"baek":{},"hwa":{}},
-  "barter_stock":{"baek":{"hemostatic_powder":1},"jang":{"basic_sword_manual":1},"hwa":{"rations":1}},
+  "barter_stock":{"baek":{"hemostatic_powder":1},"jang":{"basic_sword_manual":1,"rations":0},"hwa":{"rations":1}},
   "return_days":[2,4],
   "new_weight":10,
   "need_bonus":3

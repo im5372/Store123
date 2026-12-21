@@ -40,7 +40,7 @@ func _initialize() -> void:
 				check(not seen.has(v.id) and not s.next_day(), "unique and cannot skip")
 				seen.append(v.id)
 				if v.visits.size() > 1:
-					check(s.day - v.visits[-2].day >= 2, "cooldown")
+					check(s.day - v.visits[-2].day >= 2 or (s.visit.urgent and (v.id == "baek" or (v.id == "jang" and s.story.waiting()))), "cooldown")
 				else:
 					check(v.favor == 20 and s.relationship() == "안면", "first meeting")
 				s.finish_visit()

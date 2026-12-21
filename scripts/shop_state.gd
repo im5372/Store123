@@ -4,6 +4,8 @@ extends RefCounted
 const Activities = preload("res://scripts/activities.gd")
 const Journal = preload("res://scripts/journal.gd")
 var medical_contribution := 0
+const Story = preload("res://scripts/story.gd")
+var story: Story
 var activities: Activities
 var journal: Journal
 
@@ -29,6 +31,7 @@ func _init() -> void:
 var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/visitors.json"))
 var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/visitor_test.json"))
 var people := {}
+var priority := []
 var queue := []
 var current := {}
 var opened := false
@@ -53,6 +56,8 @@ func new_run(seed_value: int = -1) -> void:
 	_reset_people()
 	journal = Journal.new()
 	activities = Activities.new()
+	story = Story.new()
+	story.setup(self)
 	activities.setup(self)
 	activities.morning(self)
 
@@ -219,15 +224,21 @@ func needs() -> Dictionary:
 func open_shop() -> void:
 	if opened or invasion_reached():
 		return
+	story.sync_patients(self)
 	opened = true
 	var roll := rng.randi_range(1, 100)
 	var target := 2 if roll <= 20 else (3 if roll <= 80 else 4)
 	var weights := {}
 	if activities.needs_priority_visit(people.baek, day):
 		queue.append("baek")
+	if story.waiting() and not activities.busy(people.jang,day) and not story.chain.get("asked",false):
+		queue.append("jang")
+	priority = queue.duplicate()
 	for id in people:
 		var person: Dictionary = people[id]
 		if id in queue or person.available > day or activities.busy(person, day):
+			continue
+		if story.purposes(self,person).is_empty():
 			continue
 		var weight := int(rules.new_weight) if person.visits.is_empty() else day - int(person.visits.back().day)
 		weights[id] = weight + int(person.favor / 20.0) + (0 if person.requests.is_empty() else int(rules.need_bonus))
@@ -248,8 +259,13 @@ func _receive() -> void:
 	current = people[queue.pop_front()]
 	current.available = day + rng.randi_range(rules.return_days[0], rules.return_days[1])
 	visit = {"day":day, "trades":[], "bonus":false, "received":{}, "sent":{}, "offer":{}, "declined":false}
+	if current.id == "jang" and story.waiting():
+		story.chain.asked = true
+	visit.urgent = current.id in priority
+	visit.purposes = story.purposes(self,current)
 	current.visits.append(visit)
 	journal.meet(self)
+	story.speak(self)
 	_propose()
 
 func finish_visit() -> void:
@@ -260,11 +276,18 @@ func _propose() -> void:
 	visit.offer = {}
 	if visit.declined:
 		return
-	for give in needs():
-		for take in rules.barter_stock.get(current.id, {}):
-			if take != give and current.stock.get(take, 0) > visit.sent.get(take, 0):
-				visit.offer = {"give":give, "take":take}
-				return
+	visit.offer = offer_for(current,visit.sent)
+
+func offer_for(p: Dictionary, sent: Dictionary) -> Dictionary:
+	if p.requests.is_empty():
+		return {}
+	for give in _missing(p.requests[0],p.stock):
+		for take in rules.barter_stock.get(p.id, {}):
+			if take == story.BOOK and not story.chain.is_empty():
+				continue
+			if take != give and p.stock.get(take, 0) > sent.get(take, 0):
+				return {"give":give, "take":take}
+	return {}
 
 func decline() -> void:
 	if not current.is_empty() and not visit.offer.is_empty():
@@ -324,7 +347,11 @@ func trade(action: String, item: String) -> String:
 	visit.sent[item] = int(visit.sent.get(item, 0)) + 1
 	var before: int = current.favor
 	var solved := required and _missing(request, current.stock).is_empty()
+	if required:
+		story.progress(self,current,request)
 	if solved:
+		if request.get("kind","") == "" and not request.get("injured_only",false):
+			request.state = "해결"
 		current.requests.erase(request)
 		current.resolved.append({"day":day, "request":request, "item":item})
 		adjust_favor(10 if action == "gift" else 5)
@@ -332,6 +359,16 @@ func trade(action: String, item: String) -> String:
 		visit.bonus = true
 		adjust_favor(2)
 	visit.trades.append({"action":action, "given":item, "taken":take, "price":price, "favor":current.favor - before})
-	journal.trade(self, visit.trades.back(), solved)
+	var record: Dictionary = visit.trades.back()
+	record.event = request.get("event","")
+	record.acquired = solved and request.state == "물품 확보"
+	if solved and request.get("kind","") == "mentor":
+		story.supplied(self,record)
+	for pending in current.requests.duplicate():
+		if _missing(pending,current.stock).is_empty():
+			pending.state = "물품 확보"
+			current.requests.erase(pending)
+	journal.trade(self, record, solved)
+	story.request_line(self)
 	_propose()
 	return ""
