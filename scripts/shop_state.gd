@@ -3,6 +3,7 @@ extends RefCounted
 
 const Activities = preload("res://scripts/activities.gd")
 const Journal = preload("res://scripts/journal.gd")
+var medical_contribution := 0
 var activities: Activities
 var journal: Journal
 
@@ -48,6 +49,7 @@ func new_run(seed_value: int = -1) -> void:
 	interest_id = ""
 	interest_checked_day = 1
 	restock()
+	medical_contribution = 0
 	_reset_people()
 	journal = Journal.new()
 	activities = Activities.new()
@@ -78,6 +80,7 @@ func next_day() -> bool:
 	if not invasion_reached():
 		restock()
 	else:
+		medical_contribution = activities.joint.contribution(self)
 		new_today.clear()
 	return true
 

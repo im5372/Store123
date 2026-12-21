@@ -5,7 +5,7 @@
   },
   "pity_step":10, "pity_limit":30, "growth_limit":95,
   "old_wound_penalty":15,
-  "injury_days":1, "injury_chance":25,
+  "injury_chance":25,
   "protection":{"protective_armor":15,"cotton_armor":10},
   "tournament":{
     "day":5, "priority":["clear_sword","steel_sword","iron_sword"],

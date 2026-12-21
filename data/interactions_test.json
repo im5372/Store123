@@ -1,0 +1,16 @@
+{
+  "injury_weights":{"경상":60,"부상":30,"중상":10},
+  "recovery_days":{"경상":[1,1],"부상":[2,3],"중상":[4,5],"위독":null},
+  "medicine":{
+    "경상":{"hemostatic_powder":1},
+    "부상":{"wound_medicine":1},
+    "중상":{"wound_medicine":1,"century_herb":1},
+    "위독":{"century_herb":1}
+  },
+  "care":{"chance":60,"duration":1,"success":75,"growth":30,"bonus":[0,5,10,15],"limit":95},
+  "critical":{"duration":1,"success":[45,60,75,90],"growth":65},
+  "old_wound":{"bonus":[5,10,15,20],"growth":30},
+  "mentor":{"window":[6,9],"chance":20,"success":70,"duration":2,"growth":50},
+  "points":{"hemostatic_powder":1,"wound_medicine":2,"century_herb":4},
+  "capacity":[4,8,12,16]
+}

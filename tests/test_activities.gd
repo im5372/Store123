@@ -14,6 +14,9 @@ func check(ok: bool, label: String) -> void:
 func fixture(day: int, event: String = "") -> void:
 	shop.new_run(7)
 	shop.day = day
+	shop.activities.joint.rules.care.chance = 0
+	shop.activities.joint.rules.mentor.chance = 0
+	shop.activities.joint.rules.injury_weights = {"경상":100}
 	for id in shop.activities.rules.events:
 		shop.activities.rules.events[id].chance = 100 if id == event else 0
 	for person in shop.people.values():
