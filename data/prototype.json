@@ -1,0 +1,27 @@
+{
+  "invasion_day": 10,
+  "initial_silver": 300,
+  "warehouse_capacities": [
+    12,
+    16,
+    20,
+    24
+  ],
+  "upgrade_costs": [
+    150,
+    250,
+    400
+  ],
+  "initial_inventory": {
+    "iron_sword": 1,
+    "cotton_armor": 1,
+    "hemostatic_powder": 3,
+    "rations": 3,
+    "basic_sword_manual": 1
+  },
+  "daily_supply_types_min": 3,
+  "daily_supply_types_max": 4,
+  "interest_max_days": 7,
+  "supplier_stackable_quantity": 3,
+  "supplier_single_quantity": 1
+}

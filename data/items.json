@@ -1,0 +1,167 @@
+[
+  {
+    "id": "iron_sword",
+    "name": "철검",
+    "category": "무기",
+    "rarity": "일반",
+    "buy_price": 40,
+    "sell_price": 60,
+    "stack_limit": 1,
+    "description": "검술 활동에 사용하는 기본 무기.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "saber",
+    "name": "장도",
+    "category": "무기",
+    "rarity": "일반",
+    "buy_price": 45,
+    "sell_price": 70,
+    "stack_limit": 1,
+    "description": "도법 무인과 호위 활동에 사용하는 무기.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "cotton_armor",
+    "name": "면갑",
+    "category": "방어구",
+    "rarity": "일반",
+    "buy_price": 50,
+    "sell_price": 75,
+    "stack_limit": 1,
+    "description": "기본적인 방호 장비.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "hemostatic_powder",
+    "name": "지혈산",
+    "category": "치료약",
+    "rarity": "일반",
+    "buy_price": 10,
+    "sell_price": 15,
+    "stack_limit": 5,
+    "description": "가벼운 부상과 응급 치료에 쓰이는 약.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "basic_sword_manual",
+    "name": "기초검법 비급",
+    "category": "비급",
+    "rarity": "일반",
+    "buy_price": 40,
+    "sell_price": 60,
+    "stack_limit": 1,
+    "description": "기초 검술 수련에 사용하는 비급.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "rations",
+    "name": "건량",
+    "category": "기타",
+    "rarity": "일반",
+    "buy_price": 5,
+    "sell_price": 8,
+    "stack_limit": 5,
+    "description": "활동과 보급에 사용하는 휴대 식량.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "steel_sword",
+    "name": "강철검",
+    "category": "무기",
+    "rarity": "고급",
+    "buy_price": 80,
+    "sell_price": 120,
+    "stack_limit": 1,
+    "description": "높은 수준의 검술 활동을 돕는 무기.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "protective_armor",
+    "name": "호신갑",
+    "category": "방어구",
+    "rarity": "고급",
+    "buy_price": 100,
+    "sell_price": 150,
+    "stack_limit": 1,
+    "description": "위험한 활동을 위한 방호 장비.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "wound_medicine",
+    "name": "금창약",
+    "category": "치료약",
+    "rarity": "고급",
+    "buy_price": 25,
+    "sell_price": 40,
+    "stack_limit": 5,
+    "description": "부상 치료에 사용하는 약.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "small_elixir",
+    "name": "소환단",
+    "category": "영약",
+    "rarity": "고급",
+    "buy_price": 80,
+    "sell_price": 120,
+    "stack_limit": 1,
+    "description": "수련 및 경지 돌파 준비에 쓰이는 영약.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "protective_talisman",
+    "name": "호신부",
+    "category": "특수",
+    "rarity": "고급",
+    "buy_price": 45,
+    "sell_price": 70,
+    "stack_limit": 1,
+    "description": "위험한 사건에서 보호를 돕는 물품.",
+    "supplier_eligible": true
+  },
+  {
+    "id": "clear_sword",
+    "name": "청명검",
+    "category": "무기",
+    "rarity": "희귀",
+    "buy_price": 200,
+    "sell_price": 300,
+    "stack_limit": 1,
+    "description": "뛰어난 검술 활동을 위한 희귀 무기.",
+    "supplier_eligible": false
+  },
+  {
+    "id": "century_herb",
+    "name": "백년영초",
+    "category": "치료약",
+    "rarity": "희귀",
+    "buy_price": 130,
+    "sell_price": 200,
+    "stack_limit": 1,
+    "description": "중대한 부상 치료에 쓰이는 희귀 약재.",
+    "supplier_eligible": false
+  },
+  {
+    "id": "great_elixir",
+    "name": "대환단",
+    "category": "영약",
+    "rarity": "영웅",
+    "buy_price": 300,
+    "sell_price": 450,
+    "stack_limit": 1,
+    "description": "높은 단계의 돌파를 돕는 영약.",
+    "supplier_eligible": false
+  },
+  {
+    "id": "millennium_ginseng",
+    "name": "천년설삼",
+    "category": "영약",
+    "rarity": "전설",
+    "buy_price": 550,
+    "sell_price": 825,
+    "stack_limit": 1,
+    "description": "매우 희귀한 돌파 지원 물품.",
+    "supplier_eligible": false
+  }
+]
