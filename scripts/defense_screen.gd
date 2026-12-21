@@ -99,6 +99,8 @@ func display(resolved: bool,stories := false) -> void:
 		col.add_child(HSeparator.new())
 		var row := _row(col)
 		row.size_flags_vertical = SIZE_EXPAND_FILL
+		var illustration: String = defense.endings[p.ending].image if stories else ""
+		row.add_child(ui.visuals.thumbnail(id,88,illustration))
 		var name := _text(row,p.name,25,ui.INK,125)
 		name.size_flags_vertical = SIZE_SHRINK_CENTER
 		if stories:

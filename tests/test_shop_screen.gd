@@ -17,6 +17,37 @@ func _run() -> void:
 	var scene = MainScene.instantiate()
 	root.add_child(scene)
 	await process_frame
+	var art = scene.guest.get_node("ShopArt")
+	check(art.get_node("Background").texture != null and not art.get_node("Visitor").visible,"empty counter")
+	var paths := {"baek":"baekun.png","jang":"jang_mujin.png","hwa":"hwajin.png"}
+	scene.state.new_run(3)
+	scene._advance()
+	var seen := []
+	while not scene.state.current.is_empty():
+		var id: String = scene.state.current.id
+		seen.append(id)
+		art = scene.guest.get_node("ShopArt")
+		var actor = art.get_node("Visitor")
+		check(actor.visible and actor.texture.atlas.resource_path.get_file() == paths[id],"correct visitor")
+		check(art.mouse_filter == Control.MOUSE_FILTER_IGNORE and actor.mouse_filter == Control.MOUSE_FILTER_IGNORE,"input passes through")
+		scene.book_button.pressed.emit()
+		var tabs = scene.records.find_children("*","Button",true,false)
+		check(tabs.size() == seen.size() and tabs.back().icon.atlas == actor.texture.atlas,"only met visitors")
+		check(scene.records.find_children("*","TextureRect",true,false)[0].texture.atlas == actor.texture.atlas,"journal portrait")
+		scene.book_button.pressed.emit()
+		scene._advance()
+	check(seen.size() == 3 and not scene.guest.get_node("ShopArt/Visitor").visible,"no lingering visitor")
+	scene.visuals.config.characters["missing"] = {"path":"res://assets/characters/missing.png"}
+	var fallback := Label.new()
+	art = scene.visuals.stage("missing",fallback)
+	check(fallback.visible and not art.get_node("Visitor").visible,"unknown character")
+	art.free()
+	scene.visuals.config.background = "missing"
+	fallback = Label.new()
+	art = scene.visuals.stage("baek",fallback)
+	check(fallback.visible and not art.get_node("Visitor").visible,"missing background")
+	art.free()
+	scene.visuals.config.background = "basic"
 	scene.state.new_run(7)
 	scene._refresh("test")
 	await process_frame
@@ -62,11 +93,14 @@ func _run() -> void:
 		check(prior == scene.state.activities.rng.state and scene.records.visible, "book cannot reroll")
 		scene.next_button.pressed.emit()
 	check(scene.state.day == 10 and scene.next_button.disabled and scene.interest_select.disabled, "day ten operation lock")
+	check(scene.finale.find_children("*","TextureRect",true,false).size() == 3,"prepare portraits")
 	check(scene.finale.visible and scene.finale.screen == "prepare","defense ready")
 	var report = scene.state.start_defense().duplicate(true)
 	scene.finale.action.pressed.emit()
+	check(scene.finale.find_children("*","TextureRect",true,false).size() == 3,"result portraits")
 	check(scene.finale.screen == "result","result")
 	scene.finale.action.pressed.emit()
+	check(scene.finale.find_children("*","TextureRect",true,false).size() == 3,"stories portraits")
 	check(scene.finale.screen == "stories","stories")
 	scene.finale.action.pressed.emit()
 	check(scene.state.defense.result == report,"unchanged")
