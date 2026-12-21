@@ -1,0 +1,68 @@
+extends RefCounted
+## Public snapshots, independent of private inventories, schedules and event rolls.
+var entries := {}
+
+func _log(entry: Dictionary, day: int, source: String, text: String) -> void:
+	entry.lines.append({"day":day,"source":source,"text":text})
+
+func _request(shop, entry: Dictionary, p: Dictionary) -> void:
+	var names: Array[String] = []
+	var missing: Dictionary = {} if p.requests.is_empty() else shop._missing(p.requests[0], p.stock)
+	for item in missing:
+		names.append("%s ×%d" % [shop.catalog[item].name, missing[item]])
+	var description := "없음" if names.is_empty() else " 또는 ".join(names)
+	if description != entry.need:
+		entry.need = description
+		entry.need_day = shop.day
+		if not names.is_empty():
+			_log(entry, shop.day, "요청", description + " · " + p.requests[0].line)
+
+func meet(shop) -> void:
+	var p: Dictionary = shop.current
+	var profile: Dictionary = shop.profiles[p.id]
+	var first := not entries.has(p.id)
+	if first:
+		entries[p.id] = {"name":profile.name,"role":profile.role,"lines":[],"need":"","resolved":[]}
+	var entry: Dictionary = entries[p.id]
+	entry.rank = p.rank
+	entry.favor = p.favor
+	entry.relation = shop.relationship()
+	entry.status = "옛 부상" if p.injured else "방문 가능"
+	entry.status_day = shop.day
+	_log(entry, shop.day, "방문", "첫 만남" if first else "다시 만났다.")
+	_request(shop, entry, shop.current)
+
+func trade(shop, record: Dictionary, solved: bool) -> void:
+	var entry: Dictionary = entries[shop.current.id]
+	var action: String = {"sale":"판매","gift":"선물","swap":"교환"}[record.action]
+	var text: String = shop.catalog[record.given].name
+	if record.taken != "":
+		text += " ↔ " + shop.catalog[record.taken].name
+	if record.price:
+		text += " · %d은자" % record.price
+	if solved:
+		entry.resolved.append(shop.catalog[record.given].name)
+		text += " · 요청 해결"
+	_log(entry, shop.day, action, text)
+	entry.favor = shop.current.favor
+	entry.relation = shop.relationship()
+	_request(shop, entry, shop.current)
+
+func confirm(shop, p: Dictionary, text: String, status: String) -> bool:
+	if not entries.has(p.id):
+		return false
+	var entry: Dictionary = entries[p.id]
+	_log(entry, shop.day, "소식", text)
+	entry.rank = p.rank
+	if status != "":
+		entry.status = status
+		entry.status_day = shop.day
+	return true
+
+func request_news(shop, p: Dictionary, solved: bool) -> void:
+	if not entries.has(p.id):
+		return
+	var entry: Dictionary = entries[p.id]
+	if solved and entry.need != "없음":
+		_log(entry, shop.day, "소식", entry.need + " · 스스로 마련해 요청 해결")
+	_request(shop, entry, p)

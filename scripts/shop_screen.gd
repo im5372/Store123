@@ -25,6 +25,11 @@ var status_label: Label
 var selected_label: Label
 var reset_confirm: ConfirmationDialog
 
+var body: HBoxContainer
+var records: PanelContainer
+var book_button: Button
+var reading := false
+var page := ""
 var progress: Label
 var guest_panel: PanelContainer
 var guest: VBoxContainer
@@ -125,7 +130,7 @@ func _build_ui() -> void:
 	header.add_child(silver_label)
 	header.add_child(space_label)
 
-	var body := HBoxContainer.new()
+	body = HBoxContainer.new()
 	body.add_theme_constant_override("separation", 14)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
@@ -204,6 +209,8 @@ func _build_ui() -> void:
 	supplier_list.add_theme_constant_override("separation", 6)
 	supplier_scroll.add_child(supplier_list)
 
+	records = _panel()
+	root.add_child(records)
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 12)
 	root.add_child(footer)
@@ -215,6 +222,9 @@ func _build_ui() -> void:
 	toggle = _button("공급상인")
 	toggle.pressed.connect(_toggle)
 	footer.add_child(toggle)
+	book_button = _button("강호인연록")
+	book_button.pressed.connect(_toggle_book)
+	footer.add_child(book_button)
 	var reset := _button("다시 시작")
 	reset.pressed.connect(func(): reset_confirm.popup_centered())
 	footer.add_child(reset)
@@ -240,6 +250,7 @@ func _refresh(message: String) -> void:
 	space_label.text = "창고  %d / %d" % [state.slots_used(), state.capacity()]
 	status_label.text = message
 	_refresh_guest()
+	_refresh_records()
 	if selected != "":
 		_show_item(selected)
 	_refresh_inventory()
@@ -331,11 +342,13 @@ func _on_next_day() -> void:
 		if state.invasion_reached():
 			_refresh("제10일 마교 침공 도달. 침공 판정은 후속 단계에서 구현해.")
 		elif state.day == 5:
-			_refresh("제5일 도달. 무림대회는 후속 단계에서 구현해.")
+			_refresh("무림대회가 열리는 날이야. 영업을 마치면 소식을 확인할 수 있어.")
 		else:
 			_refresh("새로운 물품이 입고됐어. 남은 공급 재고는 유지돼.")
 
 func _on_reset() -> void:
+	reading = false
+	page = ""
 	state.new_run()
 	interest_select.select(0)
 	selected = ""
@@ -354,7 +367,11 @@ func _advance() -> void:
 	else:
 		_on_next_day()
 		return
-	_refresh("오늘 영업을 마쳤어." if state.current.is_empty() else "손님의 이야기를 들어 보자.")
+	if state.current.is_empty():
+		_refresh("오늘 영업을 마쳤어. 확인한 소식은 강호인연록에 남겨 둘게.")
+	else:
+		page = state.current.id
+		_refresh("새 인연을 강호인연록에 기록했어." if state.current.visits.size() == 1 else "손님의 이야기를 들어 보자.")
 
 func _toggle() -> void:
 	shopping = not shopping
@@ -412,3 +429,62 @@ func _refresh_guest() -> void:
 	exchange.visible = not offer.is_empty()
 	if exchange.visible:
 		guest.add_child(_label("교환 제안    내 %s  ↔  손님의 %s" % [state.catalog[offer.give].name, state.catalog[offer.take].name], 18))
+
+func _toggle_book() -> void:
+	reading = not reading
+	_refresh_records()
+
+func _select_page(id: String) -> void:
+	page = id
+	_refresh_records()
+
+func _refresh_records() -> void:
+	var closed := state.opened and state.current.is_empty()
+	records.visible = reading or closed
+	body.visible = not records.visible
+	book_button.text = "돌아가기" if reading else "강호인연록"
+	next_button.visible = not reading
+	toggle.visible = not reading and not state.current.is_empty()
+	_clear(records)
+	if not records.visible:
+		return
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	records.add_child(col)
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 12)
+	col.add_child(heading)
+	heading.add_child(_label("강호인연록" if reading else "제%d일  ·  오늘의 강호 소식" % state.day, 26, GREEN))
+	var entries := state.journal.entries
+	if reading:
+		if entries.is_empty():
+			col.add_child(_label("아직 만난 인물이 없어.", 20, MUTED))
+			return
+		if not entries.has(page):
+			page = entries.keys()[0]
+		for id in entries:
+			var tab := _button(entries[id].name, page == id)
+			tab.pressed.connect(_select_page.bind(id))
+			heading.add_child(tab)
+		var entry: Dictionary = entries[page]
+		col.add_child(_label("%s   ·   %s   ·   %s      |      호감도 %d   %s" % [entry.name, entry.role, entry.rank, entry.favor, entry.relation], 22))
+		col.add_child(_label("상태  %s (제%d일 확인)       필요 물품  %s (제%d일 확인)" % [entry.status, entry.status_day, entry.need, entry.need_day], 18, MUTED))
+	col.add_child(HSeparator.new())
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	var lines := VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.add_theme_constant_override("separation", 12)
+	scroll.add_child(lines)
+	if reading:
+		for record in entries[page].lines:
+			var line := _label("제%d일    %s    ·    %s" % [record.day, record.source, record.text], 19)
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lines.add_child(line)
+	else:
+		if state.activities.reports.is_empty():
+			lines.add_child(_label("오늘은 새로 전해진 소식이 없어.", 20, MUTED))
+		for report in state.activities.reports:
+			lines.add_child(_label(report, 21))

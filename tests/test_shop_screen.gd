@@ -37,6 +37,10 @@ func _run() -> void:
 	await process_frame
 	var visitor = scene.state.current.id
 	check(scene.guest_panel.visible and not scene.supplier.visible and scene.actions.visible, "visitor UI")
+	scene.book_button.pressed.emit()
+	check(scene.records.visible and not scene.body.visible and scene.page == visitor, "journal during visit")
+	scene.book_button.pressed.emit()
+	check(scene.body.visible and scene.state.current.id == visitor, "resume from journal")
 	scene.toggle.pressed.emit()
 	check(scene.supplier.visible and not scene.guest_panel.visible, "supplier during visit")
 	scene.state.supplier_stock.rations = 1
@@ -51,6 +55,11 @@ func _run() -> void:
 		scene.next_button.pressed.emit()
 		while not scene.state.current.is_empty():
 			scene.next_button.pressed.emit()
+		check(scene.records.visible and scene.state.activities.last_day == d + 1, "daily reports")
+		var prior: int = scene.state.activities.rng.state
+		scene.book_button.pressed.emit()
+		scene.book_button.pressed.emit()
+		check(prior == scene.state.activities.rng.state and scene.records.visible, "book cannot reroll")
 		scene.next_button.pressed.emit()
 	check(scene.state.day == 10 and scene.next_button.disabled and scene.interest_select.disabled, "day ten operation lock")
 	scene._on_reset()

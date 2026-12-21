@@ -1,0 +1,30 @@
+{
+  "paths": {
+    "martial":{"ranks":["삼류","이류","일류","절정","초절정","화경"],"multipliers":[1.2,1,0.8,0.6,0.4]},
+    "medical":{"ranks":["초급 의원","숙련 의원","명의","신의"],"multipliers":[1.2,0.8,0.5]}
+  },
+  "pity_step":10, "pity_limit":30, "growth_limit":95,
+  "old_wound_penalty":15,
+  "injury_days":1, "injury_chance":25,
+  "protection":{"protective_armor":15,"cotton_armor":10},
+  "tournament":{
+    "day":5,
+    "weapons":{"clear_sword":[35,45,20],"steel_sword":[20,40,40],"iron_sword":[10,30,60]},
+    "growth":{"우승":70,"입상":40}
+  },
+  "events":{
+    "break":{"actor":"baek","title":"부러진 검","window":[1,4],"chance":25,"duration":1,"weight":1,"cost":{"iron_sword":1}},
+    "escort":{"actor":"baek","title":"첫 번째 호위","window":[6,9],"chance":25,"duration":2,"weight":1,"success":55,"growth":40,
+      "weapons":{"clear_sword":20,"steel_sword":10,"iron_sword":0,"saber":0},"rations":10,"silver":[30,60],"risk":true},
+    "retreat":{"actor":"baek","title":"폐관수련","window":[6,9],"chance":100,"duration":2,"weight":1,"repeat":true,
+      "elixirs":{"millennium_ginseng":[3,90],"great_elixir":[3,75],"small_elixir":[2,45]}},
+    "heal":{"actor":"jang","title":"오래된 상처 치료","window":[1,9],"chance":100,"duration":2,"weight":3,"repeat":true,
+      "medicine":{"century_herb":[1,80],"wound_medicine":[2,50]}},
+    "saber":{"actor":"jang","title":"다시 잡은 장도","window":[1,9],"chance":30,"duration":2,"weight":1,"success":75,"growth":60,"requires":"saber"},
+    "reunion":{"actor":"jang","title":"옛 동료와의 재회","window":[6,9],"chance":20,"duration":2,"weight":1,"success":65,"growth":50,"silver":[20,40],"rare_chance":10},
+    "gather":{"actor":"hwa","title":"약초 채집","window":[1,9],"chance":25,"duration":2,"weight":1,"success":65,"growth":20,"risk":true,"rations":10,
+      "loot":{"hemostatic_powder":65,"wound_medicine":30,"century_herb":5},"amount":1},
+    "study":{"actor":"hwa","title":"의술 연구","window":[5,9],"chance":20,"duration":2,"weight":1,"success":70,"growth":60,
+      "materials":["hemostatic_powder","wound_medicine","century_herb"],"amount":1}
+  }
+}

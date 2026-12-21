@@ -1,6 +1,11 @@
 extends RefCounted
 ## Shop and daily visitor state.
 
+const Activities = preload("res://scripts/activities.gd")
+const Journal = preload("res://scripts/journal.gd")
+var activities: Activities
+var journal: Journal
+
 var items: Array = []
 var catalog: Dictionary = {}
 var config: Dictionary = {}
@@ -44,6 +49,9 @@ func new_run(seed_value: int = -1) -> void:
 	interest_checked_day = 1
 	restock()
 	_reset_people()
+	journal = Journal.new()
+	activities = Activities.new()
+	activities.setup(self)
 
 func capacity() -> int:
 	return int(config.warehouse_capacities[warehouse_level])
@@ -63,6 +71,7 @@ func next_day() -> bool:
 	if invasion_reached() or not opened or not current.is_empty():
 		return false
 	day += 1
+	activities.morning(self)
 	opened = false
 	total = 0
 	if not invasion_reached():
@@ -212,7 +221,7 @@ func open_shop() -> void:
 	var weights := {}
 	for id in people:
 		var person: Dictionary = people[id]
-		if person.available > day:
+		if person.available > day or activities.busy(person, day):
 			continue
 		var weight := int(rules.new_weight) if person.visits.is_empty() else day - int(person.visits.back().day)
 		weights[id] = weight + int(person.favor / 20.0) + (0 if person.requests.is_empty() else int(rules.need_bonus))
@@ -228,11 +237,13 @@ func _receive() -> void:
 	current = {}
 	visit = {}
 	if queue.is_empty():
+		activities.close_day(self)
 		return
 	current = people[queue.pop_front()]
 	current.available = day + rng.randi_range(rules.return_days[0], rules.return_days[1])
 	visit = {"day":day, "trades":[], "bonus":false, "received":{}, "sent":{}, "offer":{}, "declined":false}
 	current.visits.append(visit)
+	journal.meet(self)
 	_propose()
 
 func finish_visit() -> void:
@@ -306,7 +317,8 @@ func trade(action: String, item: String) -> String:
 	# Both directions are locked by item type for the units just received.
 	visit.sent[item] = int(visit.sent.get(item, 0)) + 1
 	var before: int = current.favor
-	if required and _missing(request, current.stock).is_empty():
+	var solved := required and _missing(request, current.stock).is_empty()
+	if solved:
 		current.requests.erase(request)
 		current.resolved.append({"day":day, "request":request, "item":item})
 		adjust_favor(10 if action == "gift" else 5)
@@ -314,5 +326,6 @@ func trade(action: String, item: String) -> String:
 		visit.bonus = true
 		adjust_favor(2)
 	visit.trades.append({"action":action, "given":item, "taken":take, "price":price, "favor":current.favor - before})
+	journal.trade(self, visit.trades.back(), solved)
 	_propose()
 	return ""
