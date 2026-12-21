@@ -33,6 +33,7 @@ var book_button: Button
 var reading := false
 var page := ""
 var progress: Label
+var visuals := preload("res://scripts/visuals.gd").new()
 var guest_panel: PanelContainer
 var guest: VBoxContainer
 var supplier: PanelContainer
@@ -432,16 +433,17 @@ func _refresh_guest() -> void:
 	progress.text = "방문객 %d / %d  ·  남은 손님 %d명" % [state.total - state.queue.size(), state.total, state.queue.size()] if state.opened else "영업 준비"
 	if state.invasion_reached():
 		progress.text = "영업 종료"
-	if not active:
-		return
-	var p: Dictionary = state.profiles[person.id]
-	guest.add_child(_label("%s    ·    %s    ·    %d은자" % [p.name, person.rank, person.silver], 24))
 	var portrait := _label("초상 준비 중", 18, MUTED)
 	portrait.add_theme_stylebox_override("normal", _style(Color("#e7d7b7"), Color("#bfab87")))
 	portrait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	portrait.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	guest.add_child(portrait)
+	var art := visuals.stage(person.get("id",""),portrait)
+	if not active:
+		guest.add_child(art)
+		return
+	var p: Dictionary = state.profiles[person.id]
+	guest.add_child(_label("%s    ·    %s    ·    %d은자" % [p.name, person.rank, person.silver], 24))
+	guest.add_child(art)
 	guest.add_child(_label("호감도  %d / 100    ·    %s" % [person.favor, state.relationship()], 20, GREEN))
 	var missing := state.needs()
 	var speech: Array = state.visit.lines.duplicate()
@@ -496,11 +498,21 @@ func _refresh_records() -> void:
 			page = entries.keys()[0]
 		for id in entries:
 			var tab := _button(entries[id].name, page == id)
+			tab.icon = visuals.character(id,"portrait")
+			tab.add_theme_constant_override("icon_max_width",36)
+			tab.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			tab.pressed.connect(_select_page.bind(id))
 			heading.add_child(tab)
 		var entry: Dictionary = entries[page]
-		col.add_child(_label("%s   ·   %s   ·   %s      |      호감도 %d   %s" % [entry.name, entry.role, entry.rank, entry.favor, entry.relation], 22))
-		col.add_child(_label("상태  %s (제%d일 확인)       필요 물품  %s (제%d일 확인)" % [entry.status, entry.status_day, entry.need, entry.need_day], 18, MUTED))
+		var detail := HBoxContainer.new()
+		col.add_child(detail)
+		detail.add_child(visuals.thumbnail(page,76))
+		var facts := VBoxContainer.new()
+		facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		detail.add_child(facts)
+		facts.add_child(_label("%s   ·   %s   ·   %s      |      호감도 %d   %s" % [entry.name, entry.role, entry.rank, entry.favor, entry.relation], 22))
+		facts.add_child(_label("상태  %s (제%d일 확인)       필요 물품  %s (제%d일 확인)" % [entry.status, entry.status_day, entry.need, entry.need_day], 18, MUTED))
 	col.add_child(HSeparator.new())
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -7,6 +7,7 @@
 - Godot 4.x / GDScript / 가로형 1280×720 / Compatibility
 - 날짜, 은자, 창고, 15종 카탈로그, 공급상인 재고 유지, 관심 물품, 창고 확장
 - 백운·장무진·화진 방문, 판매·교환·선물 및 호감도
+- 기본 배경 소박한 만물상과 방문객 전신 이미지, 강호인연록·항전·결말 초상 표시
 - 인물 자율 활동 9종, 제5일 무림대회, 성장, 일일 소식과 강호인연록
 - 부상 단계와 치료, 무공 지도, 침공 전 의료 기여도 계산
 - 지도 약속과 비급 준비, 인물별 대화·간접 후원·보답
@@ -21,6 +22,7 @@ Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F5.
 로컬/헤드리스 테스트는 프로젝트 루트에서:
 
 ```sh
+godot --headless --path . --import
 godot --headless --path . --script res://tests/test_shop_state.gd
 godot --headless --path . --script res://tests/test_shop_screen.gd
 godot --headless --path . --script res://tests/test_visitors.gd
@@ -49,4 +51,10 @@ godot --headless --path . --quit-after 3
 
 강호열전과 역대 만물상 기록, 재도전 특전
 
-현재는 기능 검증용 UI이며 정식 캐릭터·아이템 이미지, 음악, 최종 전투 연출은 포함하지 않는다.
+현재는 기능 검증용 UI이며 아이템 이미지와 결말 전용 일러스트, 음악, 최종 전투 연출은 포함하지 않는다.
+
+## 기본 그래픽 설정
+
+`data/visuals.json`의 `background`가 현재 배경 ID다. 기본값은 `basic`이며 배경 목록에 이름, 경로, 기본 제공 여부를 함께 둔다. 배경 선택과 해금 저장은 아직 지원하지 않는다.
+
+인물별 `body`와 `portrait`는 원본 PNG의 왼쪽 위를 기준으로 한 [x, y, 너비, 높이] 픽셀 영역이다. 투명 여백을 제외한 전신과 상반신을 같은 파일에서 가져온다. `height`와 `floor`는 거래 화면 초상 영역의 높이에 대한 그림 높이와 발 위치의 비율이다. 결말 전용 이미지가 생기면 `data/endings.json`의 해당 `image`에 경로를 입력한다.
