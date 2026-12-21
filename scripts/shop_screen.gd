@@ -40,9 +40,15 @@ var toggle: Button
 var selected := ""
 var shopping := false
 
+func _test_seed() -> int:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed=") and arg.substr(7).is_valid_int():
+			return int(arg.substr(7))
+	return -1
+
 func _ready() -> void:
 	_build_ui()
-	state.new_run()
+	state.new_run(_test_seed())
 	_refresh("공급상인에게 필요한 물품을 매입해 보자.")
 
 func _style(bg: Color, border: Color, radius: int = 8, padding: int = 10) -> StyleBoxFlat:
@@ -301,7 +307,10 @@ func _refresh_supplier() -> void:
 		labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var new_tag := " · 오늘 입고" if state.new_today.has(item_id) else ""
 		labels.add_child(_label(str(item.name), 19, RARITY_COLORS[item.rarity]))
-		labels.add_child(_label("재고 %d개 · %d은자%s" % [qty, int(item.buy_price), new_tag], 15, MUTED))
+		var price := state.world.price(state,item_id)
+		var delta := price - int(item.buy_price)
+		var change := " (+%d)" % delta if delta > 0 else ""
+		labels.add_child(_label("재고 %d개 · %d은자%s%s" % [qty, price, change, new_tag], 16, Color("#ad421c") if delta else MUTED))
 		row.add_child(labels)
 		var buy_button := _button("매입")
 		buy_button.custom_minimum_size = Vector2(76, 48)
@@ -345,11 +354,13 @@ func _on_next_day() -> void:
 			_refresh("무림대회가 열리는 날이야. 영업을 마치면 소식을 확인할 수 있어.")
 		else:
 			_refresh("새로운 물품이 입고됐어. 남은 공급 재고는 유지돼.")
+		if not state.world.alerts.is_empty():
+			status_label.text = ("무림대회 당일 · " if state.day == 5 else "") + " ".join(state.world.alerts)
 
 func _on_reset() -> void:
 	reading = false
 	page = ""
-	state.new_run()
+	state.new_run(_test_seed())
 	interest_select.select(0)
 	selected = ""
 	shopping = false
@@ -420,7 +431,10 @@ func _refresh_guest() -> void:
 	var missing := state.needs()
 	var speech: Array = state.visit.lines.duplicate()
 	if state.visit.get("ask","") != "":
-		speech.append(state.visit.ask)
+		if "긴급 요청" in state.visit.purposes or "사건 준비" in state.visit.purposes:
+			speech.push_front(state.visit.ask)
+		else:
+			speech.append(state.visit.ask)
 	var line := _label("\n".join(speech) if not speech.is_empty() else state.story.words.facts.done, 18)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	guest.add_child(line)

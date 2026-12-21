@@ -114,6 +114,8 @@ func _start(shop) -> void:
 	plan.key = "%d-%s" % [shop.day, plan.id]
 	if mentor:
 		shop.story.started(shop,plan)
+	else:
+		shop.story.care.begin(shop,plan)
 	for item in plan.cost:
 		shop.people.hwa.stock[item] -= plan.cost[item]
 	pending = plan
@@ -125,7 +127,16 @@ func _start(shop) -> void:
 func process_day(shop) -> Array:
 	if shop.story.chain.get("state","") in ["물품 준비 중","준비 완료"]:
 		if _mentor_plan(shop).is_empty():
-			shop.story.cancel(shop,false)
+			var delayed := false
+			for id in shop.story.chain.participants:
+				var p: Dictionary = shop.people[id]
+				if not p.activity.is_empty() and p.activity.end < shop.story.chain.deadline and p.alive:
+					delayed = true
+			if delayed:
+				for id in shop.story.chain.participants:
+					shop.story.notify(id,shop.story.chain.id+"delay","delay",{},shop.story.chain.id)
+			else:
+				shop.story.cancel(shop,false)
 	if pending.is_empty():
 		_start(shop)
 	if shop.story.chain.get("state","") in ["물품 준비 중","준비 완료"] and shop.day >= shop.story.chain.deadline:
@@ -182,10 +193,7 @@ func _finish(shop) -> void:
 	if mentor:
 		shop.story.finished(shop,ok)
 	else:
-		if ok:
-			var fact := "old_recovered" if event.id == "old_care" else "recovered"
-			shop.story.notify(target.id,event.key,"info",{"news":shop.story.words.facts[fact]},event.key)
-		shop.story.notify("hwa",event.key,"success" if ok else "failure",{"event":event.condition + " 치료"},event.key)
+		shop.story.care.finish(shop,event,ok)
 	if event.id == "old_care" and ok:
 		for request in target.requests.duplicate():
 			if request.get("injured_only", false):

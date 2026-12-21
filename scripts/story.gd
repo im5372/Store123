@@ -4,11 +4,16 @@ const BOOK := "basic_sword_manual"
 var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogues.json"))
 var rng := RandomNumberGenerator.new()
 var chain := {}
+var chains := {}
+var spoken := []
 var requests := []
 var delivered := {}
 var inbox := {}
 
 func setup(s) -> void:
+	for rule in words.rules.values():
+		if not rule.has("tiers"):
+			rule.tiers = words.default_tiers
 	rng.seed = hash([s.rng.seed,"story"])
 	var j: Dictionary = s.people.jang
 	if rng.randi_range(1,100) > s.rules.manual_percent:
@@ -71,6 +76,7 @@ func promise(s) -> void:
 	chain = {"id":"mentor-%d" % s.day,"cause":"후학 양성","participants":["jang","baek"],
 		"contest":contest.get("result",""),"steps":[],"support":{},"deadline":int(s.activities.joint.rules.mentor.window[1]),
 		"item":BOOK,"quantity":1,"start":0,"end":0,"result":"","messages":[]}
+	chains[chain.id] = chain
 	j.promise = chain.id
 	_stage(s,"약속")
 	if j.stock.get(BOOK,0) > 0:
@@ -140,16 +146,27 @@ func waiting() -> bool:
 
 func purposes(s,p: Dictionary) -> Array:
 	var result := []
+	if s.tier(p.favor) > 0:
+		notify(p.id,"personal","personal",{})
 	if p.visits.is_empty():
 		result.append("첫 만남")
 	if not p.requests.is_empty() and not s._missing(p.requests[0],p.stock).is_empty():
 		result.append("필요 물품 확보")
+		var kind: String = p.requests[0].get("kind","")
+		if kind == "patient" or (p.id == "baek" and s.activities.broken_day > 0 and s.day < 5):
+			result.append("긴급 요청")
+		elif kind in ["mentor","old_care"] or (p.id == "baek" and s.day < 5):
+			result.append("사건 준비")
 		if not s.offer_for(p,{}).is_empty():
 			result.append("물품 교환")
 	for note in inbox[p.id]:
 		if note.kind == "reward" and not _can_reward(s,p):
 			continue
-		var label: String = {"info":"정보 전달","thanks":"감사 인사","reward":"보답"}.get(note.kind,"근황 전달")
+		if note.kind == "personal" and s.tier(p.favor) == 0:
+			continue
+		var label: String = {"info":"정보 전달","thanks":"감사 인사","reward":"보답","medicine_thanks":"감사 인사","personal":"정보 전달"}.get(note.kind,"근황 전달")
+		if s.world.events.has(note.event):
+			label = "정보 전달"
 		if label not in result:
 			result.append(label)
 	return result
@@ -157,22 +174,67 @@ func purposes(s,p: Dictionary) -> Array:
 func _say(s,kind: String,values: Dictionary, greet := true) -> String:
 	var p: Dictionary = s.current
 	var lines: Dictionary = words[p.id]
+	var tone: int = s.tier(p.favor)
+	var spec: Dictionary = words.rules[kind]
+	if words.relations[tone].name not in spec.tiers:
+		return ""
 	var choices: Array = lines[kind]
-	var tone := 0 if p.favor < 40 else (1 if p.favor < 80 else 2)
-	return (lines.tone[tone] if greet else "") + choices[rng.randi_range(0,choices.size()-1)].format(values)
+	var index := rng.randi_range(0,choices.size()-1)
+	var message: String = (lines.tone[tone] if greet else "") + choices[index].format(values)
+	spoken.append({"id":"%s.%s.%d" % [p.id,kind,index],"actor":p.id,"day":s.day,
+		"purpose":spec.purpose,"tier":s.relationship(),"conditions":spec.tiers,
+		"priority":spec.priority,"once":spec.once,"journal":spec.journal,
+		"text":message,"values":values.duplicate(true),"delivered":true})
+	return message
+
+func _record(s,entry: Dictionary,key := "",related := "",items := {},result := "") -> void:
+	var line: Dictionary = spoken.back()
+	line.merge({"event":key,"related":related,"items":items,"result":result})
+	if line.journal:
+		s.journal._log(entry,s.day,"대화",line.text,key)
+		entry.lines.back().dialogue = line.id
+
+func _kind(s,n: Dictionary) -> String:
+	var actor: String = s.current.id
+	if n.event == chain.get("id","-"):
+		if n.kind in ["success","failure"]:
+			return "lesson_" + n.kind
+		if waiting() and actor == "baek" and n.kind == "info":
+			return "promise"
+	var target: String = n.data.get("target","")
+	if s.journal.entries.has(target):
+		if n.kind == "care_ok" and actor == "hwa":
+			if target == "jang" and n.data.get("old",false):
+				return "named_old_ok"
+			if target == "baek":
+				return "named_baek_ok"
+		if n.kind == "doctor_ok":
+			return "named_doctor"
+	return n.kind
+
+func _priority(s,n: Dictionary) -> int:
+	if s.world.events.has(n.event):
+		return s.world.events[n.event].priority
+	var score: int = words.rules[_kind(s,n)].priority
+	if n.event == chain.get("id","-") and n.kind != "growth":
+		score += 5
+	return score
 
 func speak(s) -> void:
 	var p: Dictionary = s.current
 	var visit: Dictionary = s.visit
 	var lines: Array[String] = []
 	var entry: Dictionary = s.journal.entries[p.id]
-	if p.visits.size() == 1:
-		lines.append(_say(s,"first",{"name":entry.name}))
-		s.journal._log(entry,s.day,"대화",lines.back())
+	inbox[p.id].sort_custom(func(a,b): return _priority(s,a) > _priority(s,b))
 	var limit := 2 if s.needs().is_empty() else 1
 	var last := ""
+	var last_event := ""
 	for note in inbox[p.id].duplicate():
+		if s.relationship() not in words.rules[_kind(s,note)].tiers:
+			continue
 		var combine: bool = note.kind == "reward" and last == "thanks"
+		if note.kind == "medicine_thanks" and last == "care_ok" and note.event == last_event:
+			combine = true
 		if note.kind == "thanks" and last in ["success","failure"] and limit == 1:
 			combine = true
 		if lines.size() >= limit and not combine:
@@ -185,22 +247,34 @@ func speak(s) -> void:
 			visit.received.hemostatic_powder = 1
 		inbox[p.id].erase(note)
 		delivered[p.id + note.key] = s.day
-		var kind: String = note.kind
-		if p.id == "baek" and note.event == chain.get("id","-") and kind in ["success","failure"]:
-			kind = "lesson_" + kind
+		var kind := _kind(s,note)
 		var message: String = _say(s,kind,note.data,lines.is_empty())
 		if combine:
 			lines[-1] += " " + message
 		else:
 			lines.append(message)
 		last = note.kind
-		s.journal._log(entry,s.day,"대화",message,note.get("link",note.event))
+		last_event = note.event
+		var related: String = note.data.get("target","")
+		if not related.is_empty() and not s.journal.entries.has(related):
+			related = ""
+		_record(s,entry,note.get("link",note.event),related,note.data.get("items",{}),note.data.get("result",note.kind))
+		if s.world.events.has(note.event):
+			var e: Dictionary = s.world.events[note.event]
+			spoken.back().items = e.items
+			spoken.back().priority = e.priority
+			s.world.heard(s,note.event,entry.lines.back())
+		elif chains.has(note.event) and note.event != chain.get("id",""):
+			chains[note.event].messages.append({"speaker":p.id,"day":s.day,"key":note.key})
 		if not chain.is_empty() and note.event == chain.id:
 			chain.messages.append({"speaker":p.id,"day":s.day,"key":note.key})
 			if note.kind == "thanks":
 				chain.thanked = true
 			if note.kind in ["success","failure","thanks","reward"]:
 				chain.steps.append({"day":s.day,"state":"후속 전달","type":note.kind})
+	if p.visits.size() == 1 and lines.size() < limit:
+		lines.append(_say(s,"first",{"name":entry.name},lines.is_empty()))
+		_record(s,entry)
 	visit.lines = lines
 	request_line(s)
 
@@ -216,45 +290,36 @@ func request_line(s) -> void:
 	s.visit.ask = ""
 	if content != "":
 		var r: Dictionary = s.current.requests.front()
-		var kind := "manual" if r.get("kind","") == "mentor" else "request"
+		var kind := "request"
+		var related := str(r.get("patient",""))
+		match r.get("kind",""):
+			"mentor":
+				related = "baek"
+				kind = "known_manual" if s.journal.entries.has("baek") else "manual"
+			"old":
+				kind = "old_request"
+			"patient":
+				kind = "patient"
+			"old_care":
+				kind = "known_old" if s.journal.entries.has("jang") else "old_request"
+		if s.current.id == "baek" and s.day < 5:
+			kind = "broken" if s.activities.broken_day > 0 else "prepare"
 		s.visit.ask = _say(s,kind,{"item":content},s.visit.lines.is_empty())
-		s.journal._log(s.journal.entries[s.current.id],s.day,"대화",s.visit.ask,r.get("event",""))
+		_record(s,s.journal.entries[s.current.id],r.get("event",""),related if s.journal.entries.has(related) else "",missing)
+		if chains.has(r.get("event","")):
+			chains[r.event].disclosed = true
 
-# Link a new injury to a real shortage in the doctor's inventory. An existing
-# supply request for the same medicine takes precedence over a second reward.
+func reaction(s,request: Dictionary) -> void:
+	var kind := ""
+	if request.get("kind","") == "mentor":
+		kind = "manual_ready"
+	elif s.current.id in ["baek","hwa"]:
+		kind = "secured"
+	if kind != "" and s.needs().is_empty() and s.visit.lines.size() < 2:
+		s.visit.lines.append(_say(s,kind,{},false))
+		_record(s,s.journal.entries[s.current.id],request.get("event",""))
+
+var care := preload("res://scripts/care_chains.gd").new()
+
 func sync_patients(s) -> void:
-	var h: Dictionary = s.people.hwa
-	for id in ["baek","jang"]:
-		var patient: Dictionary = s.people[id]
-		var active: Dictionary = patient.get("care_request",{})
-		if not active.is_empty():
-			if patient.injury == "" or not patient.alive:
-				active.state = "해결" if patient.alive else "취소"
-				h.requests.erase(active)
-				patient.care_request = {}
-				continue
-			if active.state == "물품 확보":
-				if s._missing(active,h.stock).is_empty() or not patient.activity.is_empty():
-					continue
-				active.state = "종료"
-				patient.care_request = {}
-			else:
-				progress(s,h,active)
-				if active.state == "물품 확보":
-					h.requests.erase(active)
-				continue
-		if not patient.alive or patient.injury == "" or not patient.activity.is_empty():
-			continue
-		var options: Dictionary = s.activities.joint.rules.medicine[patient.injury]
-		var r := {"kind":"patient","options":options,"line":words.facts.patient,"patient":id}
-		if s._missing(r,h.stock).is_empty():
-			continue
-		var duplicate := false
-		for existing in h.requests:
-			for item in options:
-				if existing.options.has(item):
-					duplicate = true
-		if not duplicate:
-			register(s,h,r)
-			h.requests.push_front(r)
-			patient.care_request = r
+	care.sync(s)

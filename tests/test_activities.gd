@@ -197,6 +197,7 @@ func candidates() -> void:
 	shop.next_day()
 	check("철검" in shop.journal.entries.baek.need, "new request after break")
 	fixture(1, "gather")
+	shop.people.jang.injured = false # Isolate gathering from the separate treatment request.
 	var h: Dictionary = shop.people.hwa
 	h.stock = {"hemostatic_powder":2,"wound_medicine":1}
 	h.requests = [shop.profiles.hwa.requests[0]]

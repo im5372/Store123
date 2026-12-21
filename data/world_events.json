@@ -1,0 +1,23 @@
+{
+  "shortage": {
+    "category":"경제","speaker":"hwa","people":["hwa"],"items":["hemostatic_powder","wound_medicine","century_herb"],
+    "chance":75,"window":[4,7],"duration":3,"lead":3,"condition":"regional_demand",
+    "effect":{"purchase_multiplier":1.5},"priority":65,
+    "start_text":"약재 품귀 · 공급상인의 약재 매입가가 올랐어.",
+    "end_text":"약재 수급 정상화 · 매입가가 원래대로 돌아왔어."
+  },
+  "road": {
+    "category":"위험","speaker":"jang","people":["jang","baek"],"items":["cotton_armor","protective_armor"],
+    "chance":25,"window":[6,7],"duration":2,"lead":3,"condition":"unsafe_road",
+    "effect":{"escort_injury_points":5},"priority":55,
+    "start_text":"산길이 험해져 호위 중 부상 위험이 커졌다.",
+    "end_text":"산길의 위험이 잦아들었다."
+  },
+  "herbs": {
+    "category":"기회","speaker":"hwa","people":["hwa"],"items":["century_herb"],
+    "chance":25,"window":[4,6],"duration":3,"lead":3,"condition":"herb_season",
+    "effect":{"gather_rare_weight":5},"priority":50,
+    "start_text":"산에서 백년영초를 찾기 좋은 시기가 됐다.",
+    "end_text":"희귀 약초를 찾기 좋은 시기가 지났다."
+  }
+}

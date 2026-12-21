@@ -42,7 +42,7 @@ func _initialize() -> void:
 				if v.visits.size() > 1:
 					check(s.day - v.visits[-2].day >= 2 or (s.visit.urgent and (v.id == "baek" or (v.id == "jang" and s.story.waiting()))), "cooldown")
 				else:
-					check(v.favor == 20 and s.relationship() == "안면", "first meeting")
+					check(v.favor == 20 and s.relationship() == "경계", "first meeting")
 				s.finish_visit()
 			check(seen.size() == s.total and s.total <= 3, "visitor cap")
 			check(s.next_day(), "advance")

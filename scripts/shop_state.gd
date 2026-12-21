@@ -4,6 +4,8 @@ extends RefCounted
 const Activities = preload("res://scripts/activities.gd")
 const Journal = preload("res://scripts/journal.gd")
 var medical_contribution := 0
+const World = preload("res://scripts/world_events.gd")
+var world: World
 const Story = preload("res://scripts/story.gd")
 var story: Story
 var activities: Activities
@@ -58,8 +60,11 @@ func new_run(seed_value: int = -1) -> void:
 	activities = Activities.new()
 	story = Story.new()
 	story.setup(self)
+	world = World.new()
+	world.setup(self)
 	activities.setup(self)
 	activities.morning(self)
+	world.morning(self)
 
 func capacity() -> int:
 	return int(config.warehouse_capacities[warehouse_level])
@@ -80,11 +85,13 @@ func next_day() -> bool:
 		return false
 	day += 1
 	activities.morning(self)
+	world.morning(self)
 	opened = false
 	total = 0
 	if not invasion_reached():
 		restock()
 	else:
+		story.sync_patients(self)
 		medical_contribution = activities.joint.contribution(self)
 		new_today.clear()
 	return true
@@ -132,7 +139,7 @@ func purchase_error(item_id: String, quantity: int = 1) -> String:
 		return "올바른 물품과 수량을 선택해."
 	if int(supplier_stock.get(item_id, 0)) < quantity:
 		return "공급상인의 재고가 부족해."
-	var cost := int(catalog[item_id].buy_price) * quantity
+	var cost := world.price(self,item_id) * quantity
 	if silver < cost:
 		return "은자가 부족해."
 	var after := inventory.duplicate()
@@ -144,7 +151,7 @@ func purchase_error(item_id: String, quantity: int = 1) -> String:
 func buy(item_id: String, quantity: int = 1) -> bool:
 	if purchase_error(item_id, quantity) != "":
 		return false
-	var cost := int(catalog[item_id].buy_price) * quantity
+	var cost := world.price(self,item_id) * quantity
 	silver -= cost
 	inventory[item_id] = int(inventory.get(item_id, 0)) + quantity
 	supplier_stock[item_id] = int(supplier_stock[item_id]) - quantity
@@ -299,8 +306,11 @@ func adjust_favor(base: int) -> void:
 	var change := int(base * float(profile.gain if base >= 0 else profile.loss))
 	current.favor = clampi(current.favor + change, 0, 100)
 
+func tier(favor: int) -> int:
+	return 0 if favor < 40 else (1 if favor < 80 else 2)
+
 func relationship() -> String:
-	return ["경계","안면","신뢰","친우","은인"][mini(4, floori(current.favor / 20.0))]
+	return story.words.relations[tier(current.favor)].name
 
 # Validate both sides before committing one unit. Empty string means success.
 func trade(action: String, item: String) -> String:
@@ -361,6 +371,10 @@ func trade(action: String, item: String) -> String:
 	visit.trades.append({"action":action, "given":item, "taken":take, "price":price, "favor":current.favor - before})
 	var record: Dictionary = visit.trades.back()
 	record.event = request.get("event","")
+	if current.id == "hwa":
+		story.care.receive(self,record)
+		if take != "":
+			story.care.consume(take,1)
 	record.acquired = solved and request.state == "물품 확보"
 	if solved and request.get("kind","") == "mentor":
 		story.supplied(self,record)
@@ -368,7 +382,11 @@ func trade(action: String, item: String) -> String:
 		if _missing(pending,current.stock).is_empty():
 			pending.state = "물품 확보"
 			current.requests.erase(pending)
+	if current.id == "hwa":
+		story.sync_patients(self)
 	journal.trade(self, record, solved)
 	story.request_line(self)
+	if solved:
+		story.reaction(self,request)
 	_propose()
 	return ""

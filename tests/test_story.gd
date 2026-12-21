@@ -165,8 +165,8 @@ func speech() -> void:
 		var news := false
 		for note in s.story.inbox.baek:
 			if note.key == "contest":
-				news = outcome in note.data.news
-		check(news == (outcome == "입상"), "contest speech follows result")
+				news = outcome == note.data.result and note.kind == ("placed" if outcome == "입상" else "lost")
+		check(news, "contest speech follows result")
 		s.next_day()
 		close()
 		check(s.story.waiting(), "contest result does not gate promise")

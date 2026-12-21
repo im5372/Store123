@@ -180,8 +180,8 @@ func _growth(shop, p: Dictionary, base: float, key: String = "") -> void:
 func _contest(shop, p: Dictionary) -> void:
 	var result := tournament_result(tournament.weapon, contest_rng.randi_range(1, 100))
 	tournament.result = result
-	if result in ["우승","입상"]:
-		shop.story.notify("baek","contest","info",{"news":shop.story.words.facts.contest.format({"result":result})},"tournament")
+	var kind: String = {"탈락":"lost","불참":"absent"}.get(result,"placed")
+	shop.story.notify("baek","contest",kind,{"result":result},"tournament")
 	p.history.append({"id":"tournament","start":shop.day,"duration":1,"end":shop.day,"result":result,"weapon":tournament.weapon,"reason":tournament.reason})
 	if p.activity.get("id") == "tournament":
 		p.activity = {}
@@ -204,20 +204,40 @@ func _finish(shop, p: Dictionary) -> void:
 		if e.has("silver"):
 			p.silver += rng.randi_range(e.silver[0], e.silver[1])
 		if a.id == "gather":
-			var item := _weighted(e.loot)
+			var loot: Dictionary = e.loot.duplicate()
+			if shop.world.active("herbs",shop.day):
+				loot.century_herb = loot.get("century_herb",0) + shop.world.events.herbs.effect.gather_rare_weight
+			var item := _weighted(loot)
+			a.loot = item
 			p.stock[item] = int(p.stock.get(item, 0)) + int(e.amount)
 		if a.id == "reunion" and _roll(e.rare_chance):
 			p.stock.century_herb = int(p.stock.get("century_herb", 0)) + 1
 	elif e.get("risk", false):
 		var armor := _first(p.stock, rules.protection.keys())
-		if _roll(rules.injury_chance - rules.protection.get(armor, 0)):
+		var risk := int(rules.injury_chance) - int(rules.protection.get(armor, 0))
+		if a.id == "escort" and shop.world.active("road",shop.day):
+			risk += int(shop.world.events.road.effect.escort_injury_points)
+		a.risk = risk
+		if _roll(risk):
 			joint.injure(p, shop.day)
 			status = p.injury + " · 휴식 중"
 			text += " · " + status
 	if a.id == "heal":
 		shop.story.resolve(p,"old","해결" if ok else "종료")
 	if a.id != "break":
-		shop.story.notify(p.id,"%d-%s" % [a.start,a.id],"success" if ok else "failure",{"event":e.title})
+		var kind := "success" if ok else "failure"
+		if a.id == "heal":
+			kind = "old_ok" if ok else "old_fail"
+		elif a.id == "gather":
+			kind = "gather_ok" if ok else "gather_fail"
+		elif a.id == "escort" and ok:
+			kind = "escort_ok"
+		var key := "%d-%s" % [a.start,a.id]
+		shop.story.notify(p.id,key,kind,{"event":e.title,"result":text,"item":shop.catalog[a.loot].name if a.has("loot") else ""},key)
+	if a.id == "escort" and shop.world.active("road",shop.day):
+		shop.world.activity_result(shop,"road",p,text)
+	if a.id == "gather" and shop.world.active("herbs",shop.day):
+		shop.world.activity_result(shop,"herbs",p,text + (" · " + shop.catalog[a.loot].name if ok else ""))
 	a.result = text
 	p.history.append(a)
 	p.activity = {}
@@ -266,6 +286,9 @@ func close_day(shop) -> void:
 			continue
 		if not busy(p, shop.day):
 			_start(p, shop.day)
+			if p.id == "hwa" and not p.activity.is_empty():
+				for item in p.activity.cost:
+					shop.story.care.consume(item,p.activity.cost[item])
 		if not p.activity.is_empty() and p.activity.end <= shop.day:
 			_finish(shop, p)
 	shop.story.sync_patients(shop)
