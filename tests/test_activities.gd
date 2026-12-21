@@ -26,7 +26,7 @@ func close() -> void:
 
 func contest() -> void:
 	fixture(4)
-	var expected := {"iron_sword":[10,30,60],"steel_sword":[20,40,40],"clear_sword":[35,45,20]}
+	var expected := {"iron_sword":[15,45,40],"steel_sword":[25,50,25],"clear_sword":[40,50,10]}
 	for weapon in expected:
 		var counts := [0,0,0]
 		for roll in range(1,101):
@@ -59,14 +59,14 @@ func contest() -> void:
 	shop.open_shop()
 	shop.trade("gift","iron_sword")
 	close()
-	check(shop.activities.tournament.result == "불참", "late weapon")
+	check(shop.activities.tournament.result == "불참" and shop.activities.tournament.reason == "적합한 검 부족", "late weapon")
 	fixture(4)
 	shop.people.baek.stock = {"clear_sword":1}
 	shop.people.baek.hurt_until = 5
 	close()
 	shop.next_day()
 	close()
-	check(shop.activities.tournament.result == "불참" and shop.people.baek.bonus == 0, "injury")
+	check(shop.activities.tournament.result == "불참" and shop.people.baek.bonus == 0 and shop.activities.tournament.reason == "부상", "injury")
 	check(shop.activities.reports.size() == 1 and shop.journal.entries.is_empty(), "private")
 
 func timing() -> void:
@@ -101,10 +101,11 @@ func timing() -> void:
 	b.stock = {"iron_sword":1}
 	b.requests = []
 	close()
-	check(b.stock.iron_sword == 0 and b.requests.size() == 1, "broken sword request")
 	shop.next_day()
+	check(b.stock.iron_sword == 0 and b.requests.size() == 1, "broken sword request")
 	b.stock.iron_sword = 1
 	close()
+	shop.next_day()
 	check(b.stock.iron_sword == 1, "break once")
 	fixture(6,"escort")
 	b = shop.people.baek
@@ -190,6 +191,7 @@ func candidates() -> void:
 	b.requests = []
 	b.available = 1
 	close()
+	shop.next_day()
 	check("철검" in shop.journal.entries.baek.need, "new request after break")
 	fixture(1, "gather")
 	var h: Dictionary = shop.people.hwa
@@ -213,7 +215,60 @@ func candidates() -> void:
 	close()
 	check(j.injured and j.requests.size() == 1 and j.bonus == 0, "failed treatment requires more medicine")
 
+func preparation() -> void:
+	for sword in ["iron_sword","steel_sword","clear_sword"]:
+		fixture(4, "break")
+		var p: Dictionary = shop.people.baek
+		p.stock = {}
+		p.requests = shop.profiles.baek.requests.duplicate(true)
+		p.silver = 300
+		shop.inventory[sword] = 1
+		shop.open_shop()
+		check(shop.current.id == "baek", "deadline priority")
+		check(shop.trade("sale", sword) == "" and p.stock[sword] == 1, "sold sword")
+		close()
+		shop.next_day()
+		check(shop.activities.tournament.weapon == sword, "sold weapon qualifies")
+	fixture(1, "break")
+	var b: Dictionary = shop.people.baek
+	b.stock = {"iron_sword":1}
+	b.requests = []
+	b.available = 1
+	close()
+	check(b.stock.iron_sword == 1, "no evening break")
+	b.available = 5
+	shop.next_day()
+	check(b.stock.iron_sword == 0 and not shop.opened, "morning break")
+	shop.open_shop()
+	check(shop.current.id == "baek" and shop.needs().has("iron_sword"), "emergency visit")
+	check(shop.trade("gift","iron_sword") == "", "replacement")
+	close()
+	check(shop.total == 1 and b.visits.size() == 2, "one visit per day")
+	fixture(1, "break")
+	b = shop.people.baek
+	b.stock = {"clear_sword":1,"iron_sword":1,"steel_sword":1}
+	b.requests = []
+	close()
+	shop.next_day()
+	check(b.stock.iron_sword == 0 and b.requests.is_empty(), "backup swords")
+	while shop.day < 5:
+		close()
+		shop.next_day()
+	check(shop.activities.tournament.weapon == "clear_sword", "best remaining weapon")
+	fixture(3, "break")
+	b = shop.people.baek
+	b.stock = {"iron_sword":1}
+	close()
+	shop.next_day()
+	check(b.stock.iron_sword == 1, "no morning break on day four")
+	close()
+	b.activity = {"id":"escort","end":6}
+	shop.next_day()
+	close()
+	check(b.history.back().reason == "다른 활동 중", "busy reason")
+
 func _initialize() -> void:
+	preparation()
 	candidates()
 	contest()
 	timing()

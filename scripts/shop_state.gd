@@ -52,6 +52,7 @@ func new_run(seed_value: int = -1) -> void:
 	journal = Journal.new()
 	activities = Activities.new()
 	activities.setup(self)
+	activities.morning(self)
 
 func capacity() -> int:
 	return int(config.warehouse_capacities[warehouse_level])
@@ -219,9 +220,11 @@ func open_shop() -> void:
 	var roll := rng.randi_range(1, 100)
 	var target := 2 if roll <= 20 else (3 if roll <= 80 else 4)
 	var weights := {}
+	if activities.needs_priority_visit(people.baek, day):
+		queue.append("baek")
 	for id in people:
 		var person: Dictionary = people[id]
-		if person.available > day or activities.busy(person, day):
+		if id in queue or person.available > day or activities.busy(person, day):
 			continue
 		var weight := int(rules.new_weight) if person.visits.is_empty() else day - int(person.visits.back().day)
 		weights[id] = weight + int(person.favor / 20.0) + (0 if person.requests.is_empty() else int(rules.need_bonus))

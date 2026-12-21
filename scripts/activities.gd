@@ -2,12 +2,17 @@ extends RefCounted
 ## One journey. Only confirmed reports cross into the journal.
 var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/activities_test.json"))
 var rng := RandomNumberGenerator.new()
+var contest_rng := RandomNumberGenerator.new()
 var tournament := {}
 var last_day := 0
+var last_morning := 0
+var broken_day := 0
 var reports: Array[String] = []
 
 func setup(shop) -> void:
 	rng.seed = shop.rng.seed
+	# Keep the draw independent of the number of activity and inventory rolls.
+	contest_rng.seed = hash([shop.rng.seed, "tournament"])
 	for p in shop.people.values():
 		p.merge({"activity":{}, "history":[], "attempted":{}, "bonus":0, "hurt_until":0,
 			"path":shop.profiles[p.id].path})
@@ -15,13 +20,40 @@ func setup(shop) -> void:
 func busy(p: Dictionary, day: int) -> bool:
 	return not p.activity.is_empty() or p.hurt_until >= day
 
+func best_sword(p: Dictionary) -> String:
+	return _first(p.stock, rules.tournament.priority)
+
+func needs_priority_visit(p: Dictionary, day: int) -> bool:
+	if day >= rules.tournament.day or busy(p, day) or best_sword(p) != "":
+		return false
+	if p.visits.is_empty():
+		return day == rules.tournament.day - 1
+	return broken_day > p.visits.back().day
+
 func morning(shop) -> void:
+	if shop.day <= last_morning or shop.invasion_reached():
+		return
+	last_morning = shop.day
+	reports.clear()
+	var p: Dictionary = shop.people.baek
+	if shop.day < rules.tournament.day:
+		_start(p, shop.day, true)
+		if p.activity.get("id") == "break":
+			broken_day = shop.day
+			_finish(shop, p)
+		return
 	if shop.day != rules.tournament.day or not tournament.is_empty():
 		return
-	var p: Dictionary = shop.people.baek
-	var weapon := "" if busy(p, shop.day) else _first(p.stock, rules.tournament.weapons.keys())
-	tournament = {"weapon":weapon, "result":""}
-	if weapon != "":
+	var weapon := best_sword(p)
+	var reasons: Array[String] = []
+	if weapon == "":
+		reasons.append("적합한 검 부족")
+	if p.hurt_until >= shop.day:
+		reasons.append("부상")
+	if not p.activity.is_empty():
+		reasons.append("다른 활동 중")
+	tournament = {"weapon":weapon if reasons.is_empty() else "", "result":"", "reason":", ".join(reasons)}
+	if reasons.is_empty():
 		p.activity = {"id":"tournament","start":shop.day,"end":shop.day,"duration":1}
 
 func _first(stock: Dictionary, options: Array, amount: int = 1) -> String:
@@ -106,10 +138,12 @@ func plan(p: Dictionary, id: String, day: int) -> Dictionary:
 	return {"id":id,"start":day,"duration":duration,"end":day + duration - 1,
 		"cost":cost,"success":success,"growth":growth}
 
-func _start(p: Dictionary, day: int) -> void:
+func _start(p: Dictionary, day: int, before_open: bool = false) -> void:
 	var plans := {}
 	var weights := {}
 	for id in rules.events:
+		if rules.events[id].get("morning", false) != before_open:
+			continue
 		var candidate := plan(p, id, day)
 		if not candidate.is_empty() and _roll(rules.events[id].chance):
 			plans[id] = candidate
@@ -139,12 +173,12 @@ func _growth(shop, p: Dictionary, base: float) -> void:
 		_report(shop, p, "%s 상승  ·  %s" % ["전문성" if p.path == "medical" else "경지", p.rank])
 
 func _contest(shop, p: Dictionary) -> void:
-	var result := tournament_result(tournament.weapon, rng.randi_range(1, 100))
+	var result := tournament_result(tournament.weapon, contest_rng.randi_range(1, 100))
 	tournament.result = result
-	p.history.append({"id":"tournament","start":shop.day,"duration":1,"end":shop.day,"result":result,"weapon":tournament.weapon})
+	p.history.append({"id":"tournament","start":shop.day,"duration":1,"end":shop.day,"result":result,"weapon":tournament.weapon,"reason":tournament.reason})
 	if p.activity.get("id") == "tournament":
 		p.activity = {}
-	_report(shop, p, "무림대회 " + result)
+	_report(shop, p, "무림대회 " + result + (" · " + tournament.reason if result == "불참" else ""))
 	_growth(shop, p, rules.tournament.growth.get(result, 0))
 
 func _finish(shop, p: Dictionary) -> void:
@@ -197,7 +231,6 @@ func close_day(shop) -> void:
 	if shop.day <= last_day or shop.invasion_reached() or not shop.opened or not shop.current.is_empty():
 		return
 	last_day = shop.day
-	reports.clear()
 	if shop.day == rules.tournament.day and tournament.result == "":
 		reports.append("제5일 무림대회가 열렸다.")
 		_contest(shop, shop.people.baek)
