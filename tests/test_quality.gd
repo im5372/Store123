@@ -186,7 +186,53 @@ func lessons() -> void:
 	joint.process_day(s)
 	check(s.activities.reports.size()==1 and "화진" in s.activities.reports[0] and "장무진" in s.activities.reports[0] and "실패" in s.activities.reports[0],"one care failure")
 
+func activity_lines() -> void:
+	for id in ["saber","reunion","retreat","escort","study","gather","heal"]:
+		for ok in [true,false]:
+			setup(7)
+			var spec = s.activities.rules.events[id]
+			var actor = s.people[spec.actor]
+			visit(actor.id)
+			spec.rare_chance = 0
+			actor.stock.saber = 1
+			actor.activity = {"id":id,"start":6,"end":7,"success":100 if ok else 0,"growth":0}
+			s.activities._finish(s,actor)
+			var expected: String = ("old" if id == "heal" else id) + ("_ok" if ok else "_fail")
+			check(s.story.inbox[actor.id][0].kind == expected,"outcome " + expected)
+			s.day = 8
+			visit(actor.id)
+			var text: String = s.visit.lines[0]
+			check("{" not in text and "감사" not in text and "고맙" not in text and "좋은 결실" not in text,"unassisted " + expected)
+			check(s.visit.lines.size() == 1 and s.story.spoken.any(func(line): return line.id.begins_with(actor.id+"."+expected+".")) and not s.story.spoken.any(func(line): return ".growth." in line.id),"no false advancement " + expected)
+	for method in ["gift","swap","sale"]:
+		setup()
+		j.stock.rations = 1
+		j.requests = [s.profiles.jang.requests.back().duplicate(true)]
+		j.silver = 200
+		s.inventory.saber = 1
+		visit("jang")
+		check(s.trade(method,"saber") == "","saber acquisition")
+		j.activity = s.activities.plan(j,"saber",6)
+		j.activity.success = 100
+		j.activity.growth = 200
+		s.activities.rules.growth_limit = 100
+		s.day = 7
+		s.activities._finish(s,j)
+		s.day = 8
+		visit("jang")
+		check(s.story.words.sources.blade[method] in s.visit.lines[0],"saber source " + method)
+		check(j.rank == "절정" and j.rank in s.visit.lines[1],"separate growth")
+	setup(7)
+	s.activities.rules.events.reunion.rare_chance = 100
+	j.activity = s.activities.plan(j,"reunion",6)
+	j.activity.success = 100
+	j.activity.growth = 0
+	s.activities._finish(s,j)
+	visit("jang")
+	check("백년영초" in s.visit.lines[1] and "선물" not in s.visit.lines[1],"autonomous acquisition")
+
 func _initialize() -> void:
+	activity_lines()
 	dialogue()
 	purchase()
 	barter()
