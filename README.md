@@ -2,7 +2,7 @@
 
 오리지널 무협 경영 로그라이트. 플레이어는 만물상 점주로 강호의 인물들을 후원한다.
 
-## 현재 단계: 프로토타입 5 · 마교 침공과 최종 항전
+## 현재 단계: 프로토타입 6-1 · 메인 타이틀
 
 - Godot 4.x / GDScript / 가로형 1280×720 / Compatibility
 - 날짜, 은자, 창고, 15종 카탈로그, 공급상인 재고 유지, 관심 물품, 창고 확장
@@ -18,11 +18,17 @@
 
 ## 실행
 
-Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F5.
+Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F5를 누른다. 메인 화면에서 **새 여정 시작**을 선택하면 제1일의 만물상으로 들어간다.
+
+![메인 타이틀 실행 화면](docs/screenshots/main-menu.png)
+
+진행 중인 여정 저장 기능은 아직 없어 **이어하기**는 비활성 상태다. 완료된 항전 기록은 보존되며 기존 개발용 명령 `godot --path . -- --last-result`로 메뉴를 건너뛰고 조회할 수 있다. **게임 종료**는 PC에서 동작한다.
+
 로컬/헤드리스 테스트는 프로젝트 루트에서:
 
 ```sh
 godot --headless --path . --import
+godot --headless --path . --script res://tests/test_main_menu.gd
 godot --headless --path . --script res://tests/test_shop_state.gd
 godot --headless --path . --script res://tests/test_shop_screen.gd
 godot --headless --path . --script res://tests/test_visitors.gd
