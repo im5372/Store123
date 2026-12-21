@@ -7,7 +7,7 @@
     "buy_price": 40,
     "sell_price": 60,
     "stack_limit": 1,
-    "description": "백운의 무림대회와 호위에 쓰는 기본 검.",
+    "description": "철을 두드려 만든 평범한 검. 강호에 첫발을 내딛는 무인들이 즐겨 사용한다.",
     "supplier_eligible": true
   },
   {
@@ -18,7 +18,7 @@
     "buy_price": 45,
     "sell_price": 70,
     "stack_limit": 1,
-    "description": "장무진의 도법 수련과 백운의 호위에 사용.",
+    "description": "장도(長刀). 길고 한쪽에 날을 세운 도로, 호쾌하고 묵직한 도법에 적합하다.",
     "supplier_eligible": true
   },
   {
@@ -29,7 +29,7 @@
     "buy_price": 50,
     "sell_price": 75,
     "stack_limit": 1,
-    "description": "호위나 약초 채집 실패 시 부상 위험 감소.",
+    "description": "두꺼운 천을 여러 겹 겹쳐 만든 가벼운 방어구.",
     "supplier_eligible": true
   },
   {
@@ -40,7 +40,7 @@
     "buy_price": 10,
     "sell_price": 15,
     "stack_limit": 5,
-    "description": "경상 치료와 의술 연구에 사용.",
+    "description": "상처에 뿌려 출혈을 멎게 하는 가루약.",
     "supplier_eligible": true
   },
   {
@@ -51,7 +51,7 @@
     "buy_price": 40,
     "sell_price": 60,
     "stack_limit": 1,
-    "description": "장무진의 무공 지도에 필요하며 사용 후에도 유지.",
+    "description": "검을 다루는 기본 자세와 초식이 기록된 무공서.",
     "supplier_eligible": true
   },
   {
@@ -62,7 +62,7 @@
     "buy_price": 5,
     "sell_price": 8,
     "stack_limit": 5,
-    "description": "호위·채집 성공률을 높이고 남은 건량은 항전에 보급.",
+    "description": "오랫동안 보관할 수 있도록 말려 만든 여행용 식량.",
     "supplier_eligible": true
   },
   {
@@ -73,7 +73,7 @@
     "buy_price": 80,
     "sell_price": 120,
     "stack_limit": 1,
-    "description": "철검보다 무림대회 입상과 호위 성공에 유리.",
+    "description": "잘 제련한 강철로 만든 검. 날이 예리하고 쉽게 부러지지 않는다.",
     "supplier_eligible": true
   },
   {
@@ -84,7 +84,7 @@
     "buy_price": 100,
     "sell_price": 150,
     "stack_limit": 1,
-    "description": "면갑보다 호위·채집 실패 시 부상 위험을 더 줄임.",
+    "description": "단단한 가죽과 금속을 겹쳐 만들어 몸을 보호하는 방어구.",
     "supplier_eligible": true
   },
   {
@@ -95,7 +95,7 @@
     "buy_price": 25,
     "sell_price": 40,
     "stack_limit": 5,
-    "description": "부상·중상 치료에 사용. 두 개로 옛 상처 치료 가능.",
+    "description": "날붙이에 베이거나 찔린 상처를 다스리는 귀한 약재.",
     "supplier_eligible": true
   },
   {
@@ -106,7 +106,7 @@
     "buy_price": 80,
     "sell_price": 120,
     "stack_limit": 1,
-    "description": "백운이 이틀 동안 폐관수련할 때 사용.",
+    "description": "내공을 보충하고 기혈의 흐름을 돕는 영약.",
     "supplier_eligible": true
   },
   {
@@ -117,7 +117,7 @@
     "buy_price": 45,
     "sell_price": 70,
     "stack_limit": 1,
-    "description": "장무진과 화진이 반기는 선물. 현재 방어 효과 없음.",
+    "description": "몸을 보호하는 내공의 기운이 담겼다고 전해지는 부적.",
     "supplier_eligible": true
   },
   {
@@ -128,7 +128,7 @@
     "buy_price": 200,
     "sell_price": 300,
     "stack_limit": 1,
-    "description": "무림대회 입상과 호위 성공에 가장 유리한 검.",
+    "description": "맑고 푸른 빛을 머금은 예리한 보검. 뛰어난 장인의 솜씨가 깃들어 있다.",
     "supplier_eligible": false
   },
   {
@@ -139,7 +139,7 @@
     "buy_price": 130,
     "sell_price": 200,
     "stack_limit": 1,
-    "description": "중상·위독 및 장무진의 옛 상처 치료에 사용.",
+    "description": "오랜 세월 산의 정기를 머금고 자란 희귀한 약초.",
     "supplier_eligible": false
   },
   {
@@ -150,7 +150,7 @@
     "buy_price": 300,
     "sell_price": 450,
     "stack_limit": 1,
-    "description": "사흘간 폐관수련하며 소환단보다 돌파에 유리.",
+    "description": "깊은 내공을 쌓고 무공의 경지를 높이는 데 쓰이는 귀중한 영약.",
     "supplier_eligible": false
   },
   {
@@ -161,7 +161,7 @@
     "buy_price": 550,
     "sell_price": 825,
     "stack_limit": 1,
-    "description": "사흘간 폐관수련하며 돌파에 가장 유리한 영약.",
+    "description": "만년설이 쌓인 깊은 산에서 자란다고 전해지는 전설적인 영약.",
     "supplier_eligible": false
   }
 ]

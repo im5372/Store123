@@ -20,7 +20,7 @@
       "elixirs":{"millennium_ginseng":[3,90],"great_elixir":[3,75],"small_elixir":[2,45]}},
     "heal":{"actor":"jang","title":"오래된 상처 치료","window":[1,9],"chance":100,"duration":2,"weight":3,"repeat":true,
       "medicine":{"century_herb":[1,80],"wound_medicine":[2,50]}},
-    "saber":{"actor":"jang","title":"다시 잡은 장도","window":[1,9],"chance":30,"duration":2,"weight":1,"success":75,"growth":60,"requires":"saber"},
+    "saber":{"actor":"jang","title":"도법 수련","window":[1,9],"chance":30,"duration":2,"weight":1,"success":75,"growth":60,"requires":"saber"},
     "reunion":{"actor":"jang","title":"옛 동료와의 재회","window":[6,9],"chance":20,"duration":2,"weight":1,"success":65,"growth":50,"silver":[20,40],"rare_chance":10},
     "gather":{"actor":"hwa","title":"약초 채집","window":[1,9],"chance":25,"duration":2,"weight":1,"success":65,"growth":20,"risk":true,"rations":10,
       "loot":{"hemostatic_powder":65,"wound_medicine":30,"century_herb":5},"amount":1},

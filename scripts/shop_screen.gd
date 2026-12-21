@@ -350,7 +350,7 @@ func _refresh_supplier() -> void:
 		buy_button.custom_minimum_size = Vector2(76, 48)
 		var error := state.purchase_error(item_id)
 		buy_button.disabled = error != ""
-		buy_button.tooltip_text = error if error != "" else str(item.description)
+		buy_button.tooltip_text = (error + "\n" if error != "" else "") + item.description
 		buy_button.pressed.connect(_on_buy.bind(item_id))
 		row.add_child(buy_button)
 		supplier_list.add_child(row_panel)

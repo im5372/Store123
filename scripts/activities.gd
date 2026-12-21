@@ -246,15 +246,7 @@ func _finish(shop, p: Dictionary) -> void:
 	if a.id == "heal":
 		shop.story.resolve(p,"old","해결" if ok else "종료")
 	if a.id != "break":
-		var kind := "success" if ok else "failure"
-		if a.id == "heal":
-			kind = "old_ok" if ok else "old_fail"
-		elif a.id == "gather":
-			kind = "gather_ok" if ok else "gather_fail"
-		elif a.id == "escort" and ok:
-			kind = "escort_ok"
-		var key := "%d-%s" % [a.start,a.id]
-		shop.story.notify(p.id,key,kind,{"event":e.title,"result":text,"item":shop.catalog[a.loot].name if a.has("loot") else ""},key)
+		shop.story.activity_news(shop,p,a,ok,text)
 	if a.id == "escort" and shop.world.active("road",shop.day):
 		shop.world.activity_result(shop,"road",p,text)
 	if a.id == "gather" and shop.world.active("herbs",shop.day):

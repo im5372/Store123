@@ -134,8 +134,10 @@ func finish(s,event: Dictionary,ok: bool) -> void:
 	var data := {"event":event.condition+" 치료","target":event.target,"old":c.slot=="old","items":c.cost,"result":event.result}
 	s.story.notify("hwa",c.id,"care_ok" if ok else "care_fail",data,c.id)
 	if ok and not c.support.is_empty():
-		var item: String = c.support.front().item
-		s.story.notify("hwa",c.id+"thanks","medicine_thanks",{"item":s.catalog[item].name,"items":c.cost,"target":c.target},c.id)
+		var lot: Dictionary = c.support.front()
+		var thanks := {"item":s.catalog[lot.item].name,"items":c.cost,"target":c.target,
+			"source":s.story.words.sources.medicine[lot.method]}
+		s.story.notify("hwa",c.id+"thanks","medicine_thanks",thanks,c.id)
 	if c.slot == "old":
 		s.story.notify("jang",c.id,"doctor_ok" if ok else "old_fail",{"target":"hwa","result":event.result},c.id)
 	elif event.target == "baek":

@@ -13,6 +13,35 @@ func check(condition: bool, label: String) -> void:
 func _initialize() -> void:
 	call_deferred("_run")
 
+func descriptions(scene) -> void:
+	var s = scene.state
+	s.new_run(7)
+	s.silver = 0
+	s.supplier_stock.clear()
+	s.inventory.clear()
+	s.world.schedule(s,"herbs",s.day)
+	s.world.morning(s)
+	for item in s.items:
+		s.inventory[item.id] = 1
+		if item.id != "century_herb":
+			s.supplier_stock[item.id] = 1
+	scene._refresh_inventory()
+	scene._refresh_supplier()
+	for slot in scene.warehouse_grid.get_children():
+		if not slot.has_meta("item"):
+			continue
+		var item = s.catalog[slot.get_meta("item")]
+		slot.pressed.emit()
+		check(slot.tooltip_text.ends_with(item.description),"warehouse tooltip " + item.id)
+		check(scene.selected_label.text.ends_with(item.description),"selection " + item.id)
+	var buttons = scene.supplier_list.find_children("*","Button",true,false)
+	check(buttons.size() == s.items.size(),"all supplier descriptions")
+	for button in buttons:
+		var title = button.get_parent().get_child(0).get_child(0).text
+		var item = s.catalog.century_herb if title.begins_with("특별 입고") else s.items.filter(func(x): return x.name == title)[0]
+		check(button.disabled and "은자" in button.tooltip_text and button.tooltip_text.ends_with(item.description),"price error and description " + item.id)
+	scene.selected = ""
+
 func _run() -> void:
 	var scene = MainScene.instantiate()
 	root.add_child(scene)
@@ -48,13 +77,14 @@ func _run() -> void:
 	check(fallback.visible and not art.get_node("Visitor").visible,"missing background")
 	art.free()
 	scene.visuals.config.background = "basic"
+	descriptions(scene)
 	scene.state.new_run(7)
 	scene._refresh("test")
 	await process_frame
 	var iron = scene.warehouse_grid.get_child(0)
 	var other = scene.warehouse_grid.get_child(1)
 	check(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec") == 0.25,"tooltip delay")
-	check("철검" in iron.tooltip_text and "일반" in iron.tooltip_text and "60은자" in iron.tooltip_text and "1개" in iron.tooltip_text and "무림대회" in iron.tooltip_text,"tooltip details")
+	check("철검" in iron.tooltip_text and "일반" in iron.tooltip_text and "60은자" in iron.tooltip_text and "1개" in iron.tooltip_text and scene.state.catalog.iron_sword.description in iron.tooltip_text,"tooltip details")
 	check(scene.warehouse_grid.get_child(11).tooltip_text.is_empty(),"blank slot")
 	iron.pressed.emit()
 	other.mouse_entered.emit()

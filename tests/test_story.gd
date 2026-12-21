@@ -61,6 +61,7 @@ func supported(method: String, success: bool) -> void:
 	s.open_shop()
 	check(s.current.id == "baek" and s.visit.lines.size() == 2,"followup visit")
 	check("무공 지도" in s.visit.lines[0] and "기초검법" in s.visit.lines[1],"result and indirect thanks")
+	check(s.story.words.sources.manual[method] in s.visit.lines[1],"manual source " + method)
 	check(s.journal.entries.baek.lines.back().event == chain.id and chain.thanked,"journal")
 	check(s.inventory.hemostatic_powder == (4 if success else 3), "reward requires success")
 	if success:

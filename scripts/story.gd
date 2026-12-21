@@ -63,6 +63,34 @@ func notify(id: String,key: String,kind: String,data: Dictionary,event: String =
 	else:
 		inbox[id].append(note)
 
+# The result and its wording are fixed when the activity ends. A later trade
+# cannot retroactively turn a visitor's own equipment into a shop contribution.
+func activity_news(s,p: Dictionary,activity: Dictionary,ok: bool,result: String) -> void:
+	var key := "%d-%s" % [activity.start,activity.id]
+	var kind := str(activity.id) + ("_ok" if ok else "_fail")
+	var data := {"result":result,"activity":activity.id}
+	match activity.id:
+		"heal":
+			kind = "old_ok" if ok else "old_fail"
+		"saber":
+			var method := "own"
+			# A retained saber is attributable only when there is a single blade.
+			if p.stock.get("saber",0) == 1:
+				for visit in p.visits:
+					if visit.day > activity.start:
+						break
+					for trade in visit.trades:
+						if trade.given == "saber":
+							method = trade.action
+			data.blade = words.sources.blade[method]
+		"gather":
+			if ok:
+				data.item = s.catalog[activity.loot].name
+		"reunion":
+			if ok and activity.get("loot","") == "century_herb":
+				kind = "reunion_herb"
+	notify(p.id,key,kind,data,key)
+
 func _stage(s,state: String,fact := "",reason := "") -> void:
 	chain.state = state
 	chain.reason = reason
@@ -143,7 +171,7 @@ func finished(s,ok: bool) -> void:
 	for id in chain.participants:
 		notify(id,chain.id+"result","success" if ok else "failure",{"event":"무공 지도"},chain.id,true)
 	if not chain.support.is_empty():
-		notify("baek",chain.id+"thanks","thanks",{"support":words.facts.support},chain.id)
+		notify("baek",chain.id+"thanks","thanks",{"source":words.sources.manual[chain.support.method]},chain.id)
 		inbox.baek.insert(1,inbox.baek.pop_back())
 		if ok and s.people.baek.stock.get("hemostatic_powder",0) > 0:
 			notify("baek",chain.id+"reward","reward",{"item":s.catalog.hemostatic_powder.name},chain.id)
