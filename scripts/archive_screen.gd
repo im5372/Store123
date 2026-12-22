@@ -1,0 +1,410 @@
+extends "res://scripts/ui_base.gd"
+## Read-only viewer shared by the finale, collection and completed journeys.
+signal closed
+var ui
+var profile := {}
+var endings := {}
+var groups := {"":[]}
+var pages: Array[Callable] = []
+var page: VBoxContainer
+var action: Button
+var home: Button
+
+func setup(shop) -> void:
+	ui = shop
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	profile = shop.journey._profile() if shop.journey else {}
+	profile.merge({"history":[],"chronicles":{}})
+	endings = shop.state.defense.endings
+	for id in endings:
+		groups.get_or_add(endings[id].owner,[]).append(id)
+
+func open(draw_page: Callable) -> void:
+	pages.append(draw_page)
+	draw_page.call()
+
+func back() -> void:
+	pages.pop_back()
+	if pages.is_empty():
+		closed.emit()
+		queue_free()
+	else:
+		pages.back().call()
+
+func _box(parent: Control, horizontal := false, weight := 1.0) -> BoxContainer:
+	var box := (HBoxContainer.new() if horizontal else VBoxContainer.new()) as BoxContainer
+	box.add_theme_constant_override("separation",12)
+	box.size_flags_horizontal = SIZE_EXPAND_FILL
+	box.size_flags_stretch_ratio = weight if weight > 0 else 1.0
+	if weight > 0:
+		box.size_flags_vertical = SIZE_EXPAND_FILL
+	parent.add_child(box)
+	return box
+
+func _line(parent: Control, caption: String, font := 20, color := INK) -> Label:
+	var label := _label(caption,font,color)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.size_flags_horizontal = SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(label)
+	return label
+
+func _link(parent: Control, caption: String, callback: Callable, primary := false) -> Button:
+	var button := _button(caption,primary)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+	return button
+
+func _begin(title: String) -> void:
+	if page:
+		remove_child(page)
+		page.queue_free()
+	page = VBoxContainer.new()
+	add_child(page)
+	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT,PRESET_MODE_MINSIZE,24)
+	page.add_theme_constant_override("separation",12)
+	var header := _box(page,true,0)
+	if not pages.is_empty():
+		_link(header,"돌아가기",back)
+	_line(header,title,30,GREEN)
+	if not pages.is_empty():
+		var spacer := Control.new()
+		spacer.custom_minimum_size.x = header.get_child(0).get_combined_minimum_size().x
+		header.add_child(spacer)
+
+func _card(parent: Control, locked := false) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",_style(WOOD if locked else PAPER,Color("#ae9067"),10,10))
+	panel.size_flags_horizontal = SIZE_EXPAND_FILL
+	panel.size_flags_vertical = SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	return panel
+
+func _art(parent: Control,id: String, zoom := true) -> TextureRect:
+	var spec: Dictionary = endings[id]
+	var texture: Texture2D
+	if ResourceLoader.exists(spec.image,"Texture2D"):
+		texture = load(spec.image)
+	if not texture:
+		if spec.owner != "":
+			texture = ui.visuals.character(spec.owner,"portrait")
+		else:
+			var fallback: TextureRect = ui.visuals.background_layer()
+			texture = fallback.texture
+			fallback.free()
+	var picture: TextureRect = ui.visuals._layer(texture)
+	picture.size_flags_horizontal = SIZE_EXPAND_FILL
+	picture.size_flags_vertical = SIZE_EXPAND_FILL
+	parent.add_child(picture)
+	if zoom and texture:
+		var hit := Button.new()
+		hit.flat = true
+		hit.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		hit.tooltip_text = "크게 보기"
+		picture.add_child(hit)
+		hit.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		hit.pressed.connect(_zoom.bind(id))
+	return picture
+
+func _zoom(id: String) -> void:
+	var shade := ColorRect.new()
+	shade.color = Color("#17120e")
+	add_child(shade)
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_art(shade,id,false).set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var dismiss := Button.new()
+	dismiss.flat = true
+	shade.add_child(dismiss)
+	dismiss.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	dismiss.pressed.connect(shade.queue_free)
+	dismiss.grab_focus()
+
+func _progress(ids: Array) -> String:
+	var n := ids.filter(func(id): return profile.chronicles.has(id)).size()
+	return "%d / %d" % [n,ids.size()]
+
+func gallery() -> void:
+	_begin("강호열전     ·     " + _progress(endings.keys()))
+	var row := _box(page,true)
+	var personal := endings.keys().filter(func(id): return endings[id].owner != "")
+	for overall in [true,false]:
+		var col := _box(_card(row))
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		var ids: Array = groups[""] if overall else personal
+		if overall:
+			col.add_child(ui.visuals.background_layer())
+			col.get_child(0).size_flags_vertical = SIZE_EXPAND_FILL
+		else:
+			var portraits := _box(col,true)
+			for owner in groups:
+				if owner != "":
+					var portrait: TextureRect = ui.visuals._layer(ui.visuals.character(owner,"portrait"))
+					portrait.size_flags_horizontal = SIZE_EXPAND_FILL
+					portraits.add_child(portrait)
+		_line(col,_progress(ids),32,GREEN)
+		var button := _link(col,"강호의 결말" if overall else "인물 열전",open.bind(overall_grid if overall else actors),overall)
+		button.custom_minimum_size.y = 96
+		button.add_theme_font_size_override("font_size",30)
+
+func _tile(parent: Control,id: String,callback: Callable,compact := false) -> void:
+	var locked: bool = not profile.chronicles.has(id)
+	var box := _box(_card(parent,locked),compact)
+	if locked:
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		var lock := Control.new()
+		lock.custom_minimum_size = Vector2(50,50)
+		lock.size_flags_horizontal = SIZE_SHRINK_CENTER
+		lock.size_flags_vertical = SIZE_SHRINK_CENTER
+		box.add_child(lock)
+		lock.draw.connect(func():
+			lock.draw_arc(Vector2(25,22),11,PI,TAU,20,PAPER,4)
+			lock.draw_rect(Rect2(9,22,32,22),PAPER)
+			lock.draw_circle(Vector2(25,32),3,WOOD))
+		_line(box,"???",24,PAPER)
+		return
+	var thumb := _art(box,id,false)
+	thumb.mouse_filter = MOUSE_FILTER_STOP
+	thumb.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	thumb.gui_input.connect(_tap.bind(callback))
+	var button := _link(box,endings[id].title,callback,true)
+	if compact:
+		button.custom_minimum_size.x = 196
+		button.size_flags_vertical = SIZE_SHRINK_CENTER
+		button.add_theme_font_size_override("font_size",18)
+
+func _tap(event: InputEvent, callback: Callable) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		callback.call()
+
+func overall_grid() -> void:
+	_begin("강호의 결말     ·     "+_progress(groups[""]))
+	var grid := _box(page)
+	var row: HBoxContainer
+	var i := 0
+	for id in groups[""]:
+		if i % 3 == 0:
+			row = _box(grid,true)
+		_tile(row,id,open.bind(detail.bind(id)))
+		i += 1
+
+func actors() -> void:
+	_begin("인물 열전")
+	var grid := GridContainer.new()
+	grid.columns = mini(5,groups.size()-1)
+	grid.size_flags_vertical = SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation",12)
+	grid.add_theme_constant_override("v_separation",12)
+	page.add_child(grid)
+	for owner in groups:
+		if owner == "":
+			continue
+		var actor: Dictionary = ui.state.profiles[owner]
+		var col := _box(_card(grid))
+		var portrait: TextureRect = ui.visuals._layer(ui.visuals.character(owner,"portrait"))
+		portrait.size_flags_vertical = SIZE_EXPAND_FILL
+		col.add_child(portrait)
+		var ids: Array = groups[owner]
+		_line(col,actor.role+"    "+_progress(ids))
+		var bar := ProgressBar.new()
+		bar.max_value = ids.size()
+		bar.value = ids.filter(func(id): return profile.chronicles.has(id)).size()
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 14
+		bar.add_theme_stylebox_override("fill",_style(GREEN,GREEN,5,0))
+		col.add_child(bar)
+		_link(col,actor.name,open.bind(person.bind(owner)),true)
+
+func person(owner: String,selected := "") -> void:
+	_begin(ui.state.profiles[owner].name+"     ·     "+_progress(groups[owner]))
+	var row := _box(page,true)
+	var list := _box(row,false,3)
+	for id in groups[owner]:
+		_tile(list,id,person.bind(owner,id),true)
+		if selected == "" and profile.chronicles.has(id):
+			selected = id
+	var panel := _box(row,false,7)
+	if selected == "":
+		panel.alignment = BoxContainer.ALIGNMENT_CENTER
+		_line(panel,"아직 발견한 결말이 없습니다.",22,MUTED)
+	else:
+		_line(panel,endings[selected].title,26,GREEN)
+		_detail(panel,selected)
+
+func detail(id: String) -> void:
+	_begin(endings[id].title)
+	_detail(page,id)
+
+func _detail(parent: Control,id: String) -> void:
+	_art(parent,id)
+	_line(parent,endings[id].text)
+	var discovery: Dictionary = profile.chronicles[id]
+	_line(parent,"최초 발견   제%d대 점주      ·      발견 %d회" % [discovery.generation,discovery.count],19,MUTED)
+	for row in profile.history:
+		if row.run_id == discovery.first_run:
+			_link(parent,"해당 여정 기록 보기",open.bind(record.bind(row)),true)
+			break
+
+func _summary(r: Dictionary) -> String:
+	return "%s     ·     의료 지원  %s     ·     물자 지원  %s     ·     주민 피해  %s" % [
+		"승리" if r.won else "패배",r.medical_status,r.supply_status,r.civilians]
+
+func _status(p: Dictionary) -> String:
+	return "%s   ·   %s   ·   %s   ·   %s" % [p.name,p.rank,"참여" if p.participates else "불참",p.status]
+
+func _scroll() -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	page.add_child(scroll)
+	return _box(scroll,false,0)
+
+func history() -> void:
+	_begin("역대 만물상")
+	var rows: Array = profile.history.duplicate()
+	rows.reverse()
+	var wins := rows.filter(func(row): return row.report.won).size()
+	_line(page,"완료한 여정  %d회         항전 승리  %d회         발견한 결말  %s" % [rows.size(),wins,_progress(endings.keys())],22)
+	if rows.is_empty():
+		_line(page,"아직 기록된 여정이 없습니다.",22,MUTED)
+	var list := _scroll()
+	for row in rows:
+		var r: Dictionary = row.report
+		var strip := _box(_card(list),true)
+		_art(strip,r.ending,false).custom_minimum_size = Vector2(224,126)
+		var info := _box(strip,false,4)
+		info.alignment = BoxContainer.ALIGNMENT_CENTER
+		_line(info,"제%d대 만물상     ·     %s" % [row.generation,endings[r.ending].title],24,GREEN)
+		_line(info,_summary(r),18)
+		_link(strip,"상세 기록 보기",open.bind(record.bind(row)),true).size_flags_vertical = SIZE_SHRINK_CENTER
+
+func record(row: Dictionary) -> void:
+	var r: Dictionary = row.report
+	_begin("제%d대 만물상" % row.generation)
+	var body := _box(page,true)
+	var left := _box(_card(body))
+	_line(left,endings[r.ending].title,26,GREEN)
+	_art(left,r.ending)
+	_line(left,"최종 은자  %s냥     ·     창고  %s칸" % [row.silver,row.capacity],22)
+	_line(left,_summary(r),18)
+	var right := _box(_card(body))
+	_line(right,"함께했던 인물",24,GREEN)
+	for id in r.roster:
+		var p: Dictionary = r.roster[id]
+		var strip := _box(right,true)
+		strip.add_child(ui.visuals.thumbnail(id,108))
+		var col := _box(strip)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		_line(col,_status(p),19)
+		_link(col,endings[p.ending].title,open.bind(revisit.bind(p)))
+	_link(right,"지난 여정 되돌아보기",open.bind(review.bind(r)),true)
+
+func revisit(p: Dictionary) -> void:
+	_begin(endings[p.ending].title)
+	_line(page,_status(p))
+	_art(page,p.ending)
+	_line(page,endings[p.ending].text)
+
+# Replay only confirmed journal entries and public announcements. Preserve
+# individual transactions even when their captions and dates are identical.
+func timeline(r: Dictionary) -> Array:
+	var days := {}
+	var seen := {}
+	for event in r.world.values():
+		if event.category == "경제":
+			for change in event.history:
+				if change.has("status"):
+					days.get_or_add(change.day,[]).append({"order":-1,"text":change.text})
+					seen[[change.day,event.id,change.text]] = true
+	for entry in r.journal.values():
+		for line in entry.lines:
+			if line.source not in ["판매","선물","교환","소식","진행 중","결과","종료","취소"] and line.text != "첫 만남":
+				continue
+			var key := [line.day,line.event,line.text]
+			var shared: bool = line.event != "" and line.source not in ["판매","선물","교환"]
+			if shared and seen.has(key):
+				continue
+			if shared:
+				seen[key] = true
+			var title: String = line.text
+			if not title.contains(entry.name):
+				title = entry.name+"   ·   "+title
+			if line.source in ["판매","교환","선물"]:
+				title = line.source+"   ·   "+title
+			days.get_or_add(line.day,[]).append({"order":line.get("sequence",0),"text":title})
+	var last := []
+	last.append("최종 항전   ·   "+endings[r.ending].title+"   ·   "+_summary(r))
+	for p in r.roster.values():
+		last.append(p.name+"   ·   "+endings[p.ending].title)
+	var lines := []
+	for day in range(1,r.day+1):
+		var events: Array = days.get(day,[])
+		events.sort_custom(func(a,b): return a.order < b.order)
+		for event in events:
+			lines.append("제%d일     —     %s" % [day,event.text])
+	for caption in last:
+		lines.append("제%d일     —     %s" % [r.day,caption])
+	return lines
+
+func review(r: Dictionary) -> void:
+	_begin("지난 여정 되돌아보기")
+	var list := _scroll()
+	for caption in timeline(r):
+		var label := _line(_card(list),caption)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+func finale(index := -1) -> void:
+	var r: Dictionary = ui.state.defense.result
+	var people: Array = r.roster.values()
+	if index == people.size():
+		if ui.journey and not ui.journey.discoveries.is_empty():
+			_begin("새로운 열전 발견")
+			var grid := GridContainer.new()
+			grid.columns = 2 if ui.journey.discoveries.size() == 4 else ui.journey.discoveries.size()
+			grid.size_flags_vertical = SIZE_EXPAND_FILL
+			page.add_child(grid)
+			for key in ui.journey.discoveries:
+				var card := _box(_card(grid))
+				_art(card,key)
+				_line(card,endings[key].title,22,GREEN)
+			action = _link(page,"여정 마치기",finish,true)
+		else:
+			finish()
+		return
+	var id: String = r.ending if index < 0 else people[index].ending
+	_begin(endings[id].title)
+	if index >= 0:
+		_line(page,_status(people[index]))
+	_art(page,id)
+	_line(page,endings[id].text,22)
+	if index < 0:
+		_line(page,_summary(r),19,GREEN)
+	if ui.finale.save_failed:
+		_line(page,"저장에 실패했습니다. 저장 공간을 확인해 주세요.",18)
+	var bar := _box(page,true,0)
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	if index >= 0:
+		_link(bar,"전체 결말" if index == 0 else "이전 인물",finale.bind(index-1))
+	var caption := "다음 인물" if index+1 < people.size() else "다음"
+	action = _link(bar,"인물별 결말 보기" if index < 0 else caption,finale.bind(index+1),true)
+	action.custom_minimum_size.x = 220
+
+func finish() -> void:
+	pages.clear()
+	_begin("여정 종료")
+	var center := _box(page)
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	if ui.journey:
+		for row in profile.history:
+			if row.run_id == ui.state.run_id:
+				_link(center,"이번 여정 기록 보기",_current.bind(row),true)
+		_link(center,"만물상 로비로",_leave)
+	home = _link(center,"메인 화면으로",ui._main)
+
+func _current(row: Dictionary) -> void:
+	pages.assign([finish])
+	open(record.bind(row))
+
+func _leave() -> void:
+	ui._show_lobby()
+	if ui.lobby.visible:
+		queue_free()

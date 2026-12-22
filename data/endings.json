@@ -1,20 +1,110 @@
 {
-  "peace":{"title":"태평성대","text":"마교를 물리쳤다. 모두 살아 돌아왔고 새로 다친 이도 없었다. 마을은 곧 일상을 되찾았다.","image":""},
-  "victory":{"title":"강호의 승리","text":"강호를 지켜냈다. 싸움이 끝난 마을에서는 서로를 돌보며 재건을 시작했다.","image":""},
-  "costly":{"title":"값비싼 승리","text":"마교의 진격을 막았다. 승전 소식 뒤로 큰 희생을 기리는 등불이 켜졌다.","image":""},
-  "hope":{"title":"꺼지지 않은 희망","text":"방어선은 무너졌다. 그러나 살아남은 이들에게 다시 일어설 기회가 남았다.","image":""},
-  "scarred":{"title":"상처 입은 강호","text":"마교의 공세를 막지 못했다. 무너진 삶의 터전을 일으키려면 긴 시간이 필요하다.","image":""},
-  "fall":{"title":"강호의 몰락","text":"방어선이 무너지고 마을도 큰 피해를 입었다. 끝까지 맞섰던 무인이 돌아오지 못했다.","image":""},
-  "star":{"title":"강호의 샛별","text":"성장한 실력으로 항전에 나선 백운은 살아 돌아와 다음 수련을 기약했다.","image":""},
-  "late":{"title":"늦게 피는 꽃","text":"항전을 살아낸 백운은 아직 넘지 못한 경지에 다시 도전하기로 했다.","image":""},
-  "dream":{"title":"이루지 못한 꿈","text":"백운은 이번 항전에서 뜻을 펼치지 못했다.","image":""},
-  "last_sword":{"title":"마지막 검","text":"백운은 강호를 지키기 위해 싸우다 마지막 숨을 거뒀다.","image":""},
-  "returned":{"title":"돌아온 대협","text":"옛 상처를 이겨 내고 한층 높은 경지로 돌아온 장무진이 전선을 지켰다.","image":""},
-  "teacher":{"title":"후학의 스승","text":"백운이 한 경지를 넘어선 날, 장무진이 전한 가르침은 다음 세대로 이어졌다.","image":""},
-  "retired":{"title":"은퇴한 무인","text":"장무진은 이번 싸움에 나서지 못했다. 전장을 누비던 날들이 이야기로 남았다.","image":""},
-  "loyal":{"title":"의리를 지킨 무인","text":"장무진은 강호를 위해 전장에 나섰고, 싸움이 끝난 뒤에도 살아남았다.","image":""},
-  "sacrifice":{"title":"의로운 최후","text":"장무진은 전장을 떠나지 않았다. 그가 지킨 의리는 강호의 기억에 남았다.","image":""},
-  "master":{"title":"천하명의","text":"높은 의술과 넉넉한 약재로 화진은 위급한 환자들을 돌봤다.","image":""},
-  "healer":{"title":"생명을 지킨 의원","text":"의료 지원에 나선 화진은 준비한 약재로 다친 이들을 돌봤다.","image":""},
-  "shortfall":{"title":"무너진 의술의 꿈","text":"화진의 의료 지원은 전장의 필요를 채우기에 부족했다.","image":""}
+  "peace": {
+    "title": "태평성대",
+    "text": "마교를 물리쳤다. 모두 살아 돌아왔고 새로 다친 이도 없었다. 마을은 곧 일상을 되찾았다.",
+    "image": "res://assets/endings/overall/peace.webp",
+    "owner": ""
+  },
+  "victory": {
+    "title": "강호의 승리",
+    "text": "강호를 지켜냈다. 싸움이 끝난 마을에서는 서로를 돌보며 재건을 시작했다.",
+    "image": "res://assets/endings/overall/victory.webp",
+    "owner": ""
+  },
+  "costly": {
+    "title": "값비싼 승리",
+    "text": "마교의 진격을 막았다. 승전 소식 뒤로 큰 희생을 기리는 등불이 켜졌다.",
+    "image": "res://assets/endings/overall/costly.webp",
+    "owner": ""
+  },
+  "hope": {
+    "title": "꺼지지 않은 희망",
+    "text": "방어선은 무너졌다. 그러나 살아남은 이들에게 다시 일어설 기회가 남았다.",
+    "image": "res://assets/endings/overall/hope.webp",
+    "owner": ""
+  },
+  "scarred": {
+    "title": "상처 입은 강호",
+    "text": "마교의 공세를 막지 못했다. 무너진 삶의 터전을 일으키려면 긴 시간이 필요하다.",
+    "image": "res://assets/endings/overall/scarred.webp",
+    "owner": ""
+  },
+  "fall": {
+    "title": "강호의 몰락",
+    "text": "방어선이 무너지고 마을도 큰 피해를 입었다. 끝까지 맞섰던 무인이 돌아오지 못했다.",
+    "image": "res://assets/endings/overall/fall.webp",
+    "owner": ""
+  },
+  "star": {
+    "title": "강호의 샛별",
+    "text": "성장한 실력으로 항전에 나선 백운은 살아 돌아와 다음 수련을 기약했다.",
+    "image": "res://assets/endings/characters/baek_star.webp",
+    "owner": "baek"
+  },
+  "late": {
+    "title": "늦게 피는 꽃",
+    "text": "항전을 살아낸 백운은 아직 넘지 못한 경지에 다시 도전하기로 했다.",
+    "image": "res://assets/endings/characters/baek_late.webp",
+    "owner": "baek"
+  },
+  "dream": {
+    "title": "이루지 못한 꿈",
+    "text": "백운은 이번 항전에서 뜻을 펼치지 못했다.",
+    "image": "res://assets/endings/characters/baek_dream.webp",
+    "owner": "baek"
+  },
+  "last_sword": {
+    "title": "마지막 검",
+    "text": "백운은 강호를 지키기 위해 싸우다 마지막 숨을 거뒀다.",
+    "image": "res://assets/endings/characters/baek_last_sword.webp",
+    "owner": "baek"
+  },
+  "returned": {
+    "title": "돌아온 대협",
+    "text": "옛 상처를 이겨 내고 한층 높은 경지로 돌아온 장무진이 전선을 지켰다.",
+    "image": "res://assets/endings/characters/jang_returned.webp",
+    "owner": "jang"
+  },
+  "teacher": {
+    "title": "후학의 스승",
+    "text": "백운이 한 경지를 넘어선 날, 장무진이 전한 가르침은 다음 세대로 이어졌다.",
+    "image": "res://assets/endings/characters/jang_teacher.webp",
+    "owner": "jang"
+  },
+  "retired": {
+    "title": "은퇴한 무인",
+    "text": "장무진은 이번 싸움에 나서지 못했다. 전장을 누비던 날들이 이야기로 남았다.",
+    "image": "res://assets/endings/characters/jang_retired.webp",
+    "owner": "jang"
+  },
+  "loyal": {
+    "title": "의리를 지킨 무인",
+    "text": "장무진은 강호를 위해 전장에 나섰고, 싸움이 끝난 뒤에도 살아남았다.",
+    "image": "res://assets/endings/characters/jang_loyal.webp",
+    "owner": "jang"
+  },
+  "sacrifice": {
+    "title": "의로운 최후",
+    "text": "장무진은 전장을 떠나지 않았다. 그가 지킨 의리는 강호의 기억에 남았다.",
+    "image": "res://assets/endings/characters/jang_sacrifice.webp",
+    "owner": "jang"
+  },
+  "master": {
+    "title": "천하명의",
+    "text": "높은 의술과 넉넉한 약재로 화진은 위급한 환자들을 돌봤다.",
+    "image": "res://assets/endings/characters/hwa_master.webp",
+    "owner": "hwa"
+  },
+  "healer": {
+    "title": "생명을 지킨 의원",
+    "text": "의료 지원에 나선 화진은 준비한 약재로 다친 이들을 돌봤다.",
+    "image": "res://assets/endings/characters/hwa_healer.webp",
+    "owner": "hwa"
+  },
+  "shortfall": {
+    "title": "무너진 의술의 꿈",
+    "text": "화진의 의료 지원은 전장의 필요를 채우기에 부족했다.",
+    "image": "res://assets/endings/characters/hwa_shortfall.webp",
+    "owner": "hwa"
+  }
 }

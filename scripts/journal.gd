@@ -3,7 +3,10 @@ extends RefCounted
 var entries := {}
 
 func _log(entry: Dictionary, day: int, source: String, text: String, key: String = "") -> void:
-	entry.lines.append({"day":day,"source":source,"text":text,"event":key})
+	var sequence := 0
+	for person in entries.values():
+		sequence += person.lines.size()
+	entry.lines.append({"day":day,"sequence":sequence,"source":source,"text":text,"event":key})
 
 func _request(shop, entry: Dictionary, p: Dictionary) -> void:
 	var names: Array[String] = []

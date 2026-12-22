@@ -19,6 +19,9 @@ var generation := 0
 var ui := {}
 var directory := "user://"
 var error := ""
+var discoveries := []
+var pending_record := false
+const MAX_BYTES := 134217728
 var recovered := false
 
 func systems(s: Shop) -> Dictionary:
@@ -76,7 +79,7 @@ func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
 	var f := FileAccess.open(path,FileAccess.READ)
-	if f == null or f.get_length() < 40 or f.get_length() > 16777216:
+	if f == null or f.get_length() < 40 or f.get_length() > MAX_BYTES:
 		return {}
 	var digest := f.get_buffer(32)
 	var bytes := f.get_buffer(f.get_length()-32)
@@ -105,7 +108,7 @@ func _write(file: String,data: Dictionary) -> bool:
 	var bytes := _digest(body)
 	bytes.append_array(body)
 	var path := directory.path_join(file)
-	if not _replace(path,bytes):
+	if bytes.size() > MAX_BYTES or not _replace(path,bytes):
 		error = "저장하지 못했습니다. 저장 공간을 확인해 주세요."
 		return false
 	# Mirror the exact committed slot, including the completed status.
@@ -116,12 +119,18 @@ func _write(file: String,data: Dictionary) -> bool:
 func _profile() -> Dictionary:
 	for suffix in ["",".bak"]:
 		var profile := _read(directory.path_join("profile.dat"+suffix))
-		if profile.get("generation") is int and profile.generation >= 0:
+		if profile.get("generation") is int and profile.generation >= 0 and profile.get("history") is Array and profile.get("chronicles") is Dictionary:
 			return profile
+	for suffix in ["",".bak"]:
+		if FileAccess.file_exists(directory.path_join("profile.dat"+suffix)):
+			error = "영구 기록을 읽지 못했습니다. 파일을 확인해 주세요."
+			return {}
 	return {"generation":0,"chronicles":{},"history":[],"backgrounds":["basic"],"titles":[],"perks":[]}
 
 func start(seed_value: int) -> bool:
 	var profile := _profile()
+	if pending_record or profile.is_empty():
+		return false
 	var fresh := Shop.new()
 	fresh.new_run(seed_value)
 	var previous := [state,generation,ui]
@@ -133,6 +142,7 @@ func start(seed_value: int) -> bool:
 		generation = previous[1]
 		ui = previous[2]
 		return false
+	discoveries.clear()
 	profile.generation = generation
 	_write("profile.dat",profile)
 	recovered = false
@@ -143,7 +153,43 @@ func save() -> bool:
 	if state == null:
 		return false
 	var data := _pack(snapshot(),{"count":0}) as Dictionary
-	return _write("active_run.dat",data)
+	if not _write("active_run.dat",data):
+		return false
+	return state.defense.result.is_empty() or _record(state.defense.result,snapshot().systems.shop)
+
+# History and its discovery index are committed together. The completed slot
+# (or last_defense with a matching preparation) is the replay log on restart.
+func _record(report: Dictionary, shop: Dictionary) -> bool:
+	pending_record = true
+	var profile := _profile()
+	if profile.is_empty() or report.get("run_id","") != shop.get("run_id") or not report.has("ending"):
+		error = "여정 기록을 확인할 수 없습니다."
+		return false
+	for row in profile.history:
+		if row.run_id == report.run_id:
+			pending_record = false
+			return true
+	var ids := [report.ending]
+	for person in report.roster.values():
+		ids.append(person.ending)
+	var found := []
+	for id in ids:
+		if not profile.chronicles.has(id):
+			found.append(id)
+			profile.chronicles[id] = {"generation":generation,"first_run":report.run_id,"count":0}
+		profile.chronicles[id].count += 1
+	var visits := {}
+	for id in shop.people:
+		visits[id] = shop.people[id].visits.duplicate(true)
+	var capacity := int(Shop.new().config.warehouse_capacities[shop.warehouse_level])
+	profile.history.append({"generation":generation,"run_id":report.run_id,"silver":shop.silver,
+		"capacity":capacity,"report":report.duplicate(true),"visits":visits})
+	profile.generation = maxi(profile.generation,generation)
+	if not _write("profile.dat",profile):
+		return false
+	discoveries = found
+	pending_record = false
+	return true
 
 func _restore(data: Dictionary) -> bool:
 	if not data.get("systems") is Dictionary or not data.get("ui") is Dictionary:
@@ -214,6 +260,8 @@ func resume() -> bool:
 	error = ""
 	recovered = false
 	var profile := _profile()
+	if profile.is_empty():
+		return false
 	generation = profile.generation
 	var path := directory.path_join("active_run.dat")
 	for suffix in ["",".bak"]:
@@ -227,11 +275,13 @@ func resume() -> bool:
 			continue
 		if not data.systems.defense.result.is_empty():
 			generation = data.generation
+			_record(data.systems.defense.result,data.systems.shop)
 			return false
 		if _restore(data):
 			# A crash between the two commits must not reopen a resolved battle.
 			var last := Shop.Defense.new()
 			if state.invasion_reached() and last.load_result(directory.path_join("last_defense.dat")) and last.result.get("run_id") == state.run_id:
+				_record(last.result,data.systems.shop)
 				state = null
 				return false
 			recovered = suffix != ""

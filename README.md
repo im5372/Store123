@@ -2,12 +2,12 @@
 
 오리지널 무협 경영 로그라이트. 플레이어는 만물상 점주로 강호의 인물들을 후원한다.
 
-## 현재 단계: 프로토타입 6-2 · 만물상 로비와 자동 저장
+## 현재 단계: 프로토타입 6-3·6-4 · 강호열전과 역대 만물상
 
 - Godot 4.x / GDScript / 가로형 1280×720 / Compatibility
 - 날짜, 은자, 창고, 15종 카탈로그, 공급상인 재고 유지, 관심 물품, 창고 확장
 - 백운·장무진·화진 방문, 판매·교환·선물 및 호감도
-- 기본 배경 소박한 만물상과 방문객 전신 이미지, 강호인연록·항전·결말 초상 표시
+- 기본 배경 소박한 만물상과 방문객 전신 이미지, 강호인연록·항전 초상 표시, 결말 일러스트 확대 감상
 - 인물 자율 활동 9종, 제5일 무림대회, 성장, 일일 소식과 강호인연록
 - 부상 단계와 치료, 무공 지도, 침공 전 의료 기여도 계산
 - 지도 약속과 비급 준비, 인물별 대화·간접 후원·보답
@@ -30,6 +30,7 @@ Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F5를 누른
 godot --headless --path . --import
 godot --headless --path . --script res://tests/test_main_menu.gd
 godot --headless --path . --script res://tests/test_journey.gd
+godot --headless --path . --script res://tests/test_archive.gd
 godot --headless --path . --script res://tests/test_shop_state.gd
 godot --headless --path . --script res://tests/test_shop_screen.gd
 godot --headless --path . --script res://tests/test_visitors.gd
@@ -46,6 +47,7 @@ godot --headless --path . --quit-after 3
 
 ## 기준 문서
 
+- [6-3·6-4단계 결말 수집과 역대 여정 기록](docs/prototype-stage-06-4.md)
 - [6-2단계 로비 화면과 저장 형식 및 검증](docs/prototype-stage-06-2.md)
 
 - [종합 기획서 v1.1](docs/design-v1.1.md)
@@ -59,9 +61,9 @@ godot --headless --path . --quit-after 3
 
 ## 앞으로
 
-강호열전과 역대 만물상 기록, 재도전 특전
+소장품, 칭호, 재도전 특전
 
-현재는 기능 검증용 UI이며 아이템 이미지와 결말 전용 일러스트, 음악, 최종 전투 연출은 포함하지 않는다.
+현재는 기능 검증용 UI이며 아이템 이미지, 음악, 최종 전투 연출은 포함하지 않는다.
 
 ## 품질 개선
 

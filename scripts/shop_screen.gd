@@ -119,8 +119,19 @@ func _show_lobby(write := true) -> void:
 	lobby.operate.connect(_operate)
 	lobby.main.connect(_main)
 	lobby.book.connect(_lobby_book)
+	lobby.archive.connect(_archive)
+
+func _archive(history: bool) -> void:
+	var viewer := preload("res://scripts/archive_screen.gd").new()
+	add_child(viewer)
+	lobby.hide()
+	viewer.setup(self)
+	viewer.closed.connect(lobby.show)
+	viewer.open(viewer.history if history else viewer.gallery)
 
 func _operate() -> void:
+	if not state.defense.result.is_empty():
+		return
 	lobby.hide()
 	if state.invasion_reached():
 		finale.display(false)

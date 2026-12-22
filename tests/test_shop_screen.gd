@@ -139,12 +139,15 @@ func _run() -> void:
 	check(scene.finale.visible and scene.finale.screen == "prepare","defense ready")
 	var report = scene.state.start_defense().duplicate(true)
 	scene.finale.action.pressed.emit()
-	check(scene.finale.find_children("*","TextureRect",true,false).size() == 3,"result portraits")
+	var viewer = scene.finale.viewer
+	check(viewer.find_children("*","TextureRect",true,false).size() == 1,"overall illustration")
 	check(scene.finale.screen == "result","result")
-	scene.finale.action.pressed.emit()
-	check(scene.finale.find_children("*","TextureRect",true,false).size() == 3,"stories portraits")
-	check(scene.finale.screen == "stories","stories")
-	scene.finale.action.pressed.emit()
+	for person in report.roster.values():
+		viewer.action.pressed.emit()
+		var images = viewer.find_children("*","TextureRect",true,false)
+		check(images.size() == 1 and images[0].texture.resource_path == scene.state.defense.endings[person.ending].image,"personal illustration")
+	viewer.action.pressed.emit()
+	check(viewer.home.visible,"end")
 	check(scene.state.defense.result == report,"unchanged")
 	scene.queue_free()
 	await process_frame

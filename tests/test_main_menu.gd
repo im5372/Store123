@@ -104,7 +104,34 @@ func _run() -> void:
 	current_scene.finale.action.pressed.emit()
 	var finished = current_scene.state.defense.result.duplicate(true)
 	check(not current_scene.finale.save_failed and not finished.is_empty(),"commit result")
-	current_scene.finale.home.pressed.emit()
+	var viewer = current_scene.finale.viewer
+	var image = viewer.page.find_children("*","TextureRect",true,false)[0]
+	image.get_child(0).pressed.emit()
+	var overlay = viewer.get_child(-1)
+	await process_frame
+	check(overlay.size == viewer.size and overlay.get_child(0).texture == image.texture,"full screen illustration")
+	overlay.get_child(-1).pressed.emit()
+	await process_frame
+	check(viewer.get_child_count()==1,"dismiss enlarged art")
+	for step in 5:
+		viewer.action.pressed.emit()
+	check(viewer.home.visible and viewer.profile.history.size()==1,"journey end")
+	viewer._current(viewer.profile.history[0])
+	viewer.back()
+	check(viewer.pages.is_empty() and viewer.home.visible,"current record returns to end")
+	viewer._leave()
+	await process_frame
+	check(current_scene.lobby.enter.disabled and current_scene.lobby.visible,"completed lobby locked")
+	current_scene._operate()
+	check(current_scene.lobby.visible,"no reopening")
+	for history in [false,true]:
+		current_scene.lobby.archive.emit(history)
+		var archive = current_scene.get_child(-1)
+		check(archive.profile.history.size()==1 and not current_scene.lobby.visible,"archive from lobby")
+		archive.back()
+		await process_frame
+		check(current_scene.lobby.visible and current_scene.state.defense.result==finished,"return without reroll")
+	current_scene.lobby.home.pressed.emit()
 	await scene_changed
 	check(current_scene.resume_button.disabled and current_scene.journey.state == null,"completed not active")
 	current_scene._start_journey()
