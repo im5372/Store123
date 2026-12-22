@@ -11,10 +11,12 @@ var delivered := {}
 var inbox := {}
 var last_choice := {}
 
-func setup(s) -> void:
+func _init() -> void:
 	for rule in words.rules.values():
 		if not rule.has("tiers"):
 			rule.tiers = words.default_tiers
+
+func setup(s) -> void:
 	rng.seed = hash([s.rng.seed,"story"])
 	var j: Dictionary = s.people.jang
 	if rng.randi_range(1,100) > s.rules.manual_percent:

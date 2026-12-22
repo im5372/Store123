@@ -119,7 +119,11 @@ func _run() -> void:
 	scene._show_item("rations")
 	scene.actions.get_child(1).pressed.emit()
 	check(scene.state.inventory.rations == 3 and scene.state.visit.trades.size() == 1, "gift button")
-	scene._on_reset()
+	scene.queue_free()
+	await process_frame
+	scene = MainScene.instantiate()
+	root.add_child(scene)
+	await process_frame
 	for d in range(9):
 		scene.next_button.pressed.emit()
 		while not scene.state.current.is_empty():
@@ -142,7 +146,11 @@ func _run() -> void:
 	check(scene.finale.screen == "stories","stories")
 	scene.finale.action.pressed.emit()
 	check(scene.state.defense.result == report,"unchanged")
-	scene._on_reset()
+	scene.queue_free()
+	await process_frame
+	scene = MainScene.instantiate()
+	root.add_child(scene)
+	await process_frame
 	check(scene.state.day == 1 and scene.warehouse_grid.get_child_count() == 12 and not scene.next_button.disabled, "restart refreshes UI")
 	scene.queue_free()
 	await process_frame

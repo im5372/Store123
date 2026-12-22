@@ -175,12 +175,21 @@ func resolve() -> Dictionary:
 func save_result(path := SAVE_PATH) -> bool:
 	if result.is_empty():
 		return false
-	var file := FileAccess.open(path,FileAccess.WRITE)
+	var tmp := path + ".tmp"
+	var file := FileAccess.open(tmp,FileAccess.WRITE)
 	if file == null:
 		return false
 	file.store_var(result)
 	file.flush()
-	return file.get_error() == OK
+	var ok := file.get_error() == OK
+	file.close()
+	if not ok:
+		return false
+	var verify := FileAccess.open(tmp,FileAccess.READ)
+	if not verify or verify.get_var(false) != result:
+		return false
+	verify.close()
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(path)) == OK
 
 func load_result(path := SAVE_PATH) -> bool:
 	if not result.is_empty() or not preparation.is_empty() or not FileAccess.file_exists(path):

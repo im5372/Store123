@@ -18,7 +18,16 @@ var next_button: Button
 var expand_button: Button
 var status_label: Label
 var selected_label: Label
-var reset_confirm: ConfirmationDialog
+const Journey = preload("res://scripts/journey.gd")
+var journey: Journey
+const Lobby = preload("res://scripts/lobby.gd")
+var lobby: Lobby
+var menu: PopupPanel
+var menu_button: Button
+var from_lobby := false
+var prior_page := ""
+var prior_reading := false
+var save_warning: AcceptDialog
 
 var finale := preload("res://scripts/defense_screen.gd").new()
 var shop_margin: MarginContainer
@@ -45,17 +54,119 @@ func _test_seed() -> int:
 	return -1
 
 func _ready() -> void:
+	if journey != null:
+		state = journey.state
+	else:
+		state.new_run(_test_seed())
 	_build_ui()
-	state.new_run(_test_seed())
-	_refresh("공급상인에게 필요한 물품을 매입해 보자.")
 	add_child(finale)
 	finale.hide()
-	if "--last-result" in OS.get_cmdline_user_args():
+	var saved: Dictionary = {} if journey == null else journey.ui
+	reading = saved.get("reading",false)
+	page = saved.get("page","")
+	selected = saved.get("selected","")
+	shopping = saved.get("shopping",false)
+	interest_select.select(state.supplier_ids().find(state.interest_id)+1)
+	_refresh(saved.get("message","공급상인에게 필요한 물품을 매입해 보자."))
+	if journey != null:
+		_show_lobby(false)
+		if journey.error != "":
+			save_warning.dialog_text = journey.error
+			save_warning.popup_centered()
+	elif "--last-result" in OS.get_cmdline_user_args():
 		if state.defense.load_result():
 			shop_margin.hide()
 			finale.display(true)
 		else:
 			status_label.text = "저장된 항전 결과를 읽을 수 없어."
+
+func _save() -> bool:
+	if journey == null:
+		return true
+	journey.ui = {"reading":prior_reading if from_lobby else reading,
+		"page":prior_page if from_lobby else page,"shopping":shopping,
+		"selected":selected,"message":status_label.text}
+	if not journey.save() or journey.error != "":
+		save_warning.dialog_text = journey.error
+		save_warning.popup_centered()
+		return false
+	return true
+
+func _main() -> void:
+	if not _save():
+		return
+	var title = load("res://scenes/main_menu.tscn").instantiate()
+	title.review_shortcut = false
+	if journey != null:
+		title.journey.directory = journey.directory
+	get_tree().change_scene_to_node(title)
+
+func _show_lobby(write := true) -> void:
+	if journey == null or (write and not _save()):
+		return
+	if from_lobby:
+		reading = prior_reading
+		page = prior_page
+		from_lobby = false
+		_refresh_records()
+	shop_margin.hide()
+	finale.hide()
+	if lobby:
+		lobby.queue_free()
+	lobby = Lobby.new()
+	add_child(lobby)
+	lobby.build(state,journey.generation,visuals)
+	lobby.operate.connect(_operate)
+	lobby.main.connect(_main)
+	lobby.book.connect(_lobby_book)
+
+func _operate() -> void:
+	lobby.hide()
+	if state.invasion_reached():
+		finale.display(false)
+	else:
+		shop_margin.show()
+
+func _lobby_book(id: String) -> void:
+	prior_reading = reading
+	prior_page = page
+	from_lobby = true
+	lobby.hide()
+	shop_margin.show()
+	reading = true
+	page = id if id != "" else page
+	_refresh_records()
+
+func _menu_book() -> void:
+	reading = true
+	_refresh_records()
+	_save()
+
+func _return_to_shop() -> void:
+	if reading:
+		_toggle_book()
+
+func _open_menu() -> void:
+	menu.popup_centered(Vector2i(360,300))
+
+func _build_menu() -> void:
+	save_warning = AcceptDialog.new()
+	save_warning.title = "여정 저장"
+	add_child(save_warning)
+	menu = PopupPanel.new()
+	menu.add_theme_stylebox_override("panel",_style(PAPER,WOOD,10,20))
+	add_child(menu)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation",12)
+	menu.add_child(col)
+	var actions := {"영업으로 돌아가기":_return_to_shop,"강호인연록":_menu_book,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
+	for title in actions:
+		var button := _button(title,title=="영업으로 돌아가기")
+		button.custom_minimum_size = Vector2(300,54)
+		button.pressed.connect(menu.hide)
+		button.disabled = title == "만물상 로비로" and journey == null
+		button.pressed.connect(actions[title])
+		col.add_child(button)
 
 func _panel() -> PanelContainer:
 	var p := PanelContainer.new()
@@ -103,6 +214,9 @@ func _build_ui() -> void:
 	space_label = _label("", 22)
 	header.add_child(silver_label)
 	header.add_child(space_label)
+	menu_button = _button("메뉴")
+	menu_button.pressed.connect(_open_menu)
+	header.add_child(menu_button)
 
 	body = HBoxContainer.new()
 	body.add_theme_constant_override("separation", 14)
@@ -199,19 +313,10 @@ func _build_ui() -> void:
 	book_button = _button("강호인연록")
 	book_button.pressed.connect(_toggle_book)
 	footer.add_child(book_button)
-	var reset := _button("다시 시작")
-	reset.pressed.connect(func(): reset_confirm.popup_centered())
-	footer.add_child(reset)
 	next_button = _button("다음 날", true)
 	next_button.pressed.connect(_advance)
 	footer.add_child(next_button)
-	reset_confirm = ConfirmationDialog.new()
-	reset_confirm.title = "새로운 테스트"
-	reset_confirm.dialog_text = "현재 여정을 초기화하고 제1일부터 다시 시작할까?"
-	reset_confirm.ok_button_text = "다시 시작"
-	reset_confirm.cancel_button_text = "취소"
-	reset_confirm.confirmed.connect(_on_reset)
-	add_child(reset_confirm)
+	_build_menu()
 
 func _clear(container: Node) -> void:
 	for child in container.get_children():
@@ -226,7 +331,7 @@ func _refresh(message: String) -> void:
 	_refresh_guest()
 	_refresh_records()
 	if selected != "":
-		_show_item(selected)
+		_show_item(selected,false)
 	_refresh_inventory()
 	_refresh_supplier()
 	var cost := state.next_upgrade_cost()
@@ -315,13 +420,16 @@ func _refresh_supplier() -> void:
 	if supplier_list.get_child_count() == 0:
 		supplier_list.add_child(_label("현재 매입 가능한 재고가 없어.", 19, MUTED))
 
-func _show_item(item_id: String) -> void:
+func _show_item(item_id: String, persist := true) -> void:
 	var item: Dictionary = state.catalog[item_id]
 	selected = item_id
 	for slot in warehouse_grid.get_children():
 		if slot.toggle_mode:
 			slot.set_pressed_no_signal(slot.get_meta("item") == selected)
 	selected_label.text = "%s · %s · 판매가 %d은자 · 보유 %d개\n%s" % [item.name, item.rarity, int(item.sell_price), int(state.inventory.get(item_id, 0)), item.description]
+
+	if persist:
+		_save()
 
 func _on_buy(item_id: String) -> void:
 	var error := state.purchase_error(item_id)
@@ -336,10 +444,12 @@ func _on_interest(index: int) -> void:
 	var item_id := "" if index == 0 else str(interest_select.get_item_metadata(index))
 	if state.set_interest(item_id):
 		status_label.text = "관심 물품을 지정했어. 7일 이내 신규 입고가 보장돼." if item_id != "" else "관심 물품을 해제했어."
+		_save()
 
 func _on_expand() -> void:
 	if state.expand_warehouse():
 		_refresh("창고가 %d칸으로 확장됐어." % state.capacity())
+		_save()
 
 func _on_next_day() -> void:
 	if state.next_day():
@@ -354,17 +464,7 @@ func _on_next_day() -> void:
 		if not state.world.alerts.is_empty():
 			status_label.text = ("무림대회 당일 · " if state.day == 5 else "") + " ".join(state.world.alerts)
 
-func _on_reset() -> void:
-	finale.hide()
-	shop_margin.show()
-	reading = false
-	page = ""
-	state.new_run(_test_seed())
-	interest_select.select(0)
-	selected = ""
-	shopping = false
-	selected_label.text = "물품을 선택하면 용도를 확인할 수 있어."
-	_refresh("새로운 여정을 시작했어.")
+		_save()
 
 func _advance() -> void:
 	shopping = false
@@ -382,10 +482,12 @@ func _advance() -> void:
 	else:
 		page = state.current.id
 		_refresh("새 인연을 강호인연록에 기록했어." if state.current.visits.size() == 1 else "손님의 이야기를 들어 보자.")
+	_save()
 
 func _toggle() -> void:
 	shopping = not shopping
 	_refresh("매입 후 응대로 돌아갈 수 있어." if shopping else "응대를 계속하자.")
+	_save()
 
 func _trade(action: String) -> void:
 	var item: String = state.visit.offer.give if action == "swap" else selected
@@ -398,10 +500,12 @@ func _trade(action: String) -> void:
 		return
 	var change: int = state.visit.trades.back().favor
 	_refresh("%s · %s 완료  |  호감도 +%d" % [state.catalog[item].name, {"sale":"판매","swap":"교환","gift":"선물"}[action], change])
+	_save()
 
 func _decline() -> void:
 	state.decline()
 	_refresh("교환을 거절했어.")
+	_save()
 
 func _refresh_guest() -> void:
 	_clear(guest)
@@ -445,18 +549,24 @@ func _refresh_guest() -> void:
 		guest.add_child(_label("교환 제안    내 %s  ↔  손님의 %s" % [state.catalog[offer.give].name, state.catalog[offer.take].name], 18))
 
 func _toggle_book() -> void:
+	if from_lobby:
+		_show_lobby()
+		return
 	reading = not reading
 	_refresh_records()
+	_save()
 
 func _select_page(id: String) -> void:
 	page = id
 	_refresh_records()
+	_save()
 
 func _refresh_records() -> void:
 	var closed := state.opened and state.current.is_empty()
 	records.visible = reading or closed
 	body.visible = not records.visible
 	book_button.text = "돌아가기" if reading else "강호인연록"
+	menu_button.visible = not from_lobby
 	next_button.visible = not reading
 	toggle.visible = not reading and not state.current.is_empty()
 	_clear(records)

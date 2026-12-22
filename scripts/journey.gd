@@ -1,0 +1,244 @@
+extends RefCounted
+## One active run. Static catalog and rule tables come from the current game files.
+const Shop = preload("res://scripts/shop_state.gd")
+const VERSION := 1
+const FIELDS := {
+	"shop":["run_id","medical_contribution","day","silver","warehouse_level","inventory",
+		"supplier_stock","new_today","interest_id","interest_checked_day","people","priority",
+		"queue","current","opened","total","visit","rng"],
+	"activities":["rng","contest_rng","tournament","last_day","last_morning","broken_day","reports","reported"],
+	"joint":["rng","pending","taught"],
+	"story":["rng","chain","chains","spoken","requests","delivered","inbox","last_choice"],
+	"care":["plans","supplied"],
+	"world":["events","alerts","rng"],
+	"journal":["entries"],
+	"defense":["preparation","result","rng"]
+}
+var state: Shop
+var generation := 0
+var ui := {}
+var directory := "user://"
+var error := ""
+var recovered := false
+
+func systems(s: Shop) -> Dictionary:
+	return {"shop":s,"activities":s.activities,"joint":s.activities.joint,"story":s.story,
+		"care":s.story.care,"world":s.world,"journal":s.journal,"defense":s.defense}
+
+func snapshot() -> Dictionary:
+	var parts := systems(state)
+	var data := {}
+	for name in FIELDS:
+		var fields := {}
+		for field in FIELDS[name]:
+			var value = parts[name][field]
+			fields[field] = [value.seed,value.state] if value is RandomNumberGenerator else value
+		data[name] = fields
+	return {"generation":generation,"ui":ui,"systems":data}
+
+# Godot serializes containers by value. Store each shared container only once,
+# then refer back to its index. Identical but independent inventories stay distinct.
+func _pack(value, seen: Dictionary):
+	if not (value is Dictionary or value is Array):
+		return value
+	var bucket: Array = seen.get_or_add(hash(value),[])
+	for entry in bucket:
+		if is_same(entry.value,value):
+			return Vector2i(entry.index,0)
+	bucket.append({"index":seen.count,"value":value})
+	seen.count += 1
+	if value is Array:
+		var list := []
+		for item in value:
+			list.append(_pack(item,seen))
+		return list
+	var map := {}
+	for key in value:
+		map[key] = _pack(value[key],seen)
+	return map
+
+func _unpack(value, seen: Array):
+	if value is Vector2i:
+		return seen[value.x] if value.x >= 0 and value.x < seen.size() else null
+	if value is Array or value is Dictionary:
+		seen.append(value)
+		for key in (value.size() if value is Array else value.keys()):
+			value[key] = _unpack(value[key],seen)
+	return value
+
+func _digest(bytes: PackedByteArray) -> PackedByteArray:
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	context.update(bytes)
+	return context.finish()
+
+func _read(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path,FileAccess.READ)
+	if f == null or f.get_length() < 40 or f.get_length() > 16777216:
+		return {}
+	var digest := f.get_buffer(32)
+	var bytes := f.get_buffer(f.get_length()-32)
+	if _digest(bytes) != digest:
+		return {}
+	var data = bytes_to_var(bytes)
+	if not data is Dictionary or data.get("version") != VERSION or not data.get("data") is Dictionary:
+		return {}
+	return data.data
+
+func _replace(path: String,bytes: PackedByteArray) -> bool:
+	var tmp := path+".tmp"
+	var file := FileAccess.open(tmp,FileAccess.WRITE)
+	if not file:
+		return false
+	file.store_buffer(bytes)
+	file.flush()
+	var good := file.get_error() == OK
+	file.close()
+	if not good or FileAccess.get_file_as_bytes(tmp) != bytes:
+		return false
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp),ProjectSettings.globalize_path(path)) == OK
+
+func _write(file: String,data: Dictionary) -> bool:
+	var body := var_to_bytes({"version":VERSION,"data":data})
+	var bytes := _digest(body)
+	bytes.append_array(body)
+	var path := directory.path_join(file)
+	if not _replace(path,bytes):
+		error = "저장하지 못했습니다. 저장 공간을 확인해 주세요."
+		return false
+	# Mirror the exact committed slot, including the completed status.
+	if not _replace(path+".bak",bytes):
+		error = "백업을 저장하지 못했습니다."
+	return true
+
+func _profile() -> Dictionary:
+	for suffix in ["",".bak"]:
+		var profile := _read(directory.path_join("profile.dat"+suffix))
+		if profile.get("generation") is int and profile.generation >= 0:
+			return profile
+	return {"generation":0,"chronicles":{},"history":[],"backgrounds":["basic"],"titles":[],"perks":[]}
+
+func start(seed_value: int) -> bool:
+	var profile := _profile()
+	var fresh := Shop.new()
+	fresh.new_run(seed_value)
+	var previous := [state,generation,ui]
+	state = fresh
+	generation = maxi(generation,profile.generation)+1
+	ui = {}
+	if not save():
+		state = previous[0]
+		generation = previous[1]
+		ui = previous[2]
+		return false
+	profile.generation = generation
+	_write("profile.dat",profile)
+	recovered = false
+	return true
+
+func save() -> bool:
+	error = ""
+	if state == null:
+		return false
+	var data := _pack(snapshot(),{"count":0}) as Dictionary
+	return _write("active_run.dat",data)
+
+func _restore(data: Dictionary) -> bool:
+	if not data.get("systems") is Dictionary or not data.get("ui") is Dictionary:
+		return false
+	for key in ["page","selected","message"]:
+		if not data.ui.get(key,"") is String:
+			return false
+	for key in ["reading","shopping"]:
+		if not data.ui.get(key,false) is bool:
+			return false
+	var s := Shop.new()
+	s.activities = Shop.Activities.new()
+	s.story = Shop.Story.new()
+	s.world = Shop.World.new()
+	s.journal = Shop.Journal.new()
+	s.defense = Shop.Defense.new()
+	var parts := systems(s)
+	for name in FIELDS:
+		var fields = data.systems.get(name)
+		if not fields is Dictionary:
+			return false
+		for field in FIELDS[name]:
+			var value = fields.get(field)
+			var dest = parts[name][field]
+			if dest is RandomNumberGenerator:
+				if not value is Array or value.size()!=2 or not value[0] is int or not value[1] is int:
+					return false
+				dest.seed = value[0]
+				dest.state = value[1]
+			elif typeof(dest) != typeof(value):
+				return false
+			elif dest is Array and dest.is_typed():
+				dest.assign(value)
+			else:
+				parts[name][field] = value
+	if s.run_id.is_empty() or s.day < 1 or s.day > s.config.invasion_day or s.silver < 0:
+		return false
+	if s.warehouse_level < 0 or s.warehouse_level >= s.config.warehouse_capacities.size():
+		return false
+	if data.ui.get("selected","") != "" and not s.catalog.has(data.ui.selected):
+		return false
+	for id in s.profiles:
+		if not s.people.get(id) is Dictionary or s.people[id].get("id") != id:
+			return false
+		var person: Dictionary = s.people[id]
+		if not person.get("visits") is Array or not person.get("requests") is Array or not person.get("stock") is Dictionary:
+			return false
+	for item in s.inventory:
+		if not s.catalog.has(item) or typeof(s.inventory[item]) not in [TYPE_INT,TYPE_FLOAT] or s.inventory[item] < 0:
+			return false
+	for id in s.queue:
+		if not s.profiles.has(id):
+			return false
+	if not s.current.is_empty():
+		if not is_same(s.current,s.people.get(s.current.get("id"))) or s.current.visits.is_empty() or not is_same(s.visit,s.current.visits.back()):
+			return false
+	if s.invasion_reached() != (not s.defense.preparation.is_empty()):
+		return false
+	if not s.defense.result.is_empty():
+		return false
+	state = s
+	ui = data.ui
+	generation = data.generation
+	return true
+
+func resume() -> bool:
+	state = null
+	error = ""
+	recovered = false
+	var profile := _profile()
+	generation = profile.generation
+	var path := directory.path_join("active_run.dat")
+	for suffix in ["",".bak"]:
+		var saved := _read(path+suffix)
+		if saved.is_empty():
+			continue
+		var data: Dictionary = _unpack(saved,[])
+		if not data.get("generation") is int or data.generation < maxi(1,generation) or not data.get("systems") is Dictionary:
+			continue
+		if not data.systems.get("defense") is Dictionary or not data.systems.defense.get("result") is Dictionary:
+			continue
+		if not data.systems.defense.result.is_empty():
+			generation = data.generation
+			return false
+		if _restore(data):
+			# A crash between the two commits must not reopen a resolved battle.
+			var last := Shop.Defense.new()
+			if state.invasion_reached() and last.load_result(directory.path_join("last_defense.dat")) and last.result.get("run_id") == state.run_id:
+				state = null
+				return false
+			recovered = suffix != ""
+			if generation > profile.generation:
+				profile.generation = generation
+				_write("profile.dat",profile)
+			return true
+	if FileAccess.file_exists(path):
+		error = "저장된 여정을 읽을 수 없습니다."
+	return false

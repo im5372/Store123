@@ -2,7 +2,7 @@
 
 오리지널 무협 경영 로그라이트. 플레이어는 만물상 점주로 강호의 인물들을 후원한다.
 
-## 현재 단계: 프로토타입 6-1 · 메인 타이틀
+## 현재 단계: 프로토타입 6-2 · 만물상 로비와 자동 저장
 
 - Godot 4.x / GDScript / 가로형 1280×720 / Compatibility
 - 날짜, 은자, 창고, 15종 카탈로그, 공급상인 재고 유지, 관심 물품, 창고 확장
@@ -18,17 +18,18 @@
 
 ## 실행
 
-Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F5를 누른다. 메인 화면에서 **새 여정 시작**을 선택하면 제1일의 만물상으로 들어간다.
+Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F5를 누른다. **새 여정 시작** 또는 **이어하기**로 로비에 들어간 뒤 **만물상 운영하기**를 누른다. 영업 중에는 오른쪽 위 **메뉴**에서 로비나 메인 화면으로 돌아갈 수 있다.
 
 ![메인 타이틀 실행 화면](docs/screenshots/main-menu.png)
 
-진행 중인 여정 저장 기능은 아직 없어 **이어하기**는 비활성 상태다. 완료된 항전 기록은 보존되며 기존 개발용 명령 `godot --path . -- --last-result`로 메뉴를 건너뛰고 조회할 수 있다. **게임 종료**는 PC에서 동작한다.
+자동 저장 슬롯은 한 개이며, 유효한 진행 중 여정이 있을 때만 **이어하기**를 선택할 수 있다. 완료된 항전 기록은 보존되며 기존 개발용 명령 `godot --path . -- --last-result`로 메뉴를 건너뛰고 조회할 수 있다. **게임 종료**는 PC에서 동작한다.
 
 로컬/헤드리스 테스트는 프로젝트 루트에서:
 
 ```sh
 godot --headless --path . --import
 godot --headless --path . --script res://tests/test_main_menu.gd
+godot --headless --path . --script res://tests/test_journey.gd
 godot --headless --path . --script res://tests/test_shop_state.gd
 godot --headless --path . --script res://tests/test_shop_screen.gd
 godot --headless --path . --script res://tests/test_visitors.gd
@@ -44,6 +45,8 @@ godot --headless --path . --quit-after 3
 환경에 따라 Godot 실행 파일 이름을 변경할 것.
 
 ## 기준 문서
+
+- [6-2단계 로비 화면과 저장 형식 및 검증](docs/prototype-stage-06-2.md)
 
 - [종합 기획서 v1.1](docs/design-v1.1.md)
 - [프로토타입 구현 범위와 임시 데이터](docs/prototype-stage-01.md)

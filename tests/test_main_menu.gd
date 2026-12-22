@@ -20,7 +20,11 @@ func _run() -> void:
 	var before := report_bytes()
 	var path: String = ProjectSettings.get_setting("application/run/main_scene")
 	check(path == "res://scenes/main_menu.tscn", "default scene")
-	if change_scene_to_file(path) != OK:
+	var menu = load(path).instantiate()
+	var folder := "user://test-menu-%s" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(folder)
+	menu.journey.directory = folder
+	if change_scene_to_node(menu) != OK:
 		quit(1)
 		return
 	await scene_changed
@@ -46,5 +50,70 @@ func _run() -> void:
 	check(shop.people.size() == 3 and shop.journal.entries.is_empty(),"new cast")
 	check(shop.defense.result.is_empty() and not current_scene.finale.visible,"not reviewing old result")
 	check(before == report_bytes(),"completed report preserved")
+	check(current_scene.lobby.visible and not current_scene.shop_margin.visible,"lobby first")
+	check("300" in current_scene.lobby.stats.text and "5 / 12" in current_scene.lobby.stats.text,"real summary")
+	check("무림대회" in current_scene.lobby.upcoming and current_scene.lobby.requests.is_empty(),"public schedule")
+	var run_id = shop.run_id
+	current_scene.lobby.enter.pressed.emit()
+	current_scene._advance()
+	var person: String = shop.current.id
+	current_scene._show_item("rations")
+	current_scene._trade("gift")
+	current_scene._toggle()
+	var visit = shop.visit.duplicate(true)
+	current_scene._show_lobby()
+	check(current_scene.lobby.visible and current_scene.journey.generation == 1,"return during trade")
+	current_scene._lobby_book(person)
+	check(current_scene.reading and current_scene.page == person,"open journal")
+	current_scene._toggle_book()
+	check(current_scene.lobby.visible,"journal back to lobby")
+	current_scene.lobby.home.pressed.emit()
+	await scene_changed
+	check(not current_scene.resume_button.disabled,"can continue")
+	current_scene._start_journey()
+	check(current_scene.confirmation.visible,"confirmation")
+	current_scene.confirmation.hide()
+	current_scene.resume_button.pressed.emit()
+	await scene_changed
+	check(current_scene.state.run_id == run_id and current_scene.journey.generation == 1,"resume same generation")
+	current_scene.lobby.enter.pressed.emit()
+	check(current_scene.state.current.id == person and current_scene.state.visit == visit,"visit and dialogue preserved")
+	check(current_scene.shopping and current_scene.supplier.visible and current_scene.selected == "rations","restore supplier and selection")
+	current_scene._main()
+	await scene_changed
+	current_scene._start_journey()
+	current_scene.confirmation.confirmed.emit()
+	await scene_changed
+	check(current_scene.state.run_id != run_id and current_scene.journey.generation == 2,"confirmed replacement")
+	check(current_scene.state.day == 1 and current_scene.state.journal.entries.is_empty() and report_bytes() == before,"clean restart")
+	current_scene.lobby.enter.pressed.emit()
+	for day in 9:
+		current_scene._advance()
+		while not current_scene.state.current.is_empty():
+			current_scene._advance()
+		current_scene._advance()
+	check(current_scene.finale.visible and current_scene.finale.screen=="prepare","reach defense")
+	var snapshot = current_scene.state.defense.preparation.duplicate(true)
+	current_scene._show_lobby()
+	current_scene._main()
+	await scene_changed
+	current_scene.resume_button.pressed.emit()
+	await scene_changed
+	current_scene.lobby.enter.pressed.emit()
+	check(current_scene.finale.visible and current_scene.state.defense.preparation == snapshot,"resume preparation")
+	current_scene.finale.action.pressed.emit()
+	var finished = current_scene.state.defense.result.duplicate(true)
+	check(not current_scene.finale.save_failed and not finished.is_empty(),"commit result")
+	current_scene.finale.home.pressed.emit()
+	await scene_changed
+	check(current_scene.resume_button.disabled and current_scene.journey.state == null,"completed not active")
+	current_scene._start_journey()
+	await scene_changed
+	var review = preload("res://scripts/defense.gd").new()
+	check(review.load_result(folder.path_join("last_defense.dat")) and review.result == finished,"report still available")
+	check(current_scene.journey.generation == 3 and current_scene.state.day == 1,"next generation after completion")
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
 	print("MainMenu checks: %d, failures: %d" % [checks,failures])
 	quit(0 if failures == 0 else 1)

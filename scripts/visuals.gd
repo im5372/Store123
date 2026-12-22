@@ -43,16 +43,20 @@ func thumbnail(id: String, side: int, illustration := "") -> TextureRect:
 	layer.visible = image != null
 	return layer
 
+func background_layer() -> TextureRect:
+	var background: Dictionary = config.backgrounds.get(config.background,{})
+	var shop := _layer(_texture(background.get("path","")))
+	shop.name = "Background"
+	shop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	return shop
+
 func stage(id: String, fallback: Label) -> Control:
 	var frame := Control.new()
 	frame.name = "ShopArt"
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.clip_contents = true
-	var background: Dictionary = config.backgrounds.get(config.background,{})
-	var shop := _layer(_texture(background.get("path","")))
-	shop.name = "Background"
-	shop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var shop := background_layer()
 	frame.add_child(shop)
 	shop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var actor := _layer(character(id))

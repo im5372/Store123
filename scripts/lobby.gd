@@ -1,0 +1,142 @@
+extends "res://scripts/ui_base.gd"
+## Read-only summary. Only journal entries and public announcements reach this view.
+signal operate
+signal main
+signal book(person: String)
+
+var news := []
+var requests := {}
+var upcoming := ""
+var stats: Label
+var enter: Button
+var home: Button
+
+func _collect(s) -> void:
+	var rows := []
+	var seen := {}
+	for id in s.journal.entries:
+		var entry: Dictionary = s.journal.entries[id]
+		if entry.need not in ["","없음"] and requests.size() < 3:
+			requests[id] = entry.name + " · " + entry.need
+		for line in entry.lines:
+			if line.source not in ["소식","결과","진행 중","종료"]:
+				continue
+			var key := str([line.day,line.event,line.text])
+			if seen.has(key):
+				continue
+			seen[key] = true
+			var shared: bool = s.story.chains.has(line.event) and line.text.contains(entry.name)
+			var prefix: String = "" if shared or line.source != "소식" else entry.name+" · "
+			rows.append({"day":line.day,"text":prefix+line.text})
+	for alert in s.world.alerts:
+		if not rows.any(func(row): return row.text == alert):
+			rows.append({"day":s.day,"text":alert})
+	rows.reverse()
+	rows.sort_custom(func(a,b): return a.day > b.day)
+	for row in rows.slice(0,3):
+		news.append("제%d일  %s" % [row.day,row.text])
+	var date := int(s.config.invasion_day)
+	var title := "마교 침공"
+	var contest := int(s.activities.rules.tournament.day)
+	if s.day < contest or (s.day == contest and s.activities.tournament.get("result","") == ""):
+		date = contest
+		title = "무림대회"
+	for event in s.world.events.values():
+		if event.heard and event.status == "예정" and event.start < date:
+			date = event.start
+			title = {"road":"호위로 위험","shortage":"약재 품귀","herbs":"희귀 약초 발견"}[event.id]
+	upcoming = "제%d일  ·  %s     %s" % [date,title,"오늘" if date == s.day else "%d일 후" % (date-s.day)]
+
+func _card(parent: Control, title: String, height: int) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.custom_minimum_size.y = height
+	card.add_theme_stylebox_override("panel",_style(PAPER,Color("#b49871"),10,14))
+	parent.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation",6)
+	card.add_child(col)
+	if title != "":
+		col.add_child(_label(title,22,GREEN))
+	return col
+
+func _line(col: VBoxContainer,text: String,color := INK) -> void:
+	var line := _label(text,18,color)
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	line.tooltip_text = text
+	col.add_child(line)
+
+func build(s,generation: int,visuals) -> void:
+	_collect(s)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var root := VBoxContainer.new()
+	add_child(root)
+	root.set_anchors_and_offsets_preset(PRESET_FULL_RECT,PRESET_MODE_MINSIZE,24)
+	root.add_theme_constant_override("separation",16)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation",24)
+	root.add_child(header)
+	var title := _label("강호만물상",30)
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	header.add_child(title)
+	header.add_child(_label("제%d대 점주" % generation,22,GREEN))
+	home = _button("메인 화면으로")
+	home.pressed.connect(main.emit)
+	header.add_child(home)
+
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation",18)
+	root.add_child(body)
+	var left := _card(body,"",0)
+	left.get_parent().size_flags_horizontal = SIZE_EXPAND_FILL
+	left.get_parent().size_flags_stretch_ratio = 0.55
+	left.add_theme_constant_override("separation",12)
+	var date := "제%d일    ·    마교 침공까지 %d일" % [s.day,maxi(0,int(s.config.invasion_day)-s.day)]
+	left.add_child(_label(date,24,GREEN))
+	var image: TextureRect = visuals.background_layer()
+	image.size_flags_vertical = SIZE_EXPAND_FILL
+	left.add_child(image)
+	stats = _label("보유 은자  %d냥          창고  %d / %d칸" % [s.silver,s.slots_used(),s.capacity()],22)
+	left.add_child(stats)
+	enter = _button("만물상 운영하기",true)
+	enter.custom_minimum_size.y = 62
+	enter.add_theme_font_size_override("font_size",25)
+	enter.pressed.connect(operate.emit)
+	left.add_child(enter)
+
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = SIZE_EXPAND_FILL
+	right.size_flags_stretch_ratio = 0.45
+	right.add_theme_constant_override("separation",12)
+	body.add_child(right)
+	var messages := _card(right,"오늘의 강호 소식",168)
+	messages.get_parent().size_flags_vertical = SIZE_EXPAND_FILL
+	if news.is_empty():
+		_line(messages,"새로 전해진 소식이 없습니다.",MUTED)
+	for text in news:
+		_line(messages,text)
+	var people := _card(right,"기억할 인연",218)
+	if requests.is_empty():
+		_line(people,"아직 남은 부탁이 없습니다.",MUTED)
+	for id in requests:
+		var link := _button(requests[id])
+		link.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		link.clip_text = true
+		link.tooltip_text = requests[id]
+		link.add_theme_font_size_override("font_size",18)
+		link.pressed.connect(book.emit.bind(id))
+		people.add_child(link)
+	_line(_card(right,"다음 주요 사건",100),upcoming)
+
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation",12)
+	root.add_child(footer)
+	for name_text in ["강호인연록","강호열전","역대 만물상","소장품"]:
+		var enabled: bool = name_text == "강호인연록"
+		var button := _button(name_text if enabled else name_text+"  ·  구현 예정")
+		button.disabled = not enabled
+		button.custom_minimum_size.y = 56
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		if enabled:
+			button.pressed.connect(book.emit.bind(""))
+		footer.add_child(button)

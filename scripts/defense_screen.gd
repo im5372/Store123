@@ -1,7 +1,7 @@
 extends MarginContainer
 ## Three views of the same journey. Only the preparation action resolves combat.
 var action: Button
-var restart: Button
+var home: Button
 var screen := ""
 var save_failed := false
 
@@ -15,7 +15,11 @@ func _ready() -> void:
 func _start() -> void:
 	var shop = get_parent().state
 	if shop.defense.result.is_empty() and not shop.start_defense().is_empty():
-		save_failed = not shop.defense.save_result()
+		var journey = get_parent().journey
+		var path: String = journey.directory.path_join("last_defense.dat") if journey != null else shop.defense.SAVE_PATH
+		save_failed = not shop.defense.save_result(path)
+		if not get_parent()._save():
+			save_failed = true
 	display(true)
 
 func _text(parent: Control,value: String,size: int,ink: Color,width := 0) -> Label:
@@ -130,9 +134,13 @@ func display(resolved: bool,stories := false) -> void:
 	_text(bar,hint,18,ui.MUTED)
 	_spacer(bar)
 	if resolved:
-		restart = ui._button("다시 시작")
-		restart.pressed.connect(ui._on_reset)
-		bar.add_child(restart)
+		home = ui._button("메인 화면으로")
+		home.pressed.connect(ui._main)
+		bar.add_child(home)
+	elif ui.journey != null:
+		var back = ui._button("만물상 로비로")
+		back.pressed.connect(ui._show_lobby)
+		bar.add_child(back)
 	var caption := "항전 시작" if not resolved else ("항전 결과" if stories else "인물별 결말")
 	action = ui._button(caption,true)
 	action.custom_minimum_size = Vector2(180,54)
