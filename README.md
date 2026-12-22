@@ -2,7 +2,7 @@
 
 오리지널 무협 경영 로그라이트. 플레이어는 만물상 점주로 강호의 인물들을 후원한다.
 
-## 현재 단계: 프로토타입 6-5 · 만물보감과 새 여정 준비
+## 현재 단계: 프로토타입 7-1 · 인물 성장 및 항전 밸런스
 
 - Godot 4.x / GDScript / 가로형 1280×720 / Compatibility
 - 날짜, 은자, 창고, 15종 카탈로그, 공급상인 재고 유지, 관심 물품, 창고 확장
@@ -37,6 +37,7 @@ godot --headless --path . --script res://tests/test_shop_state.gd
 godot --headless --path . --script res://tests/test_shop_screen.gd
 godot --headless --path . --script res://tests/test_visitors.gd
 godot --headless --path . --script res://tests/test_activities.gd
+godot --headless --path . --script res://tests/test_growth.gd
 godot --headless --path . --script res://tests/test_interactions.gd
 godot --headless --path . --script res://tests/test_story.gd
 godot --headless --path . --script res://tests/test_world.gd
@@ -49,6 +50,7 @@ godot --headless --path . --quit-after 3
 
 ## 기준 문서
 
+- [7-1단계 성장 규칙과 후원 전략별 항전 결과](docs/prototype-stage-07-1.md)
 - [6-5단계 만물보감과 가업 적용 및 저장 호환](docs/prototype-stage-06-5.md)
 - [6-3·6-4단계 결말 수집과 역대 여정 기록](docs/prototype-stage-06-4.md)
 - [6-2단계 로비 화면과 저장 형식 및 검증](docs/prototype-stage-06-2.md)

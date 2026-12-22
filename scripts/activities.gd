@@ -1,5 +1,6 @@
 extends RefCounted
 ## One journey. Only confirmed reports cross into the journal.
+var growth: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/growth.json"))
 var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/activities_test.json"))
 var joint := preload("res://scripts/interactions.gd").new()
 var rng := RandomNumberGenerator.new()
@@ -16,7 +17,8 @@ func setup(shop) -> void:
 	# Keep the draw independent of the number of activity and inventory rolls.
 	contest_rng.seed = hash([shop.rng.seed, "tournament"])
 	for p in shop.people.values():
-		p.merge({"herb_loot":0,"activity":{}, "history":[], "attempted":{}, "bonus":0, "hurt_until":0,"injury":"","alive":true,
+		initialize_growth(p)
+		p.merge({"herb_loot":0,"activity":{}, "history":[], "attempted":{}, "hurt_until":0,"injury":"","alive":true,
 			"path":shop.profiles[p.id].path})
 
 func busy(p: Dictionary, day: int) -> bool:
@@ -77,18 +79,18 @@ func growth_chance(p: Dictionary, base: float) -> float:
 	var index: int = path.ranks.find(p.rank)
 	if index < 0 or index >= path.multipliers.size():
 		return 0
-	return minf(rules.growth_limit, base * path.multipliers[index] + p.bonus)
+	return minf(rules.growth_limit, base * path.multipliers[index] + p.progress * growth.bonus_rate)
 
-func grow(p: Dictionary, base: float) -> bool:
+func grow(p: Dictionary, base: float, stream: RandomNumberGenerator = null) -> bool:
 	var chance := growth_chance(p, base)
 	if chance <= 0:
 		return false
-	if not _roll(chance):
-		p.bonus = mini(rules.pity_limit, p.bonus + rules.pity_step)
+	if (stream if stream else rng).randi_range(1,10000) > roundi(chance*100):
 		return false
 	var ranks: Array = rules.paths[p.path].ranks
 	p.rank = ranks[ranks.find(p.rank) + 1]
-	p.bonus = 0
+	p.progress = 0.0
+	p.practice_days = 0
 	return true
 
 # Build a plan without spending anything until the weighted selection is final.
@@ -157,6 +159,12 @@ func _start(p: Dictionary, day: int, before_open: bool = false) -> void:
 	var id := _weighted(weights)
 	p.activity = plans[id]
 	p.attempted[id] = true
+	var used: Dictionary = p.activity.cost.duplicate()
+	if id == "escort":
+		used[_first(p.stock,rules.events.escort.weapons.keys())] = 1
+	if rules.events[id].has("requires"):
+		used[rules.events[id].requires] = 1
+	use_items(p,p.activity,used)
 	for item in p.activity.cost:
 		p.stock[item] -= int(p.activity.cost[item])
 		if item == "century_herb":
@@ -190,10 +198,103 @@ func shared(shop,key: String,stage: String,message: String,people: Array,target_
 	if visible:
 		reports.append(message)
 
-func _growth(shop, p: Dictionary, base: float, key: String = "") -> void:
-	if base > 0 and grow(p, base):
+func initialize_growth(p: Dictionary) -> void:
+	var prior := float(p.get("bonus",0))
+	p.merge({"progress":clampf(prior / growth.bonus_rate,0,growth.limit),"practice_days":0,
+		"last_practice":0,"training":[],"sources":{}})
+	p.erase("bonus")
+
+# Use donated/sold units first, matching the treatment ledger. Reusable
+# equipment retains its origin. Unknown pre-migration stock stays unattributed.
+func use_items(p: Dictionary,event: Dictionary,items: Dictionary) -> void:
+	event.used = items.duplicate()
+	event.supporters = []
+	for item in items:
+		var lots: Array = p.sources.get(item,[])
+		event.supporters.append_array(lots.slice(0,int(items[item])))
+		for n in mini(lots.size(),int(event.get("cost",{}).get(item,0))):
+			lots.pop_front()
+
+func _gain(p: Dictionary,amount: float) -> void:
+	if p.rank != rules.paths[p.path].ranks.back():
+		p.progress = minf(growth.limit,p.progress+amount)
+
+func practice(p: Dictionary) -> Dictionary:
+	var spec: Dictionary = growth.daily[p.id]
+	var items := {}
+	var title := ""
+	var points := 0.0
+	match p.id:
+		"baek":
+			var weapon := best_sword(p)
+			title = "기본 검술 수련"
+			points = spec.weapons.get(weapon,spec.unarmed)
+			if weapon != "":
+				items[weapon] = 1
+			if p.stock.get("basic_sword_manual",0)>0:
+				items.basic_sword_manual = 1
+				points += spec.manual
+				title += " · 무공 비급 학습"
+		"jang":
+			var armed: bool = p.stock.get("saber",0)>0
+			title = "도법 연마" if armed else "기본 내공 수련"
+			if armed:
+				items.saber = 1
+			points = (spec.saber if armed else spec.unarmed) * (spec.wounded if p.injured else 1.0)
+		"hwa":
+			var medicine := _first(p.stock,rules.events.study.materials)
+			title = "의서 탐독" if medicine == "" else "약재 연구"
+			points = spec.reading if medicine == "" else spec.research
+			if medicine != "":
+				items[medicine] = 1
+	return {"id":"daily","title":title,"points":points,"items":items}
+
+func daily(shop,p: Dictionary) -> void:
+	if busy(p,shop.day) or shop.invasion_reached() or p.last_practice >= shop.day:
+		return
+	p.last_practice = shop.day
+	var event := practice(p)
+	use_items(p,event,event.items)
+	p.practice_days += 1
+	var attempt: bool = p.practice_days >= growth.daily.interval
+	if attempt:
+		p.practice_days = 0
+	# A single deterministic roll per person/day, independent of special events.
+	var stream := RandomNumberGenerator.new()
+	stream.seed = hash([shop.rng.seed,"practice",p.id,shop.day])
+	_growth(shop,p,growth.daily.chance if attempt else 0,event,"",false,stream)
+
+func _growth(shop,p: Dictionary,base: float,event: Dictionary,key := "",failed := false,stream: RandomNumberGenerator = null) -> void:
+	if not p.alive or shop.invasion_reached() or event.has("training"):
+		return
+	var prior: String = p.rank
+	var before: float = p.progress
+	var kind: String = event.id
+	if kind == "daily":
+		_gain(p,event.points)
+	elif kind == "tournament":
+		kind = event.result
+	elif kind == "retreat":
+		kind = event.cost.keys()[0]
+	elif kind == "care" and event.condition in ["중상","위독"] and not failed:
+		kind = "serious"
+	var attempt: bool = not failed and base > 0 and prior != rules.paths[p.path].ranks.back()
+	var advanced := attempt and grow(p,base,stream)
+	if advanced:
 		shop.story.notify(p.id,"rank"+p.rank,"growth",{"rank":p.rank},key)
-		_report(shop, p, "%s 상승  ·  %s" % ["전문성" if p.path == "medical" else "경지", p.rank], "", key)
+		var message := "의술이 한층 깊어졌습니다." if p.path == "medical" else "새로운 경지에 도달했습니다."
+		_report(shop,p,"%s   %s → %s" % [message,prior,p.rank],"",key)
+	elif attempt:
+		_gain(p,growth.miss.get(kind,0))
+	elif failed:
+		_gain(p,growth.experience.get(kind,0))
+	var record := {"day":shop.day,"activity":event.get("title",kind),"key":key,"actor":p.id,
+		"used":event.get("used",{}),"support":event.get("supporters",[]),"attempt":attempt,
+		"event":event.id,"failed":failed,"before":before,"after":p.progress,"from":prior,"to":p.rank}
+	p.training.append(record)
+	event.training = record
+	if shop.journal.entries.has(p.id):
+		shop.journal.entries[p.id].progress = p.progress
 
 func _contest(shop, p: Dictionary) -> void:
 	var result := tournament_result(tournament.weapon, contest_rng.randi_range(1, 100))
@@ -204,7 +305,10 @@ func _contest(shop, p: Dictionary) -> void:
 	if p.activity.get("id") == "tournament":
 		p.activity = {}
 	_report(shop, p, "무림대회 " + result + (" · " + tournament.reason if result == "불참" else ""),"","tournament")
-	_growth(shop, p, rules.tournament.growth.get(result, 0))
+	if result != "불참":
+		var event: Dictionary = p.history.back()
+		use_items(p,event,{tournament.weapon:1})
+		_growth(shop,p,rules.tournament.growth.get(result,0),event,"tournament",result=="탈락")
 
 func _finish(shop, p: Dictionary) -> void:
 	var a: Dictionary = p.activity
@@ -235,6 +339,9 @@ func _finish(shop, p: Dictionary) -> void:
 			p.herb_loot += int(e.get("amount",1))
 	elif e.get("risk", false):
 		var armor := _first(p.stock, rules.protection.keys())
+		if armor != "" and a.has("used"):
+			a.used[armor] = 1
+			a.supporters.append_array(p.sources.get(armor,[]).slice(0,1))
 		var risk := int(rules.injury_chance) - int(rules.protection.get(armor, 0))
 		if a.id == "escort" and shop.world.active("road",shop.day):
 			risk += int(shop.world.events.road.effect.escort_injury_points)
@@ -256,8 +363,8 @@ func _finish(shop, p: Dictionary) -> void:
 	p.activity = {}
 	_report(shop, p, text, status)
 	_sync_requests(shop, p, a.id, ok)
-	if ok:
-		_growth(shop, p, a.growth)
+	if a.growth > 0:
+		_growth(shop,p,a.growth,a,"",not ok)
 
 func _sync_requests(shop, p: Dictionary, id: String, ok: bool) -> void:
 	if id not in ["break", "heal", "gather"]:
@@ -304,4 +411,6 @@ func close_day(shop) -> void:
 					shop.story.care.consume(item,p.activity.cost[item])
 		if not p.activity.is_empty() and p.activity.end <= shop.day:
 			_finish(shop, p)
+		elif not busy(p,shop.day) and not (p.id=="baek" and broken_day==shop.day):
+			daily(shop,p)
 	shop.story.sync_patients(shop)

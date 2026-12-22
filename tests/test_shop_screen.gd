@@ -60,7 +60,7 @@ func _run() -> void:
 		check(actor.visible and actor.texture.atlas.resource_path.get_file() == paths[id],"correct visitor")
 		check(art.mouse_filter == Control.MOUSE_FILTER_IGNORE and actor.mouse_filter == Control.MOUSE_FILTER_IGNORE,"input passes through")
 		scene.book_button.pressed.emit()
-		var tabs = scene.records.find_children("*","Button",true,false)
+		var tabs = scene.records.find_children("*","Button",true,false).filter(func(tab): return tab.icon != null)
 		check(tabs.size() == seen.size() and tabs.back().icon.atlas == actor.texture.atlas,"only met visitors")
 		check(scene.records.find_children("*","TextureRect",true,false)[0].texture.atlas == actor.texture.atlas,"journal portrait")
 		scene.book_button.pressed.emit()
@@ -106,8 +106,12 @@ func _run() -> void:
 	await process_frame
 	var visitor = scene.state.current.id
 	check(scene.guest_panel.visible and not scene.supplier.visible and scene.actions.visible, "visitor UI")
+	var bars = scene.guest.find_children("*","ProgressBar",true,false)
+	check(bars.size()==2 and not bars[0].show_percentage and not bars[1].show_percentage,"no public numbers")
+	check(bars[0].get_child_count()==2 and is_equal_approx(bars[0].get_child(0).anchor_left,0.4) and is_equal_approx(bars[0].get_child(1).anchor_left,0.8),"relationship ticks")
 	scene.book_button.pressed.emit()
 	check(scene.records.visible and not scene.body.visible and scene.page == visitor, "journal during visit")
+	check(scene.records.find_children("*","ProgressBar",true,false).size()==2,"journal meters")
 	scene.book_button.pressed.emit()
 	check(scene.body.visible and scene.state.current.id == visitor, "resume from journal")
 	scene.toggle.pressed.emit()
@@ -116,8 +120,12 @@ func _run() -> void:
 	scene._on_buy("rations")
 	scene.toggle.pressed.emit()
 	check(scene.state.current.id == visitor and scene.guest_panel.visible and scene.state.inventory.rations == 4, "resume same visit")
+	scene.state.current.favor = 39
 	scene._show_item("rations")
 	scene.actions.get_child(1).pressed.emit()
+	check("신뢰" in scene.status_label.text and not "호감도 +" in scene.status_label.text,"tier message")
+	await create_timer(0.45).timeout
+	check(scene.guest.find_children("*","ProgressBar",true,false)[0].value==scene.state.current.favor,"animated favor")
 	check(scene.state.inventory.rations == 3 and scene.state.visit.trades.size() == 1, "gift button")
 	scene.queue_free()
 	await process_frame

@@ -28,6 +28,7 @@ func meet(shop) -> void:
 		entries[p.id] = {"name":profile.name,"role":profile.role,"lines":[],"need":"","resolved":[]}
 	var entry: Dictionary = entries[p.id]
 	entry.rank = p.rank
+	entry.progress = p.progress
 	entry.favor = p.favor
 	entry.relation = shop.relationship()
 	entry.status = "옛 부상" if p.injured else "방문 가능"
@@ -58,6 +59,7 @@ func confirm(shop, p: Dictionary, text: String, status: String, key: String = ""
 	var entry: Dictionary = entries[p.id]
 	_log(entry, shop.day, "소식", text, key)
 	entry.rank = p.rank
+	entry.progress = p.progress
 	if status != "":
 		entry.status = status
 		entry.status_day = shop.day

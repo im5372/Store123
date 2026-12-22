@@ -140,6 +140,7 @@ func _start(shop) -> void:
 		shop.story.started(shop,plan)
 	else:
 		shop.story.care.begin(shop,plan)
+	shop.activities.use_items(shop.people[plan.actor],plan,{"basic_sword_manual":1} if mentor else plan.cost)
 	for item in plan.cost:
 		var doctor: Dictionary = shop.people.hwa
 		doctor.stock[item] -= plan.cost[item]
@@ -224,8 +225,7 @@ func _finish(shop) -> void:
 				request.state = "해결"
 				target.requests.erase(request)
 				shop.journal.request_news(shop, target, true, "치료로 요청 해결")
-	if ok:
-		var prior: String = target.rank
-		engine._growth(shop, target if mentor else actor, event.growth, event.key)
-		if mentor:
-			event.student_advanced = prior != target.rank
+	var prior: String = target.rank
+	engine._growth(shop,target if mentor else actor,event.growth,event,event.key,not ok)
+	if mentor:
+		event.student_advanced = prior != target.rank

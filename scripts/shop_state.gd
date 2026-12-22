@@ -387,6 +387,8 @@ func trade(action: String, item: String) -> String:
 	current.stock[item] = int(current.stock.get(item, 0)) + 1
 	if take != "":
 		current.stock[take] -= 1
+		if take != "century_herb" and not current.sources.get(take,[]).is_empty():
+			current.sources[take].pop_front()
 		if take == "century_herb":
 			current.herb_loot -= 1
 		visit.received[take] = int(visit.received.get(take, 0)) + 1
@@ -408,6 +410,7 @@ func trade(action: String, item: String) -> String:
 	visit.trades.append({"action":action, "given":item, "taken":take, "price":price, "favor":current.favor - before})
 	var record: Dictionary = visit.trades.back()
 	record.event = request.get("event","")
+	current.sources.get_or_add(item,[]).append({"day":day,"method":action,"item":item,"recipient":current.id,"event":record.event})
 	if current.id == "hwa":
 		story.care.receive(self,record)
 		if take != "" and take != "century_herb":

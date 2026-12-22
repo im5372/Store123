@@ -295,6 +295,9 @@ func speak(s) -> void:
 			if not _can_reward(s,p):
 				continue
 			p.stock.hemostatic_powder -= 1
+			if not p.sources.get("hemostatic_powder",[]).is_empty():
+				p.sources.hemostatic_powder.pop_front()
+				care.consume("hemostatic_powder",1)
 			s.inventory.hemostatic_powder = int(s.inventory.get("hemostatic_powder",0)) + 1
 			visit.received.hemostatic_powder = 1
 		inbox[p.id].erase(note)

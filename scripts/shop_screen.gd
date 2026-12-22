@@ -248,7 +248,7 @@ func _build_ui() -> void:
 	guest_panel = _panel()
 	body.add_child(guest_panel)
 	guest = VBoxContainer.new()
-	guest.add_theme_constant_override("separation", 12)
+	guest.add_theme_constant_override("separation", 7)
 	guest_panel.add_child(guest)
 	var left := _panel()
 	body.add_child(left)
@@ -345,12 +345,12 @@ func _clear(container: Node) -> void:
 		container.remove_child(child)
 		child.queue_free()
 
-func _refresh(message: String) -> void:
+func _refresh(message: String,change := 0) -> void:
 	date_label.text = "제%d일 / 마교 침공까지 %d일" % [state.day, maxi(0, int(state.config.invasion_day) - state.day)]
 	silver_label.text = "은자  %d" % state.silver
 	space_label.text = "창고  %d / %d" % [state.slots_used(), state.capacity()]
 	status_label.text = message
-	_refresh_guest()
+	_refresh_guest(change)
 	_refresh_records()
 	if selected != "":
 		_show_item(selected,false)
@@ -521,7 +521,10 @@ func _trade(action: String) -> void:
 		status_label.text = error
 		return
 	var change: int = state.visit.trades.back().favor
-	_refresh("%s · %s 완료  |  호감도 +%d" % [state.catalog[item].name, {"sale":"판매","swap":"교환","gift":"선물"}[action], change])
+	var message := "%s · %s 완료" % [state.catalog[item].name, {"sale":"판매","swap":"교환","gift":"선물"}[action]]
+	if state.tier(state.current.favor) > state.tier(state.current.favor-change):
+		message += "    %s과의 관계가 '%s'로 발전했습니다." % [state.profiles[state.current.id].name,state.relationship()]
+	_refresh(message,change)
 	_save()
 
 func _decline() -> void:
@@ -529,7 +532,75 @@ func _decline() -> void:
 	_refresh("교환을 거절했어.")
 	_save()
 
-func _refresh_guest() -> void:
+func _meter(row: Control,amount: float,favor := false) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.step = 0.0
+	bar.custom_minimum_size = Vector2(80,14)
+	bar.size_flags_horizontal = SIZE_EXPAND_FILL
+	bar.size_flags_vertical = SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background",_style(Color("#d7c4a1"),Color("#bba27a"),6,0))
+	var fill := Color("#ae593c") if favor else GREEN
+	bar.add_theme_stylebox_override("fill",_style(fill,fill,6,0))
+	bar.value = amount
+	row.add_child(bar)
+	if favor:
+		for point in [0.4,0.8]:
+			var tick := ColorRect.new()
+			tick.color = PAPER
+			tick.mouse_filter = MOUSE_FILTER_IGNORE
+			bar.add_child(tick)
+			tick.anchor_left = point
+			tick.anchor_right = point
+			tick.anchor_bottom = 1
+			tick.offset_right = 2
+	return bar
+
+func _gauges(parent: Control,id: String,info: Dictionary,change := 0) -> void:
+	var favor := HBoxContainer.new()
+	favor.add_theme_constant_override("separation",10)
+	parent.add_child(favor)
+	favor.add_child(_label("호감도",18,WOOD))
+	var bar := _meter(favor,info.favor-change,true)
+	if change:
+		bar.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(bar,"value",float(info.favor),0.35)
+	favor.add_child(_label(state.story.words.relations[state.tier(info.favor)].name,18,WOOD))
+	var path: String = state.profiles[id].path
+	var ranks: Array = state.activities.rules.paths[path].ranks
+	var next := ranks.find(info.rank)+1
+	var amount := float(info.get("progress",0))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",8)
+	parent.add_child(row)
+	var title := "의술 진척도" if path=="medical" else "수련 진척도"
+	var hint := "활동을 통해 기량을 쌓으면 다음 돌파에 도움이 됩니다.\n바가 가득 차도 돌파가 보장되지는 않습니다."
+	var stage := ""
+	for pair in state.activities.growth.stages:
+		if amount >= pair[0]:
+			stage = pair[1]
+			break
+	row.add_child(_label(title+"   "+info.rank,17,GREEN))
+	var meter := _meter(row,amount if next < ranks.size() else 100.0)
+	meter.tooltip_text = hint
+	row.add_child(_label(ranks[next]+"  ·  "+stage if next < ranks.size() else "최고 경지 도달",17,GREEN))
+	var help := _button("ⓘ")
+	help.custom_minimum_size = Vector2(44,40)
+	help.tooltip_text = hint
+	help.pressed.connect(_growth_info.bind(title,hint))
+	row.add_child(help)
+
+func _growth_info(title: String,hint: String) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = title
+	dialog.dialog_text = hint
+	dialog.ok_button_text = "닫기"
+	dialog.visibility_changed.connect(func():
+		if not dialog.visible:
+			dialog.queue_free())
+	add_child(dialog)
+	dialog.popup_centered()
+
+func _refresh_guest(change := 0) -> void:
 	_clear(guest)
 	var person := state.current
 	var active := not person.is_empty()
@@ -553,7 +624,7 @@ func _refresh_guest() -> void:
 	var p: Dictionary = state.profiles[person.id]
 	guest.add_child(_label("%s    ·    %s    ·    %d은자" % [p.name, person.rank, person.silver], 24))
 	guest.add_child(art)
-	guest.add_child(_label("호감도  %d / 100    ·    %s" % [person.favor, state.relationship()], 20, GREEN))
+	_gauges(guest,person.id,person,change)
 	var missing := state.needs()
 	var speech: Array = state.visit.lines.duplicate()
 	if state.visit.get("ask","") != "":
@@ -623,7 +694,8 @@ func _refresh_records() -> void:
 		facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail.add_child(facts)
-		facts.add_child(_label("%s   ·   %s   ·   %s      |      호감도 %d   %s" % [entry.name, entry.role, entry.rank, entry.favor, entry.relation], 22))
+		facts.add_child(_label("%s   ·   %s" % [entry.name,entry.role],22))
+		_gauges(facts,page,entry)
 		facts.add_child(_label("상태  %s (제%d일 확인)       필요 물품  %s (제%d일 확인)" % [entry.status, entry.status_day, entry.need, entry.need_day], 18, MUTED))
 	col.add_child(HSeparator.new())
 	var scroll := ScrollContainer.new()

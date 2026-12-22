@@ -83,7 +83,7 @@ func recovery() -> void:
 	close()
 	check(j.hurt_until == end and j.injury == "중상" and j.injured, "no extension or old wound change")
 	check(b.injury == "" and b.rank == "삼류", "natural recovery without rank loss")
-	check(h.bonus == 0 and h.stock.wound_medicine == 0, "failed attempt consumed medicine")
+	check(h.progress == 5 and h.stock.wound_medicine == 0, "failed attempt consumed medicine")
 	for severity in ["경상","부상","중상"]:
 		var bounds: Array = joint.rules.recovery_days[severity]
 		for n in range(10):
@@ -145,11 +145,11 @@ func teaching() -> void:
 	j.activity.success = 100
 	j.activity.growth = 100
 	shop.activities.rules.growth_limit = 100
-	b.bonus = 20
-	j.bonus = 10
+	b.progress = 20
+	j.progress = 10
 	shop.next_day()
 	close()
-	check(b.rank == "이류" and b.bonus == 0 and j.rank == "일류" and j.bonus == 10, "only student grows")
+	check(b.rank == "이류" and b.progress == 0 and j.rank == "일류" and j.progress == 10, "only student grows")
 	check(j.activity.is_empty() and j.history.size() == 1, "no double action")
 	shop.next_day()
 	close()
@@ -200,7 +200,7 @@ func eligibility() -> void:
 	shop.activities.rules.growth_limit = 0.001
 	shop.next_day()
 	close()
-	check(b.bonus == 10 and j.bonus == 0, "student pity")
+	check(b.progress == 40 and j.progress == 0, "student experience")
 	check(shop.journal.entries.baek.lines.back().event == shop.journal.entries.jang.lines.back().event, "teacher and student journal")
 	check("장무진" in shop.journal.entries.baek.lines.back().text and "백운" in shop.journal.entries.jang.lines.back().text, "known names")
 

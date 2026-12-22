@@ -69,7 +69,7 @@ func contest() -> void:
 	close()
 	shop.next_day()
 	close()
-	check(shop.activities.tournament.result == "불참" and shop.people.baek.bonus == 0 and shop.activities.tournament.reason == "부상", "injury")
+	check(shop.activities.tournament.result == "불참" and shop.people.baek.progress == 0 and shop.activities.tournament.reason == "부상", "injury")
 	check(shop.activities.reports.size() == 1 and shop.journal.entries.is_empty(), "private")
 
 func timing() -> void:
@@ -119,7 +119,7 @@ func timing() -> void:
 	shop.activities.rules.injury_chance = 110
 	shop.next_day()
 	close()
-	check(b.bonus == 0 and b.stock.cotton_armor == 1 and b.hurt_until == 8, "failure without pity")
+	check(b.progress == 5 and b.stock.cotton_armor == 1 and b.hurt_until == 8, "failure without pity")
 	shop.next_day()
 	b.available = 8
 	close()
@@ -133,14 +133,15 @@ func growth() -> void:
 	check(a.growth_chance(b,70) == 84 and a.growth_chance(shop.people.jang,60) == 48, "rank multipliers")
 	for n in range(4):
 		a.rules.growth_limit = 0.001
-		check(not a.grow(b,40) and b.bonus == mini(30,(n+1)*10), "pity")
+		a._growth(shop,b,40,{"id":"mentor"})
+		check(b.progress == mini(100,(n+1)*40),"mentor progress")
 	a.rules.growth_limit = 95
-	check(a.growth_chance(b,70) == 95 and h.bonus == 0, "cap and isolation")
+	check(a.growth_chance(b,70) == 95 and h.progress == 0, "cap and isolation")
 	a.rules.growth_limit = 100
-	check(a.grow(b,100) and b.rank == "이류" and b.bonus == 0, "reset on growth")
+	check(a.grow(b,100) and b.rank == "이류" and b.progress == 0, "reset on growth")
 	for rank in ["숙련 의원","명의","신의"]:
 		check(a.grow(h,300) and h.rank == rank, "medical rank")
-	check(not a.grow(h,300) and h.bonus == 0, "max rank")
+	check(not a.grow(h,300) and h.progress == 0, "max rank")
 	fixture(5, "study")
 	shop.activities.morning(shop)
 	h = shop.people.hwa
@@ -167,9 +168,9 @@ func journal() -> void:
 	shop.next_day()
 	close()
 	check(entry.lines.back().day == 2 and entry.lines.back().source == "소식", "dated activity")
-	h.bonus = 30
+	h.progress = 30
 	shop.new_run(7)
-	check(shop.journal.entries.is_empty() and shop.people.hwa.bonus == 0 and shop.activities.last_day == 0, "restart")
+	check(shop.journal.entries.is_empty() and shop.people.hwa.progress == 0 and shop.activities.last_day == 0, "restart")
 
 func candidates() -> void:
 	fixture(1, "saber")
@@ -217,7 +218,7 @@ func candidates() -> void:
 	j.activity.success = 0
 	shop.next_day()
 	close()
-	check(j.injured and j.requests.size() == 1 and j.bonus == 0, "failed treatment requires more medicine")
+	check(j.injured and j.requests.size() == 1 and j.progress == 0, "failed treatment requires more medicine")
 
 func preparation() -> void:
 	for sword in ["iron_sword","steel_sword","clear_sword"]:

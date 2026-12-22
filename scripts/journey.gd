@@ -260,6 +260,9 @@ func _restore(data: Dictionary) -> bool:
 		if not s.people.get(id) is Dictionary or s.people[id].get("id") != id:
 			return false
 		var person: Dictionary = s.people[id]
+		s.activities.initialize_growth(person)
+		if s.journal.entries.has(id) and not s.journal.entries[id].has("progress"):
+			s.journal.entries[id].progress = person.progress
 		if not person.get("visits") is Array or not person.get("requests") is Array or not person.get("stock") is Dictionary:
 			return false
 	for item in s.inventory:

@@ -1,0 +1,15 @@
+{
+  "bonus_rate":0.3,
+  "limit":100,
+  "daily":{
+    "interval":2,"chance":25,
+    "baek":{"unarmed":3,"weapons":{"iron_sword":8,"steel_sword":12,"clear_sword":16},"manual":4},
+    "jang":{"unarmed":3,"saber":10,"wounded":0.5},
+    "hwa":{"reading":5,"research":10}
+  },
+  "miss":{"우승":45,"입상":30,"saber":20,"reunion":20,"escort":25,"mentor":40,
+    "small_elixir":35,"great_elixir":50,"millennium_ginseng":60,
+    "care":20,"serious":40,"old_care":40,"gather":15,"study":35},
+  "experience":{"탈락":10,"saber":5,"escort":5,"mentor":10,"care":5,"old_care":10,"gather":5,"study":10},
+  "stages":[[100,"돌파 임박"],[60,"돌파가 가까워짐"],[30,"기량이 무르익는 중"],[0,"수련 중"]]
+}
