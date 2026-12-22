@@ -100,6 +100,9 @@ func price(s,item: String) -> int:
 
 func resale(s,item: String) -> int:
 	var cost := price(s,item)
+	return resale_from(cost)
+
+func resale_from(cost: int) -> int:
 	return mini(cost-1,floori(cost * market.resale_percent / 100.0))
 
 func activity_result(s,id: String,p: Dictionary,text: String) -> void:

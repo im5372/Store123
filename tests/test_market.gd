@@ -74,11 +74,44 @@ func visitor() -> void:
 	check(s.sell_to_supplier("steel_sword") and s.visit.offer.is_empty(),"offer removed")
 	check(before==[p.favor,p.stock,p.requests,p.progress,p.silver,s.journal.entries] and s.day==1,"no support")
 
+func costs() -> void:
+	s.new_run(3)
+	var id := "rations"
+	check(s.sale_info(id,true).average==null,"initial units unpriced")
+	s.supplier_stock[id] = 3
+	s.world.rates[id] = 80
+	check(s.buy(id,2),"two at four")
+	s.world.rates[id] = 120
+	check(s.buy(id),"one at six")
+	var info := s.sale_info(id,true)
+	check(info.paid==3 and is_equal_approx(info.average,14.0/3) and info.base==4 and info.price==5,"weighted cost")
+	check(is_equal_approx(info.margin,1.0/3),"unrounded margin")
+	check(not s.sell_to_supplier(id,7) and s.unit_costs[id]==[null,null,null,4,4,6],"failed sale")
+	check(s.sell_to_supplier(id,4) and s.sale_info(id,true).average==5,"FIFO across batches")
+	s.open_shop()
+	check(s.trade("gift",id)=="" and s.sale_info(id,false).average==6,"gift releases oldest")
+	check(s.sell_to_supplier(id) and not s.unit_costs.has(id),"empty clears costs")
+	for action in ["swap","sale"]:
+		visitor()
+		s.current.silver = 500
+		s.silver = 500
+		check(s.buy("steel_sword"),"paid upgrade")
+		var quote := s.sale_info("steel_sword",false)
+		var balance := s.silver
+		check(s.trade(action,"steel_sword")=="" and not s.unit_costs.has("steel_sword"),"issued "+action)
+		if action=="sale":
+			check(s.silver==balance+quote.price and quote.price==quote.base,"visitor settlement")
+		else:
+			check(s.inventory.iron_sword==2 and s.sale_info("iron_sword",false).paid==0,"swap unpriced")
+			s.supplier_stock.iron_sword = 1
+			check(s.buy("iron_sword") and s.unit_costs.iron_sword.slice(0,2)==[null,null],"swap before paid")
+
 func history() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var j := slot()
 	check(j.start(3),"start")
 	var old := j.snapshot()
+	old.systems.shop.erase("unit_costs")
 	old.systems.shop.erase("supplier_trades")
 	old.systems.world.erase("rates")
 	old.systems.world.erase("market_day")
@@ -87,6 +120,7 @@ func history() -> void:
 	j = slot()
 	check(j.resume() and j.state.world.rates==first and j.state.supplier_trades.is_empty(),"migration")
 	s = j.state
+	check(s.sale_info("rations",true).average==null,"legacy unknown")
 	var stock := int(s.supplier_stock.get("rations",0))
 	for i in 4:
 		var silver := s.silver
@@ -95,6 +129,7 @@ func history() -> void:
 	check(j.save(),"save")
 	j = slot()
 	check(j.resume() and j.state.world.rates==first and j.state.supplier_trades==s.supplier_trades,"load")
+	check(j.state.unit_costs==s.unit_costs and not s.unit_costs.is_empty(),"resume FIFO")
 	s = j.state
 	while not s.invasion_reached():
 		s.open_shop()
@@ -117,7 +152,7 @@ func history() -> void:
 
 func _initialize() -> void:
 	prices()
-	visitor()
+	costs()
 	history()
 	print("Market checks: %d, failures: %d" % [checks,failures])
 	quit(int(failures>0))

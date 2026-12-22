@@ -4,7 +4,7 @@ const Shop = preload("res://scripts/shop_state.gd")
 const VERSION := 1
 const FIELDS := {
 	"shop":["run_id","medical_contribution","day","silver","warehouse_level","inventory",
-		"supplier_trades","supplier_stock","new_today","interest_id","interest_checked_day","people","priority",
+		"unit_costs","supplier_trades","supplier_stock","new_today","interest_id","interest_checked_day","people","priority",
 		"queue","current","opened","total","visit","rng"],
 	"activities":["rng","contest_rng","tournament","last_day","last_morning","broken_day","reports","reported"],
 	"joint":["rng","pending","taught"],
@@ -239,6 +239,7 @@ func _restore(data: Dictionary) -> bool:
 		# Older slots predate both the market and the independent supplier ledger.
 		if name=="shop":
 			fields.get_or_add("supplier_trades",[])
+			fields.get_or_add("unit_costs",{})
 		elif name=="world" and not fields.has("market_day") and not fields.has("rates"):
 			s.world.set_market(s)
 			fields.market_day = s.world.market_day
@@ -281,6 +282,13 @@ func _restore(data: Dictionary) -> bool:
 	for item in s.inventory:
 		if not s.catalog.has(item) or typeof(s.inventory[item]) not in [TYPE_INT,TYPE_FLOAT] or s.inventory[item] < 0:
 			return false
+	for item in s.unit_costs:
+		var costs = s.unit_costs[item]
+		if not costs is Array or costs.size()!=s.inventory.get(item,-1):
+			return false
+		for cost in costs:
+			if cost!=null and (not cost is int or cost<=0):
+				return false
 	for id in s.queue:
 		if not s.profiles.has(id):
 			return false

@@ -19,6 +19,8 @@ var expand_button: Button
 var status_label: Label
 var sell_supplier: Button
 var selected_label: Label
+var cost_label: Label
+var margin_label: Label
 const Journey = preload("res://scripts/journey.gd")
 var journey: Journey
 const Lobby = preload("res://scripts/lobby.gd")
@@ -271,6 +273,13 @@ func _build_ui() -> void:
 	selected_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selected_label.custom_minimum_size.y = 55
 	left_col.add_child(selected_label)
+	var comparison := HBoxContainer.new()
+	left_col.add_child(comparison)
+	cost_label = _label("",17)
+	cost_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	comparison.add_child(cost_label)
+	margin_label = _label("",17)
+	comparison.add_child(margin_label)
 	sell_supplier = _button("공급상인에게 판매",true)
 	sell_supplier.pressed.connect(_sell_supplier)
 	left_col.add_child(sell_supplier)
@@ -361,6 +370,9 @@ func _refresh(message: String,change := 0,gain := 0.0) -> void:
 	_refresh_records()
 	if selected != "":
 		_show_item(selected,false)
+	else:
+		cost_label.text = ""
+		margin_label.text = ""
 	_refresh_inventory()
 	_refresh_supplier()
 	var cost := state.next_upgrade_cost()
@@ -386,7 +398,7 @@ func _refresh_inventory() -> void:
 	for slot in state.warehouse_slots():
 		var b := InventorySlot.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(110, 82)
+		b.custom_minimum_size = Vector2(110, 74)
 		b.add_theme_font_size_override("font_size", 16)
 		b.add_theme_color_override("font_color", INK)
 		b.add_theme_color_override("font_hover_color", INK)
@@ -451,15 +463,30 @@ func _refresh_supplier() -> void:
 	if supplier_list.get_child_count() == 0:
 		supplier_list.add_child(_label("현재 매입 가능한 재고가 없어.", 19, MUTED))
 
+func _amount(value: float) -> String:
+	return ("%.2f" % value).trim_suffix("0").trim_suffix("0").trim_suffix(".")+"은자"
+
 func _show_item(item_id: String, persist := true) -> void:
 	var item: Dictionary = state.catalog[item_id]
 	selected = item_id
 	for slot in warehouse_grid.get_children():
 		if slot.toggle_mode:
 			slot.set_pressed_no_signal(slot.get_meta("item") == selected)
-	sell_supplier.disabled = state.inventory.get(item_id,0)<=0 or state.invasion_reached()
-	sell_supplier.text = "공급상인에게 1개 판매  ·  %d은자" % state.world.resale(state,item_id)
-	selected_label.text = "%s · %s · 방문객 판매가 %d은자 · 보유 %d개\n%s" % [item.name, item.rarity, int(item.sell_price), int(state.inventory.get(item_id, 0)), item.description]
+	var qty := int(state.inventory.get(item_id,0))
+	var info := state.sale_info(item_id,supplier.visible)
+	var buyer := "공급상인" if supplier.visible else "방문객"
+	sell_supplier.disabled = qty<=0 or state.invasion_reached()
+	sell_supplier.text = "공급상인에게 1개 판매  ·  %d은자" % info.price
+	selected_label.text = "%s · %s · 보유 %d개\n%s 기준 판매가 %d은자   ·   현재 판매가 %d은자\n%s" % [
+		item.name,item.rarity,qty,buyer,info.base,info.price,item.description]
+	cost_label.text = "매입가 기록 없음"
+	margin_label.text = ""
+	if info.paid:
+		var scope := "구매분 %d개 " % info.paid if info.paid<qty else ""
+		cost_label.text = scope+"평균 매입가 "+_amount(info.average)
+		margin_label.text = "개당 예상 차익 "+("+" if info.margin>0 else "")+_amount(info.margin)
+		var color := GREEN if info.margin>0 else (Color("#ad421c") if info.margin<0 else INK)
+		margin_label.add_theme_color_override("font_color",color)
 
 	if persist:
 		_save()

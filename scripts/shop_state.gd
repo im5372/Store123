@@ -22,6 +22,8 @@ var day: int = 1
 var silver: int = 0
 var warehouse_level: int = 0
 var inventory: Dictionary = {}
+# FIFO unit prices. Null marks an unpriced unit; absent queues are entirely unpriced.
+var unit_costs := {}
 var supplier_trades := []
 var supplier_stock: Dictionary = {}
 var new_today: Dictionary = {}
@@ -56,6 +58,7 @@ func new_run(seed_value: int = -1) -> void:
 	silver = int(config.initial_silver)
 	warehouse_level = 0
 	inventory = config.initial_inventory.duplicate(true)
+	unit_costs = {}
 	supplier_trades = []
 	supplier_stock.clear()
 	new_today.clear()
@@ -162,11 +165,46 @@ func purchase_error(item_id: String, quantity: int = 1) -> String:
 		return "창고에 빈 칸이 부족해."
 	return ""
 
+func _receive_units(id: String,quantity: int,unit = null) -> void:
+	if unit == null and not unit_costs.has(id):
+		return
+	var costs: Array = unit_costs.get_or_add(id,[])
+	# Initial stock, legacy saves and family perks have no known purchase cost.
+	costs.resize(int(inventory.get(id,0)))
+	for i in quantity:
+		costs.append(unit)
+
+func _issue_units(id: String,quantity: int) -> void:
+	if not unit_costs.has(id):
+		return
+	var costs: Array = unit_costs[id]
+	if quantity >= costs.size():
+		unit_costs.erase(id)
+	else:
+		unit_costs[id] = costs.slice(quantity)
+
+func visitor_price(id: String) -> int:
+	return int(catalog[id].sell_price)
+
+func sale_info(id: String,supplier: bool) -> Dictionary:
+	var paid := 0
+	var total := 0
+	for unit in unit_costs.get(id,[]):
+		if unit != null:
+			paid += 1
+			total += unit
+	var base := world.resale_from(int(catalog[id].buy_price)) if supplier else visitor_price(id)
+	var current_price := world.resale(self,id) if supplier else visitor_price(id)
+	return {"base":base,"price":current_price,"paid":paid,
+		"average":float(total)/paid if paid else null,
+		"margin":float(current_price*paid-total)/paid if paid else null}
+
 func buy(item_id: String, quantity: int = 1) -> bool:
 	if purchase_error(item_id, quantity) != "":
 		return false
 	var unit := world.price(self,item_id)
 	silver -= unit * quantity
+	_receive_units(item_id,quantity,unit)
 	inventory[item_id] = int(inventory.get(item_id, 0)) + quantity
 	if item_id == "century_herb":
 		world.events.herbs.special_stock -= quantity
@@ -181,6 +219,7 @@ func sell_to_supplier(item_id: String,quantity := 1) -> bool:
 	if quantity<=0 or inventory.get(item_id,0)<quantity:
 		return false
 	var unit := world.resale(self,item_id)
+	_issue_units(item_id,quantity)
 	inventory[item_id] -= quantity
 	if inventory[item_id]==0:
 		inventory.erase(item_id)
@@ -415,7 +454,7 @@ func trade(action: String, item: String) -> String:
 			return "이미 충분한 장비를 갖추고 있어."
 		if not required and not improving and not weapon and (not useful or current.stock.get(item, 0) > 0):
 			return "구매할 의사가 없어."
-		price = int(catalog[item].sell_price)
+		price = visitor_price(item)
 		if current.silver < price:
 			return "방문객의 은자가 부족해."
 	elif action == "swap":
@@ -432,6 +471,9 @@ func trade(action: String, item: String) -> String:
 		if slots_used(after) > capacity():
 			return "창고에 빈 칸이 부족해."
 	var old := economy.equipment(current)
+	_issue_units(item,1)
+	if take != "":
+		_receive_units(take,1)
 	inventory = after
 	silver += price
 	current.silver -= price

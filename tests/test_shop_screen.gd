@@ -194,6 +194,15 @@ func _run() -> void:
 	check(scene.sell_supplier.visible and not scene.sell_supplier.disabled,"visitor shopping")
 	scene.sell_supplier.pressed.emit()
 	check(scene.state.inventory.rations==2 and scene.state.supplier_trades.size()==2,"sale during visit")
+	check(scene.cost_label.text=="매입가 기록 없음" and scene.margin_label.text=="","unpriced gift stock")
+	scene.state.world.rates.rations = 100
+	scene._on_buy("rations")
+	check("구매분 1개" in scene.cost_label.text and "차익 -" in scene.margin_label.text,"mixed purchase loss")
+	scene.state.world.rates.rations = 120
+	scene._show_item("rations")
+	check("차익 0은자" in scene.margin_label.text and scene.margin_label.get_theme_color("font_color")==scene.INK,"break even")
+	scene._toggle()
+	check("방문객 기준 판매가" in scene.selected_label.text and "차익 +" in scene.margin_label.text,"visitor margin")
 	scene.queue_free()
 	await process_frame
 	print("ShopScreen checks: %d, failures: %d" % [checks, failures])
