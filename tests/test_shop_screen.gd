@@ -127,6 +127,25 @@ func _run() -> void:
 	await create_timer(0.45).timeout
 	check(scene.guest.find_children("*","ProgressBar",true,false)[0].value==scene.state.current.favor,"animated favor")
 	check(scene.state.inventory.rations == 3 and scene.state.visit.trades.size() == 1, "gift button")
+	scene.state.new_run(1)
+	scene.state.people.baek.stock = {"iron_sword":1,"protective_armor":1,"basic_sword_manual":1}
+	scene.state.people.baek.requests = []
+	scene.state.people.baek.weapon_peak = 8
+	scene.state.inventory.steel_sword = 1
+	scene.state.queue = ["baek"]
+	scene.state._receive()
+	scene._refresh("")
+	scene._show_item("steel_sword")
+	scene._trade("gift")
+	var slots = scene.guest.get_node("Equipment").get_children()
+	check(slots.size()==3 and "강철검" in slots[0].text and "호신갑" in slots[1].text,"automatic loadout")
+	check(scene.state.catalog.steel_sword.description in slots[0].tooltip_text,"equipment tooltip")
+	var progress = scene.guest.find_children("*","ProgressBar",true,false)[1]
+	check(progress.value==0 and "장착" in scene.status_label.text,"acquisition animation begins")
+	await create_timer(0.45).timeout
+	check(progress.value==8 and scene.state.current.rank=="삼류","acquisition animation completes")
+	scene._toggle_book()
+	check(scene.records.find_children("Equipment","HBoxContainer",true,false).size()==1,"journal slots")
 	scene.queue_free()
 	await process_frame
 	scene = MainScene.instantiate()

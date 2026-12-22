@@ -204,6 +204,10 @@ func purposes(s,p: Dictionary) -> Array:
 			result.append("사건 준비")
 		if not s.offer_for(p,{}).is_empty():
 			result.append("물품 교환")
+	if s.economy.wants_upgrade(s,p):
+		result.append("장비 개선")
+		if "물품 교환" not in result and not s.economy.upgrade_offer(s,p,{}).is_empty():
+			result.append("물품 교환")
 	for note in inbox[p.id]:
 		if note.kind == "reward" and not _can_reward(s,p):
 			continue
@@ -331,7 +335,10 @@ func speak(s) -> void:
 				chain.thanked = true
 			if note.kind in ["success","failure","thanks","reward"]:
 				chain.steps.append({"day":s.day,"state":"후속 전달","type":note.kind})
-	if p.visits.size() == 1 and lines.size() == 1 and limit == 2:
+	if "장비 개선" in visit.purposes and limit == 2 and lines.size() < limit:
+		lines.append(_say(s,"upgrade",{},lines.is_empty()))
+		_record(s,entry)
+	elif p.visits.size() == 1 and lines.size() == 1 and limit == 2:
 		lines.append(_say(s,"browse",{},false))
 		_record(s,entry)
 	visit.lines = lines

@@ -1,12 +1,17 @@
 extends SceneTree
 const RUNS := 500
+var barter := "--barter" in OS.get_cmdline_user_args()
 var s := preload("res://scripts/shop_state.gd").new()
 
 func supply(item: String, target := 1) -> void:
 	while s.current.stock.get(item,0) < target:
 		if not s.inventory.has(item) and not s.buy(item):
 			break
-		if s.trade("sale",item) != "" and s.trade("gift",item) != "":
+		if s.trade("sale",item)=="":
+			continue
+		if barter and s.visit.offer.get("give")==item and s.trade("swap",item)=="":
+			continue
+		if s.trade("gift",item) != "":
 			break
 
 func support(active: bool) -> void:
@@ -35,7 +40,7 @@ func increment(table: Dictionary,key: String,n := 1) -> void:
 	table[key] = table.get(key,0)+n
 
 func simulate(mode: int) -> void:
-	var stats := {"mode":mode,"runs":RUNS,"training":{},"wins":0,"endings":{},"ranks":{},"gains":{},"absent":{},"swords":{},"routes":{}}
+	var stats := {"npc":{},"earned":{},"sales":0,"trades":{"sale":0,"gift":0,"swap":0},"mode":mode,"runs":RUNS,"training":{},"wins":0,"endings":{},"ranks":{},"gains":{},"absent":{},"swords":{},"routes":{}}
 	for seed_value in RUNS:
 		s.new_run(seed_value)
 		if mode:
@@ -54,6 +59,14 @@ func simulate(mode: int) -> void:
 			increment(stats.routes,route)
 		for id in r.roster:
 			var actor: Dictionary = r.roster[id]
+			var person: Dictionary = s.people[id]
+			increment(stats.npc,id,person.silver)
+			for pay in person.get("income",[]):
+				increment(stats.earned,id,pay.amount)
+			for visit in person.visits:
+				for trade in visit.trades:
+					increment(stats.trades,trade.action)
+					stats.sales += trade.price
 			var ranks: Array = s.activities.rules.paths[s.profiles[id].path].ranks
 			var gain := ranks.find(actor.rank)-ranks.find(s.profiles[id].rank)
 			increment(stats.ranks.get_or_add(id,{}),actor.rank)

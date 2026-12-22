@@ -219,6 +219,7 @@ func _finish(shop) -> void:
 		shop.story.finished(shop,ok)
 	else:
 		shop.story.care.finish(shop,event,ok)
+		shop.economy.treatment(shop,event)
 	if event.id == "old_care" and ok:
 		for request in target.requests.duplicate():
 			if request.get("injured_only", false):

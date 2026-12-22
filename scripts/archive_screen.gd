@@ -317,10 +317,10 @@ func timeline(r: Dictionary) -> Array:
 					seen[[change.day,event.id,change.text]] = true
 	for entry in r.journal.values():
 		for line in entry.lines:
-			if line.source not in ["판매","선물","교환","소식","진행 중","결과","종료","취소"] and line.text != "첫 만남":
+			if line.source not in ["판매","선물","교환","소식","수입","진행 중","결과","종료","취소"] and line.text != "첫 만남":
 				continue
 			var key := [line.day,line.event,line.text]
-			var shared: bool = line.event != "" and line.source not in ["판매","선물","교환"]
+			var shared: bool = line.event != "" and line.source not in ["판매","선물","교환","수입"]
 			if shared and seen.has(key):
 				continue
 			if shared:

@@ -48,6 +48,13 @@ func trade(shop, record: Dictionary, solved: bool) -> void:
 		if not record.acquired:
 			entry.resolved.append(shop.catalog[record.given].name)
 		text += " · 물품 확보" if record.acquired else " · 요청 해결"
+	if record.has("equipped"):
+		text += " · "+record.equipped
+		var previous: String = record.previous.get({"무기 장착":"weapon","방어구 장착":"armor"}.get(record.equipped,""),"")
+		if previous!="":
+			text += " ("+shop.catalog[previous].name+" → "+shop.catalog[record.given].name+")"
+	entry.equipment = shop.current.equipment.duplicate(true)
+	entry.progress = shop.current.progress
 	_log(entry, shop.day, action, text,record.event)
 	entry.favor = shop.current.favor
 	entry.relation = shop.relationship()

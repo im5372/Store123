@@ -1,0 +1,11 @@
+{
+  "weapons":{"baek":["clear_sword","steel_sword","iron_sword"],"jang":["saber"]},
+  "armor":["protective_armor","cotton_armor"],
+  "manuals":{"baek":["basic_sword_manual"],"jang":["basic_sword_manual"]},
+  "medical_tools":[],
+  "weapon_value":{"iron_sword":8,"steel_sword":16,"clear_sword":25,"saber":8},
+  "medicine_value":{"hemostatic_powder":3,"wound_medicine":6,"century_herb":15},
+  "tournament":{"우승":220,"입상":150},
+  "treatment":{"care":[15,30],"serious":[30,50],"old_care":[25,40]},
+  "commission":{"chance":25,"pay":[10,20],"jobs":{"baek":"단거리 호위","jang":"도법 지도 의뢰","hwa":"일반 진료"}}
+}

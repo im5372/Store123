@@ -2,10 +2,11 @@ extends Button
 ## A normal tap activates the item. Holding opens help instead.
 signal activated
 var held := false
-var timer := Timer.new()
+var timer: Timer
 
 func configure(help: String, show_help: Callable) -> void:
 	tooltip_text = help
+	timer = Timer.new()
 	timer.wait_time = 0.55
 	timer.one_shot = true
 	add_child(timer)

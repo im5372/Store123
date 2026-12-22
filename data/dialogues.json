@@ -91,6 +91,7 @@
     "expired": [
       "{reason} 검법을 배울 기한을 넘겼습니다."
     ],
+    "upgrade": ["수련에 쓸 장비를 조금 더 좋은 것으로 바꾸고 싶습니다!", "손에 익은 장비보다 더 나은 게 있을까요?"],
     "browse": [
       "어떤 검을 다루시는지 궁금해서 들렀습니다. 잠깐 구경해도 될까요?"
     ],
@@ -203,6 +204,7 @@
     "care_fail": [
       "의원이 애를 썼지만 부상 치료가 쉽지 않았소."
     ],
+    "upgrade": ["허허, 이왕이면 좀 더 든든한 장비를 갖추고 싶군.", "지금 쓰는 것보다 좋은 장비가 있으면 좀 보여 주게."],
     "browse": [
       "여기 쓸 만한 물건이 많다기에 구경도 하고 인사도 나누러 왔소."
     ],
@@ -421,6 +423,7 @@
     "expired": {"purpose": "사건 준비", "priority": 90, "journal": true, "once": true},
     "powder": {"purpose": "물품 요청", "priority": 55, "journal": true, "once": false},
     "wound": {"purpose": "물품 요청", "priority": 55, "journal": true, "once": false},
+    "upgrade": {"purpose":"장비 개선","priority":15,"journal":true,"once":false},
     "browse": {"purpose": "인사", "priority": 10, "journal": true, "once": true},
     "escort_fail": {"purpose": "활동 결과", "priority": 80, "journal": true, "once": true},
     "retreat_ok": {"purpose": "활동 결과", "priority": 80, "journal": true, "once": true},

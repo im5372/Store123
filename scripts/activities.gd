@@ -254,6 +254,7 @@ func daily(shop,p: Dictionary) -> void:
 		return
 	p.last_practice = shop.day
 	var event := practice(p)
+	shop.economy.commission(shop,p,event)
 	use_items(p,event,event.items)
 	p.practice_days += 1
 	var attempt: bool = p.practice_days >= growth.daily.interval
@@ -307,6 +308,7 @@ func _contest(shop, p: Dictionary) -> void:
 	_report(shop, p, "무림대회 " + result + (" · " + tournament.reason if result == "불참" else ""),"","tournament")
 	if result != "불참":
 		var event: Dictionary = p.history.back()
+		shop.economy.contest(shop,p,event)
 		use_items(p,event,{tournament.weapon:1})
 		_growth(shop,p,rules.tournament.growth.get(result,0),event,"tournament",result=="탈락")
 
@@ -318,13 +320,18 @@ func _finish(shop, p: Dictionary) -> void:
 	var status := ""
 	if a.id == "break":
 		text = "철검이 부러졌다."
+		p.equipment = shop.economy.equipment(p)
+		if shop.journal.entries.has(p.id):
+			shop.journal.entries[p.id].equipment = p.equipment.duplicate(true)
+			if p.equipment.weapon != "":
+				text += " 현재 무기 · "+shop.catalog[p.equipment.weapon].name
 	elif a.id == "heal" and ok:
 		p.injured = false
 		text = "오래된 상처에서 회복했다."
 		status = "옛 부상 회복"
 	elif ok:
 		if e.has("silver"):
-			p.silver += rng.randi_range(e.silver[0], e.silver[1])
+			shop.economy.special(shop,p,a,rng.randi_range(e.silver[0],e.silver[1]))
 		if a.id == "gather":
 			var loot: Dictionary = e.loot.duplicate()
 			if shop.world.active("herbs",shop.day):
@@ -414,3 +421,5 @@ func close_day(shop) -> void:
 		elif not busy(p,shop.day) and not (p.id=="baek" and broken_day==shop.day):
 			daily(shop,p)
 	shop.story.sync_patients(shop)
+	for person in shop.people.values():
+		person.equipment = shop.economy.equipment(person)

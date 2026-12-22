@@ -40,6 +40,7 @@ func prepare(s) -> void:
 		var row := {"name":s.profiles[id].name,"role":role,"rank":p.rank,"level":ranks.find(p.rank),
 			"alive":p.alive,"injury":injury,"old_wound":p.injured,"reason":reason,
 			"participates":reason.is_empty(),"activity":p.activity.duplicate(true),
+			"equipment":s.economy.equipment(p),"income":p.income.duplicate(true),"silver":p.silver,
 			"training":p.training.duplicate(true),"progress":p.progress,
 			"history":p.history.duplicate(true),"favor":p.favor,"stock":p.stock.duplicate()}
 		roster[id] = row

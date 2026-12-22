@@ -345,12 +345,12 @@ func _clear(container: Node) -> void:
 		container.remove_child(child)
 		child.queue_free()
 
-func _refresh(message: String,change := 0) -> void:
+func _refresh(message: String,change := 0,gain := 0.0) -> void:
 	date_label.text = "제%d일 / 마교 침공까지 %d일" % [state.day, maxi(0, int(state.config.invasion_day) - state.day)]
 	silver_label.text = "은자  %d" % state.silver
 	space_label.text = "창고  %d / %d" % [state.slots_used(), state.capacity()]
 	status_label.text = message
-	_refresh_guest(change)
+	_refresh_guest(change,gain)
 	_refresh_records()
 	if selected != "":
 		_show_item(selected,false)
@@ -524,7 +524,16 @@ func _trade(action: String) -> void:
 	var message := "%s · %s 완료" % [state.catalog[item].name, {"sale":"판매","swap":"교환","gift":"선물"}[action]]
 	if state.tier(state.current.favor) > state.tier(state.current.favor-change):
 		message += "    %s과의 관계가 '%s'로 발전했습니다." % [state.profiles[state.current.id].name,state.relationship()]
-	_refresh(message,change)
+	var record: Dictionary = state.visit.trades.back()
+	if record.has("equipped"):
+		var name_text: String = state.profiles[state.current.id].name
+		if record.equipped=="요청 약재 확보":
+			message += "    화진이 필요한 약재를 확보했습니다."
+		elif record.equipped=="비급 활용":
+			message += "    %s이 비급을 펼쳐 봅니다." % name_text
+		else:
+			message += "    %s이 %s 장착을 마쳤습니다." % [name_text,state.catalog[item].name]
+	_refresh(message,change,record.get("progress_gain",0.0))
 	_save()
 
 func _decline() -> void:
@@ -556,7 +565,7 @@ func _meter(row: Control,amount: float,favor := false) -> ProgressBar:
 			tick.offset_right = 2
 	return bar
 
-func _gauges(parent: Control,id: String,info: Dictionary,change := 0) -> void:
+func _gauges(parent: Control,id: String,info: Dictionary,change := 0,gain := 0.0) -> void:
 	var favor := HBoxContainer.new()
 	favor.add_theme_constant_override("separation",10)
 	parent.add_child(favor)
@@ -580,7 +589,9 @@ func _gauges(parent: Control,id: String,info: Dictionary,change := 0) -> void:
 			stage = pair[1]
 			break
 	row.add_child(_label(title+"   "+info.rank,17,GREEN))
-	var meter := _meter(row,amount if next < ranks.size() else 100.0)
+	var meter := _meter(row,amount-gain if next < ranks.size() else 100.0)
+	if gain>0 and next < ranks.size():
+		meter.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(meter,"value",amount,0.35)
 	meter.tooltip_text = hint
 	row.add_child(_label(ranks[next]+"  ·  "+stage if next < ranks.size() else "최고 경지 도달",17,GREEN))
 	var help := _button("ⓘ")
@@ -600,7 +611,49 @@ func _growth_info(title: String,hint: String) -> void:
 	add_child(dialog)
 	dialog.popup_centered()
 
-func _refresh_guest(change := 0) -> void:
+func _equipment_slots(parent: Control,gear: Dictionary) -> void:
+	if gear.is_empty():
+		return
+	var row := HBoxContainer.new()
+	row.name = "Equipment"
+	row.add_theme_constant_override("separation",6)
+	parent.add_child(row)
+	if gear.has("medicine"):
+		row.add_child(_label("약재",17,WOOD))
+		for item in gear.medicine:
+			_slot(row,"",item," ×%d" % gear.medicine[item])
+		if gear.medicine.is_empty():
+			_slot(row,"약재","","")
+		if gear.tool!="":
+			_slot(row,"의구",gear.tool,"")
+	else:
+		_slot(row,"무기",gear.weapon,"")
+		_slot(row,"방어구",gear.armor,"")
+		_slot(row,"비급",gear.manual,"")
+
+func _slot(row: Control,title: String,id: String,suffix: String) -> void:
+	var button := preload("res://scripts/help_button.gd").new()
+	button.size_flags_horizontal = SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 38
+	button.add_theme_font_size_override("font_size",16)
+	var color := MUTED
+	var caption := title+" 없음"
+	if id!="":
+		var item: Dictionary = state.catalog[id]
+		color = RARITY_COLORS[item.rarity].darkened(0.18)
+		caption = (title+" · " if title!="" else "")+item.name+suffix
+		var hint: String = item.name+" · "+item.rarity+"\n"+item.description
+		button.configure(hint,func(text): _growth_info(item.name,text))
+		button.activated.connect(_growth_info.bind(item.name,hint))
+	else:
+		button.disabled = true
+	button.text = caption
+	for mode in ["normal","hover","pressed","focus","disabled"]:
+		button.add_theme_color_override("font_"+("" if mode=="normal" else mode+"_")+"color",color)
+		button.add_theme_stylebox_override(mode,_style(Color("#fff5de") if mode=="hover" else Color("#eee1c5"),color.lightened(0.38),6,3))
+	row.add_child(button)
+
+func _refresh_guest(change := 0,gain := 0.0) -> void:
 	_clear(guest)
 	var person := state.current
 	var active := not person.is_empty()
@@ -624,7 +677,8 @@ func _refresh_guest(change := 0) -> void:
 	var p: Dictionary = state.profiles[person.id]
 	guest.add_child(_label("%s    ·    %s    ·    %d은자" % [p.name, person.rank, person.silver], 24))
 	guest.add_child(art)
-	_gauges(guest,person.id,person,change)
+	_equipment_slots(guest,state.economy.equipment(person))
+	_gauges(guest,person.id,person,change,gain)
 	var missing := state.needs()
 	var speech: Array = state.visit.lines.duplicate()
 	if state.visit.get("ask","") != "":
@@ -695,6 +749,7 @@ func _refresh_records() -> void:
 		facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail.add_child(facts)
 		facts.add_child(_label("%s   ·   %s" % [entry.name,entry.role],22))
+		_equipment_slots(facts,entry.get("equipment",{}))
 		_gauges(facts,page,entry)
 		facts.add_child(_label("상태  %s (제%d일 확인)       필요 물품  %s (제%d일 확인)" % [entry.status, entry.status_day, entry.need, entry.need_day], 18, MUTED))
 	col.add_child(HSeparator.new())

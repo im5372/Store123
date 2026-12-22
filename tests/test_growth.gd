@@ -96,6 +96,7 @@ func support() -> void:
 		s.new_run(1)
 		var b: Dictionary = s.people.baek
 		b.stock = {"rations":1}
+		b.weapon_peak = 0
 		b.silver = 500
 		b.requests = [{"options":{"iron_sword":1},"line":"검"}]
 		s.story.register(s,b,b.requests[0])
@@ -103,10 +104,10 @@ func support() -> void:
 		s._receive()
 		if method=="swap":
 			s.visit.offer = {"give":"iron_sword","take":"rations"}
-		check(s.trade(method,"iron_sword")=="" and b.progress==0,"trade "+method)
+		check(s.trade(method,"iron_sword")=="" and b.progress==8,"trade "+method)
 		s.activities.daily(s,b)
 		var record: Dictionary = b.training.back()
-		check(b.progress==8 and record.used=={"iron_sword":1} and record.support.size()==1 and record.support[0].method==method,"actual use "+method)
+		check(b.progress==16 and record.used=={"iron_sword":1} and record.support.size()==1 and record.support[0].method==method,"actual use "+method)
 		b.stock.steel_sword = 1
 		s.day = 2
 		s.activities.daily(s,b)
