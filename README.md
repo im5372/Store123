@@ -2,7 +2,7 @@
 
 오리지널 무협 경영 로그라이트. 플레이어는 만물상 점주로 강호의 인물들을 후원한다.
 
-## 현재 단계: 프로토타입 6-3·6-4 · 강호열전과 역대 만물상
+## 현재 단계: 프로토타입 6-5 · 만물보감과 새 여정 준비
 
 - Godot 4.x / GDScript / 가로형 1280×720 / Compatibility
 - 날짜, 은자, 창고, 15종 카탈로그, 공급상인 재고 유지, 관심 물품, 창고 확장
@@ -12,13 +12,14 @@
 - 부상 단계와 치료, 무공 지도, 침공 전 의료 기여도 계산
 - 지도 약속과 비급 준비, 인물별 대화·간접 후원·보답
 - 경계·신뢰·은인 관계, 치료 준비와 지원 이력, 약재 품귀·호위 위험·희귀 약초 정보
+- 만물보감에서 풍경 4종, 별호 6종, 가업 5종의 해금 현황 확인
 - 초기값: 은자 300, 창고 12칸(5칸 사용)
 - 개발용 제1~9일 운영, 제10일 침공과 항전, 전체 결말 6종과 개인 결말 12종
 - 정식 본편 30일 규칙은 변경하지 않음
 
 ## 실행
 
-Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F5를 누른다. **새 여정 시작** 또는 **이어하기**로 로비에 들어간 뒤 **만물상 운영하기**를 누른다. 영업 중에는 오른쪽 위 **메뉴**에서 로비나 메인 화면으로 돌아갈 수 있다.
+Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F5를 누른다. **새 여정 시작**에서 가업을 고르고 **여정 시작**을 누르거나 **이어하기**로 로비에 들어간 뒤 **만물상 운영하기**를 누른다. 영업 중에는 오른쪽 위 **메뉴**에서 로비나 메인 화면으로 돌아갈 수 있다.
 
 ![메인 타이틀 실행 화면](docs/screenshots/main-menu.png)
 
@@ -31,6 +32,7 @@ godot --headless --path . --import
 godot --headless --path . --script res://tests/test_main_menu.gd
 godot --headless --path . --script res://tests/test_journey.gd
 godot --headless --path . --script res://tests/test_archive.gd
+godot --headless --path . --script res://tests/test_legacy.gd
 godot --headless --path . --script res://tests/test_shop_state.gd
 godot --headless --path . --script res://tests/test_shop_screen.gd
 godot --headless --path . --script res://tests/test_visitors.gd
@@ -47,6 +49,7 @@ godot --headless --path . --quit-after 3
 
 ## 기준 문서
 
+- [6-5단계 만물보감과 가업 적용 및 저장 호환](docs/prototype-stage-06-5.md)
 - [6-3·6-4단계 결말 수집과 역대 여정 기록](docs/prototype-stage-06-4.md)
 - [6-2단계 로비 화면과 저장 형식 및 검증](docs/prototype-stage-06-2.md)
 
@@ -61,7 +64,7 @@ godot --headless --path . --quit-after 3
 
 ## 앞으로
 
-소장품, 칭호, 재도전 특전
+황금만물상, 청죽만물상, 천하제일 만물상 배경 일러스트 추가
 
 현재는 기능 검증용 UI이며 아이템 이미지, 음악, 최종 전투 연출은 포함하지 않는다.
 

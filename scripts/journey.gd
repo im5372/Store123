@@ -19,6 +19,9 @@ var generation := 0
 var ui := {}
 var directory := "user://"
 var error := ""
+var legacy := preload("res://scripts/legacy.gd").new()
+var perk := "none"
+var unlocks := []
 var discoveries := []
 var pending_record := false
 const MAX_BYTES := 134217728
@@ -37,7 +40,7 @@ func snapshot() -> Dictionary:
 			var value = parts[name][field]
 			fields[field] = [value.seed,value.state] if value is RandomNumberGenerator else value
 		data[name] = fields
-	return {"generation":generation,"ui":ui,"systems":data}
+	return {"generation":generation,"perk":perk,"ui":ui,"systems":data}
 
 # Godot serializes containers by value. Store each shared container only once,
 # then refer back to its index. Identical but independent inventories stay distinct.
@@ -120,20 +123,38 @@ func _profile() -> Dictionary:
 	for suffix in ["",".bak"]:
 		var profile := _read(directory.path_join("profile.dat"+suffix))
 		if profile.get("generation") is int and profile.generation >= 0 and profile.get("history") is Array and profile.get("chronicles") is Dictionary:
+			var upgrading: bool = profile.get("legacy_version",0) < 1
+			legacy.migrate(profile)
+			if upgrading and not _write("profile.dat",profile):
+				return {}
 			return profile
 	for suffix in ["",".bak"]:
 		if FileAccess.file_exists(directory.path_join("profile.dat"+suffix)):
 			error = "영구 기록을 읽지 못했습니다. 파일을 확인해 주세요."
 			return {}
-	return {"generation":0,"chronicles":{},"history":[],"backgrounds":["basic"],"titles":[],"perks":[]}
+	var defaults := {"generation":0,"chronicles":{},"history":[],"backgrounds":["basic"],"titles":[],"perks":[]}
+	legacy.migrate(defaults)
+	return defaults
 
-func start(seed_value: int) -> bool:
+func select(group: String,id: String) -> bool:
 	var profile := _profile()
-	if pending_record or profile.is_empty():
+	if profile.is_empty() or group not in ["titles","backgrounds"] or not legacy.rules[group].has(id) or id not in profile[group]:
+		return false
+	if group == "backgrounds" and not legacy.visuals.available(id):
+		return false
+	profile["title" if group == "titles" else "background"] = id
+	error = ""
+	return _write("profile.dat",profile)
+
+func start(seed_value: int,choice := "none") -> bool:
+	var profile := _profile()
+	if pending_record or profile.is_empty() or choice not in profile.perks or not legacy.rules.perks.has(choice):
 		return false
 	var fresh := Shop.new()
 	fresh.new_run(seed_value)
-	var previous := [state,generation,ui]
+	legacy.apply(fresh,choice)
+	var previous := [state,generation,ui,perk]
+	perk = choice
 	state = fresh
 	generation = maxi(generation,profile.generation)+1
 	ui = {}
@@ -141,7 +162,9 @@ func start(seed_value: int) -> bool:
 		state = previous[0]
 		generation = previous[1]
 		ui = previous[2]
+		perk = previous[3]
 		return false
+	unlocks.clear()
 	discoveries.clear()
 	profile.generation = generation
 	_write("profile.dat",profile)
@@ -182,11 +205,13 @@ func _record(report: Dictionary, shop: Dictionary) -> bool:
 	for id in shop.people:
 		visits[id] = shop.people[id].visits.duplicate(true)
 	var capacity := int(Shop.new().config.warehouse_capacities[shop.warehouse_level])
-	profile.history.append({"generation":generation,"run_id":report.run_id,"silver":shop.silver,
+	profile.history.append({"generation":generation,"perk":perk,"run_id":report.run_id,"silver":shop.silver,
 		"capacity":capacity,"report":report.duplicate(true),"visits":visits})
+	var awarded := legacy.award(profile,profile.history.back())
 	profile.generation = maxi(profile.generation,generation)
 	if not _write("profile.dat",profile):
 		return false
+	unlocks = awarded
 	discoveries = found
 	pending_record = false
 	return true
@@ -273,6 +298,7 @@ func resume() -> bool:
 			continue
 		if not data.systems.get("defense") is Dictionary or not data.systems.defense.get("result") is Dictionary:
 			continue
+		perk = data.get("perk","none")
 		if not data.systems.defense.result.is_empty():
 			generation = data.generation
 			_record(data.systems.defense.result,data.systems.shop)

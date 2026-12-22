@@ -115,11 +115,22 @@ func _show_lobby(write := true) -> void:
 		lobby.queue_free()
 	lobby = Lobby.new()
 	add_child(lobby)
-	lobby.build(state,journey.generation,visuals)
+	var profile := journey._profile()
+	visuals.choose(profile.get("background","basic"))
+	_refresh_guest()
+	lobby.build(state,journey.generation,visuals,journey.legacy.rules.titles[profile.get("title","novice")].name)
+	lobby.collection.connect(_collection)
 	lobby.operate.connect(_operate)
 	lobby.main.connect(_main)
 	lobby.book.connect(_lobby_book)
 	lobby.archive.connect(_archive)
+
+func _collection() -> void:
+	var viewer := preload("res://scripts/collection.gd").new()
+	add_child(viewer)
+	lobby.hide()
+	viewer.closed.connect(_show_lobby.bind(false))
+	viewer.build(journey)
 
 func _archive(history: bool) -> void:
 	var viewer := preload("res://scripts/archive_screen.gd").new()

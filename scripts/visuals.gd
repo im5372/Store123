@@ -43,6 +43,12 @@ func thumbnail(id: String, side: int, illustration := "") -> TextureRect:
 	layer.visible = image != null
 	return layer
 
+func available(id: String) -> bool:
+	return _texture(config.backgrounds.get(id,{}).get("path","")) != null
+
+func choose(id: String) -> void:
+	config.background = id if available(id) else "basic"
+
 func background_layer() -> TextureRect:
 	var background: Dictionary = config.backgrounds.get(config.background,{})
 	var shop := _layer(_texture(background.get("path","")))

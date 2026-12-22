@@ -1,6 +1,7 @@
 extends "res://scripts/ui_base.gd"
 ## Read-only summary. Only journal entries and public announcements reach this view.
 signal archive(history: bool)
+signal collection
 signal operate
 signal main
 signal book(person: String)
@@ -66,7 +67,7 @@ func _line(col: VBoxContainer,text: String,color := INK) -> void:
 	line.tooltip_text = text
 	col.add_child(line)
 
-func build(s,generation: int,visuals) -> void:
+func build(s,generation: int,visuals,honor := "초보 상인") -> void:
 	_collect(s)
 	var complete: bool = not s.defense.result.is_empty()
 	if complete:
@@ -82,7 +83,7 @@ func build(s,generation: int,visuals) -> void:
 	var title := _label("강호만물상",30)
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
 	header.add_child(title)
-	header.add_child(_label("제%d대 점주" % generation,22,GREEN))
+	header.add_child(_label("제%d대 점주 · %s" % [generation,honor],22,GREEN))
 	home = _button("메인 화면으로")
 	home.pressed.connect(main.emit)
 	header.add_child(home)
@@ -136,14 +137,14 @@ func build(s,generation: int,visuals) -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation",12)
 	root.add_child(footer)
-	for name_text in ["강호인연록","강호열전","역대 만물상","소장품"]:
-		var enabled: bool = name_text != "소장품"
-		var button := _button(name_text if enabled else name_text+"  ·  구현 예정")
-		button.disabled = not enabled
+	for name_text in ["강호인연록","강호열전","역대 만물상","만물보감"]:
+		var button := _button(name_text)
 		button.custom_minimum_size.y = 56
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		if name_text == "강호인연록":
 			button.pressed.connect(book.emit.bind(""))
-		elif enabled:
+		elif name_text == "만물보감":
+			button.pressed.connect(collection.emit)
+		else:
 			button.pressed.connect(archive.emit.bind(name_text == "역대 만물상"))
 		footer.add_child(button)

@@ -5,6 +5,7 @@ var journey := preload("res://scripts/journey.gd").new()
 var confirmation: ConfirmationDialog
 var notice: Label
 var resume_button: Button
+var preparation: Control
 var review_shortcut := true
 
 func _ready() -> void:
@@ -59,14 +60,25 @@ func _start_journey() -> void:
 		_new_journey()
 
 func _new_journey() -> void:
+	if journey._profile().is_empty():
+		_message(journey.error)
+		return
+	preparation = preload("res://scripts/collection.gd").new()
+	add_child(preparation)
+	$Actions.hide()
+	preparation.closed.connect($Actions.show)
+	preparation.start_requested.connect(_commit)
+	preparation.build(journey,true)
+
+func _commit(choice: String) -> void:
 	var seed_value := -1
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed=") and arg.substr(7).is_valid_int():
 			seed_value = int(arg.substr(7))
-	if journey.start(seed_value):
+	if journey.start(seed_value,choice):
 		_enter()
 	else:
-		_message(journey.error)
+		preparation._help(journey.error)
 
 func _continue() -> void:
 	_sync()

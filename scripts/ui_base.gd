@@ -26,7 +26,9 @@ func _label(value: String, size: int = 20, color: Color = INK) -> Label:
 	return label
 
 func _button(value: String, primary: bool = false) -> Button:
-	var button := Button.new()
+	return _style_button(Button.new(),value,primary)
+
+func _style_button(button: Button,value: String,primary: bool) -> Button:
 	button.text = value
 	button.custom_minimum_size = Vector2(90, 46)
 	button.add_theme_font_size_override("font_size", 20)

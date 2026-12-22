@@ -1,0 +1,23 @@
+{
+  "backgrounds": {
+    "basic":{"condition":"기본 제공"},
+    "gold":{"condition":"최종 은자 500냥 이상","requires":{"silver":500}},
+    "bamboo":{"condition":"천하명의 결말 발견","requires":{"ending":"master"}},
+    "grand":{"condition":"태평성대 결말 발견","requires":{"ending":"peace"}}
+  },
+  "titles": {
+    "novice":{"name":"초보 상인","condition":"기본 제공"},
+    "benefactor":{"name":"강호의 은인","condition":"최종 은인 관계 2명 이상","requires":{"favor":80,"people":2}},
+    "merchant":{"name":"거상","condition":"최종 은자 500냥 이상","requires":{"silver":500}},
+    "patron":{"name":"후학의 후원자","condition":"장무진의 지도로 백운이 경지 돌파","requires":{"mentor":true}},
+    "lifesaver":{"name":"생명의 은인","condition":"항전 의료 지원 양호","requires":{"medical":2}},
+    "supreme":{"name":"천하제일상인","condition":"태평성대 결말 발견","requires":{"ending":"peace"}}
+  },
+  "perks": {
+    "none":{"name":"빈손의 출발","condition":"기본 제공","description":"기본 은자와 물품으로 시작","effect":{}},
+    "fortune":{"name":"가문의 유산","condition":"첫 여정 완료","requires":{"complete":true},"description":"초기 은자 100냥 추가","effect":{"silver":100}},
+    "warehouse":{"name":"선대의 창고","condition":"최종 창고 16칸 이상","requires":{"capacity":16},"description":"16칸 창고로 시작","effect":{"capacity":16}},
+    "doctor":{"name":"의원과의 연","condition":"항전 의료 지원 보통 이상","requires":{"medical":1},"description":"지혈산 2개와 금창약 2개 추가","effect":{"items":{"hemostatic_powder":2,"wound_medicine":2}}},
+    "fighter":{"name":"무인의 은혜","condition":"첫 항전 승리","requires":{"won":true},"description":"강철검 1개 추가","effect":{"items":{"steel_sword":1}}}
+  }
+}

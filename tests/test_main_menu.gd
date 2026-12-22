@@ -42,6 +42,8 @@ func _run() -> void:
 		var rect: Rect2 = buttons[i].get_global_rect()
 		check(rect.size == Vector2(260,56) and rect.get_center().x == 640 and rect.position.y == 300+68*i,"action layout")
 	buttons[0].pressed.emit()
+	check(current_scene.journey.generation == 0 and current_scene.preparation.choice == "none","no run before commit")
+	current_scene.preparation.confirm.pressed.emit()
 	await scene_changed
 	var shop = current_scene.state
 	check(current_scene.scene_file_path == "res://scenes/main.tscn","shop scene")
@@ -82,7 +84,13 @@ func _run() -> void:
 	current_scene._main()
 	await scene_changed
 	current_scene._start_journey()
+	current_scene.confirmation.hide()
 	current_scene.confirmation.confirmed.emit()
+	current_scene.preparation.back()
+	await process_frame
+	check(current_scene.journey.resume() and current_scene.journey.state.run_id==run_id,"cancel preserves slot")
+	current_scene._new_journey()
+	current_scene.preparation.confirm.pressed.emit()
 	await scene_changed
 	check(current_scene.state.run_id != run_id and current_scene.journey.generation == 2,"confirmed replacement")
 	check(current_scene.state.day == 1 and current_scene.state.journal.entries.is_empty() and report_bytes() == before,"clean restart")
@@ -113,7 +121,7 @@ func _run() -> void:
 	overlay.get_child(-1).pressed.emit()
 	await process_frame
 	check(viewer.get_child_count()==1,"dismiss enlarged art")
-	for step in 5:
+	for step in 6:
 		viewer.action.pressed.emit()
 	check(viewer.home.visible and viewer.profile.history.size()==1,"journey end")
 	viewer._current(viewer.profile.history[0])
@@ -135,6 +143,7 @@ func _run() -> void:
 	await scene_changed
 	check(current_scene.resume_button.disabled and current_scene.journey.state == null,"completed not active")
 	current_scene._start_journey()
+	current_scene.preparation.confirm.pressed.emit()
 	await scene_changed
 	var review = preload("res://scripts/defense.gd").new()
 	check(review.load_result(folder.path_join("last_defense.dat")) and review.result == finished,"report still available")

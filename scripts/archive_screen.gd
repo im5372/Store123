@@ -366,9 +366,9 @@ func finale(index := -1) -> void:
 				var card := _box(_card(grid))
 				_art(card,key)
 				_line(card,endings[key].title,22,GREEN)
-			action = _link(page,"여정 마치기",finish,true)
+			action = _link(page,"다음" if not ui.journey.unlocks.is_empty() else "여정 마치기",rewards,true)
 		else:
-			finish()
+			rewards()
 		return
 	var id: String = r.ending if index < 0 else people[index].ending
 	_begin(endings[id].title)
@@ -387,6 +387,16 @@ func finale(index := -1) -> void:
 	var caption := "다음 인물" if index+1 < people.size() else "다음"
 	action = _link(bar,"인물별 결말 보기" if index < 0 else caption,finale.bind(index+1),true)
 	action.custom_minimum_size.x = 220
+
+func rewards() -> void:
+	if not ui.journey or ui.journey.unlocks.is_empty():
+		finish()
+		return
+	_begin("만물보감    ·    새롭게 해금한 유산")
+	var list := _scroll()
+	for caption in ui.journey.unlocks:
+		_line(_card(list),caption,22,GREEN)
+	action = _link(page,"여정 마치기",finish,true)
 
 func finish() -> void:
 	pages.clear()
