@@ -1,6 +1,7 @@
 extends "res://scripts/ui_base.gd"
 ## Read-only summary. Only journal entries and public announcements reach this view.
 signal archive(history: bool)
+signal market
 signal collection
 signal operate
 signal main
@@ -137,12 +138,14 @@ func build(s,generation: int,visuals,honor := "초보 상인") -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation",12)
 	root.add_child(footer)
-	for name_text in ["강호인연록","강호열전","역대 만물상","만물보감"]:
+	for name_text in ["강호인연록","강호열전","역대 만물상","만물보감","시세첩"]:
 		var button := _button(name_text)
 		button.custom_minimum_size.y = 56
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		if name_text == "강호인연록":
 			button.pressed.connect(book.emit.bind(""))
+		elif name_text == "시세첩":
+			button.pressed.connect(market.emit)
 		elif name_text == "만물보감":
 			button.pressed.connect(collection.emit)
 		else:

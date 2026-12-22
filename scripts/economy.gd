@@ -40,7 +40,7 @@ func wants_upgrade(s,p: Dictionary) -> bool:
 		return false
 	for order in [rules.weapons[p.id],rules.armor]:
 		for item in order:
-			if upgrade(p,item) and (p.silver>=s.catalog[item].sell_price or s.inventory.get(item,0)>0):
+			if upgrade(p,item) and (p.silver>=s.visitor_price(item) or s.inventory.get(item,0)>0):
 				return true
 	return false
 

@@ -56,9 +56,9 @@ func upgrades() -> void:
 		s._propose()
 		check("장비 개선" in s.story.purposes(s,b) and s.visit.offer=={"give":"steel_sword","take":"iron_sword"},"upgrade proposed")
 		check(s.trade("sale","steel_sword")!="" and b.progress==0 and b.stock.iron_sword==1,"poor buyer")
-		b.silver = 120
+		b.silver = s.visitor_price("steel_sword")
 		check(s.trade(method,"steel_sword")=="" and b.equipment.weapon=="steel_sword" and b.progress==8,"same growth "+method)
-		check(b.stock.iron_sword==int(method!="swap") and b.silver==(0 if method=="sale" else 120),"settled "+method)
+		check(b.stock.iron_sword==int(method!="swap") and b.silver==(0 if method=="sale" else s.visitor_price("steel_sword")),"settled "+method)
 		if method=="swap":
 			check(s.trade("gift","iron_sword")!="" and s.inventory.iron_sword==1,"received sword lock")
 		s.inventory.steel_sword = 1
@@ -98,7 +98,7 @@ func earnings() -> void:
 			s.inventory.steel_sword = 1
 			s.queue = ["baek"]
 			s._receive()
-			check(s.trade("sale","steel_sword")=="" and b.silver==30 and s.silver==420,"earned money funds sale")
+			check(s.trade("sale","steel_sword")=="" and b.silver==150-s.visitor_price("steel_sword") and s.silver==300+s.visitor_price("steel_sword"),"earned money funds sale")
 	for condition in ["경상","부상","중상","위독","옛 부상"]:
 		var h := meet("hwa",{})
 		var j: Dictionary = s.people.jang

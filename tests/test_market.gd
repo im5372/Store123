@@ -100,7 +100,7 @@ func costs() -> void:
 		var balance := s.silver
 		check(s.trade(action,"steel_sword")=="" and not s.unit_costs.has("steel_sword"),"issued "+action)
 		if action=="sale":
-			check(s.silver==balance+quote.price and quote.price==quote.base,"visitor settlement")
+			check(s.silver==balance+quote.price and quote.price==roundi(quote.base*s.world.rates.steel_sword/100.0),"visitor settlement")
 		else:
 			check(s.inventory.iron_sword==2 and s.sale_info("iron_sword",false).paid==0,"swap unpriced")
 			s.supplier_stock.iron_sword = 1

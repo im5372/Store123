@@ -148,12 +148,15 @@ func restock() -> void:
 		if item_id == interest_id:
 			interest_checked_day = day
 
+func supplier_quantity(item_id: String) -> int:
+	return world.special_stock(item_id,day) if item_id == "century_herb" else int(supplier_stock.get(item_id,0))
+
 func purchase_error(item_id: String, quantity: int = 1) -> String:
 	if invasion_reached():
 		return "운영 기간이 종료되었어."
 	if quantity <= 0 or not catalog.has(item_id):
 		return "올바른 물품과 수량을 선택해."
-	var stock := world.special_stock(item_id,day) if item_id == "century_herb" else int(supplier_stock.get(item_id,0))
+	var stock := supplier_quantity(item_id)
 	if stock < quantity:
 		return "공급상인의 재고가 부족해."
 	var cost := world.price(self,item_id) * quantity
@@ -184,7 +187,7 @@ func _issue_units(id: String,quantity: int) -> void:
 		unit_costs[id] = costs.slice(quantity)
 
 func visitor_price(id: String) -> int:
-	return int(catalog[id].sell_price)
+	return world.adjusted(self,id,int(catalog[id].sell_price))
 
 func sale_info(id: String,supplier: bool) -> Dictionary:
 	var paid := 0
@@ -193,7 +196,7 @@ func sale_info(id: String,supplier: bool) -> Dictionary:
 		if unit != null:
 			paid += 1
 			total += unit
-	var base := world.resale_from(int(catalog[id].buy_price)) if supplier else visitor_price(id)
+	var base := world.resale_from(int(catalog[id].buy_price)) if supplier else int(catalog[id].sell_price)
 	var current_price := world.resale(self,id) if supplier else visitor_price(id)
 	return {"base":base,"price":current_price,"paid":paid,
 		"average":float(total)/paid if paid else null,

@@ -2,11 +2,6 @@ extends "res://scripts/ui_base.gd"
 ## A simple landscape test UI. All operation rules are in ShopState.
 
 const ShopState = preload("res://scripts/shop_state.gd")
-const RARITY_COLORS := {
-	"일반": Color("#726e65"), "고급": Color("#3b7854"), "희귀": Color("#3f6d9a"),
-	"영웅": Color("#7955a1"), "전설": Color("#a47929")
-}
-
 var state := ShopState.new()
 var date_label: Label
 var silver_label: Label
@@ -122,6 +117,7 @@ func _show_lobby(write := true) -> void:
 	visuals.choose(profile.get("background","basic"))
 	_refresh_guest()
 	lobby.build(state,journey.generation,visuals,journey.legacy.rules.titles[profile.get("title","novice")].name)
+	lobby.market.connect(_market)
 	lobby.collection.connect(_collection)
 	lobby.operate.connect(_operate)
 	lobby.main.connect(_main)
@@ -171,8 +167,16 @@ func _return_to_shop() -> void:
 	if reading:
 		_toggle_book()
 
+func _market() -> void:
+	var source: Control = lobby if lobby and lobby.visible else shop_margin
+	var book := preload("res://scripts/market_book.gd").new()
+	add_child(book)
+	source.hide()
+	book.closed.connect(source.show)
+	book.build(state,selected)
+
 func _open_menu() -> void:
-	menu.popup_centered(Vector2i(360,300))
+	menu.popup_centered(Vector2i(360,370))
 
 func _build_menu() -> void:
 	save_warning = AcceptDialog.new()
@@ -184,7 +188,7 @@ func _build_menu() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation",12)
 	menu.add_child(col)
-	var actions := {"영업으로 돌아가기":_return_to_shop,"강호인연록":_menu_book,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
+	var actions := {"영업으로 돌아가기":_return_to_shop,"강호인연록":_menu_book,"시세첩":_market,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
 	for title in actions:
 		var button := _button(title,title=="영업으로 돌아가기")
 		button.custom_minimum_size = Vector2(300,54)
@@ -413,7 +417,7 @@ func _refresh_inventory() -> void:
 			var border: Color = RARITY_COLORS[item.rarity]
 			b.text = "%s\n× %d" % [item.name, slot.quantity]
 			b.tooltip_text = "%s · %s\n방문객 판매가 %d은자 · 보유 %d개\n%s" % [
-				item.name,item.rarity,item.sell_price,state.inventory[slot.item_id],item.description]
+				item.name,item.rarity,state.visitor_price(slot.item_id),state.inventory[slot.item_id],item.description]
 			b.set_meta("item",slot.item_id)
 			b.toggle_mode = true
 			b.button_pressed = selected == slot.item_id
@@ -430,7 +434,7 @@ func _refresh_supplier() -> void:
 	for item in state.items:
 		var item_id := str(item.id)
 		var special := state.world.special_stock(item_id,state.day)
-		var qty := special if item_id == "century_herb" else int(state.supplier_stock.get(item_id,0))
+		var qty := state.supplier_quantity(item_id)
 		if qty <= 0:
 			continue
 		var row_panel := PanelContainer.new()
@@ -462,9 +466,6 @@ func _refresh_supplier() -> void:
 			supplier_list.move_child(row_panel,0)
 	if supplier_list.get_child_count() == 0:
 		supplier_list.add_child(_label("현재 매입 가능한 재고가 없어.", 19, MUTED))
-
-func _amount(value: float) -> String:
-	return ("%.2f" % value).trim_suffix("0").trim_suffix("0").trim_suffix(".")+"은자"
 
 func _show_item(item_id: String, persist := true) -> void:
 	var item: Dictionary = state.catalog[item_id]

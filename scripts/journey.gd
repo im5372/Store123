@@ -10,7 +10,7 @@ const FIELDS := {
 	"joint":["rng","pending","taught"],
 	"story":["rng","chain","chains","spoken","requests","delivered","inbox","last_choice"],
 	"care":["plans","supplied"],
-	"world":["events","alerts","rng","market_day","rates"],
+	"world":["events","alerts","rng","market_day","rates","quotes"],
 	"journal":["entries"],
 	"defense":["preparation","result","rng"]
 }
@@ -244,6 +244,8 @@ func _restore(data: Dictionary) -> bool:
 			s.world.set_market(s)
 			fields.market_day = s.world.market_day
 			fields.rates = s.world.rates
+		if name=="world":
+			fields.get_or_add("quotes",{})
 		for field in FIELDS[name]:
 			var value = fields.get(field)
 			var dest = parts[name][field]
@@ -263,6 +265,14 @@ func _restore(data: Dictionary) -> bool:
 	for id in s.catalog:
 		if not s.world.rates.get(id) is int or s.world.rates[id]<=0:
 			return false
+	for day in s.world.quotes:
+		if not day is int or day<1 or day>s.day or not s.world.quotes[day] is Dictionary:
+			return false
+		for row in s.world.quotes[day].values():
+			for kind in ["buy","merchant","visitor"]:
+				if not row is Dictionary or not row.get(kind) is int or row[kind]<0:
+					return false
+	s.world.record_prices(s)
 	if s.run_id.is_empty() or s.day < 1 or s.day > s.config.invasion_day or s.silver < 0:
 		return false
 	if s.warehouse_level < 0 or s.warehouse_level >= s.config.warehouse_capacities.size():

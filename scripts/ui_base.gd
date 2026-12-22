@@ -46,3 +46,11 @@ func _style_button(button: Button,value: String,primary: bool) -> Button:
 		button.add_theme_color_override(c, Color("#fff5dd"))
 	button.add_theme_color_override("font_disabled_color", Color("#6b5f51"))
 	return button
+
+const RARITY_COLORS := {
+	"일반": Color("#726e65"), "고급": Color("#3b7854"), "희귀": Color("#3f6d9a"),
+	"영웅": Color("#7955a1"), "전설": Color("#a47929")
+}
+
+func _amount(value: float) -> String:
+	return ("%.2f" % value).trim_suffix("0").trim_suffix("0").trim_suffix(".")+"은자"

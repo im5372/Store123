@@ -173,7 +173,8 @@ func side_events() -> void:
 	s.people.hwa.available = 5
 	s.inventory.wound_medicine = 1
 	s.open_shop()
-	check(s.trade("sale","wound_medicine") == "" and s.silver == 340,"fixed visitor price during shortage")
+	check(s.trade("sale","wound_medicine") == "" and s.silver == 300+roundi(60*s.world.rates.wound_medicine/100.0),"visitor price during shortage")
+	check(s.visit.trades.back().price==s.world.quotes[5].wound_medicine.visitor,"visitor trade matches graph")
 
 func _initialize() -> void:
 	side_events()

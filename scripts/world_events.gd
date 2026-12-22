@@ -4,6 +4,7 @@ var definitions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("r
 var market: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/market.json"))
 var market_day := 0
 var rates := {}
+var quotes := {}  # day -> item ID -> actual prices
 var events := {}
 var alerts: Array[String] = []
 var rng := RandomNumberGenerator.new()
@@ -42,6 +43,7 @@ func _change(s,e: Dictionary,status: String,message: String) -> void:
 func cancel(s,id: String,reason: String) -> void:
 	if events.has(id) and not events[id].resolved:
 		_change(s,events[id],"취소",reason)
+		record_prices(s)
 
 # One independent draw per item. Neither catalog order nor opening a menu
 # can advance any of the gameplay streams.
@@ -75,6 +77,14 @@ func morning(s) -> void:
 			if e.disclosure <= s.story.words.relations[tier].information:
 				s.story.notify(e.speaker,e.id,e.id,{"start":e.start,"end":e.end},e.id)
 
+	record_prices(s)
+
+func record_prices(s) -> void:
+	var today := {}
+	for id in s.catalog:
+		today[id] = {"buy":price(s,id),"merchant":resale(s,id),"visitor":s.visitor_price(id)}
+	quotes[s.day] = today
+
 func heard(s,id: String,record: Dictionary) -> void:
 	var e: Dictionary = events[id]
 	e.heard = s.day
@@ -95,8 +105,11 @@ func shortage_applies(s,item: String) -> bool:
 	return active("shortage",s.day) and item in events.shortage.items
 
 func price(s,item: String) -> int:
+	return adjusted(s,item,int(s.catalog[item].buy_price))
+
+func adjusted(s,item: String,base: int) -> int:
 	var event_rate := float(events.shortage.effect.purchase_multiplier) if shortage_applies(s,item) else 1.0
-	return maxi(1,roundi(s.catalog[item].buy_price * rates[item] * event_rate / 100.0))
+	return maxi(1,roundi(base * rates[item] * event_rate / 100.0))
 
 func resale(s,item: String) -> int:
 	var cost := price(s,item)

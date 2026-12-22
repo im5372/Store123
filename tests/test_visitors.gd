@@ -50,18 +50,19 @@ func _initialize() -> void:
 		check(s.current.is_empty(), "invasion lock")
 
 	meet("baek", "iron_sword")
-	s.current.silver = 59
+	var price := s.visitor_price("iron_sword")
+	s.current.silver = price-1
 	blocked("sale", "iron_sword")
 	blocked("sale", "hemostatic_powder")
-	s.current.silver = 70
+	s.current.silver = price+10
 	check(s.trade("sale", "iron_sword") == "", "sale")
-	check(s.silver == 360 and s.current.silver == 10 and s.current.stock.iron_sword == 1 and not s.inventory.has("iron_sword"), "both ledgers")
+	check(s.silver == 300+price and s.current.silver == 10 and s.current.stock.iron_sword == 1 and not s.inventory.has("iron_sword"), "both ledgers")
 	check(s.current.favor == 27 and s.needs().is_empty(), "scaled sale")
 	s.inventory.iron_sword = 1
 	check(s.trade("gift", "iron_sword") == "" and s.current.favor == 27, "no duplicate reward")
 	check(s.trade("gift", "rations") == "" and s.current.favor == 30, "useful")
 	check(s.trade("gift", "cotton_armor") == "" and s.current.favor == 30, "once per visit")
-	check(s.silver == 360 and s.current.silver == 10, "free gifts")
+	check(s.silver == 300+price and s.current.silver == 10, "free gifts")
 	s.adjust_favor(-5)
 	check(s.current.favor == 28, "truncate negative")
 	s.adjust_favor(100)

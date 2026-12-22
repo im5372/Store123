@@ -84,7 +84,7 @@ func _run() -> void:
 	var iron = scene.warehouse_grid.get_child(0)
 	var other = scene.warehouse_grid.get_child(1)
 	check(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec") == 0.25,"tooltip delay")
-	check("철검" in iron.tooltip_text and "일반" in iron.tooltip_text and "60은자" in iron.tooltip_text and "1개" in iron.tooltip_text and scene.state.catalog.iron_sword.description in iron.tooltip_text,"tooltip details")
+	check("철검" in iron.tooltip_text and "일반" in iron.tooltip_text and str(scene.state.visitor_price("iron_sword"))+"은자" in iron.tooltip_text and "1개" in iron.tooltip_text and scene.state.catalog.iron_sword.description in iron.tooltip_text,"tooltip details")
 	check(scene.warehouse_grid.get_child(11).tooltip_text.is_empty(),"blank slot")
 	iron.pressed.emit()
 	other.mouse_entered.emit()
