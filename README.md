@@ -2,7 +2,7 @@
 
 오리지널 무협 경영 로그라이트. 플레이어는 만물상 점주로 강호의 인물들을 후원한다.
 
-## 현재 단계: 프로토타입 7-2·7-3 · 자동 장착과 인물 경제활동
+## 현재 단계: 프로토타입 7-4 · 공급상인 매매와 일일 시세
 
 - Godot 4.x / GDScript / 가로형 1280×720 / Compatibility
 - 날짜, 은자, 창고, 15종 카탈로그, 공급상인 재고 유지, 관심 물품, 창고 확장
@@ -39,6 +39,7 @@ godot --headless --path . --script res://tests/test_visitors.gd
 godot --headless --path . --script res://tests/test_activities.gd
 godot --headless --path . --script res://tests/test_growth.gd
 godot --headless --path . --script res://tests/test_economy.gd
+godot --headless --path . --script res://tests/test_market.gd
 godot --headless --path . --script res://tests/test_interactions.gd
 godot --headless --path . --script res://tests/test_story.gd
 godot --headless --path . --script res://tests/test_world.gd
@@ -51,6 +52,7 @@ godot --headless --path . --quit-after 3
 
 ## 기준 문서
 
+- [7-4단계 시세 계산과 공급상인 거래 기록, 만물상 풍경](docs/prototype-stage-07-4.md)
 - [7-2·7-3단계 장비 개선과 인물별 수입·매출 비교](docs/prototype-stage-07-3.md)
 - [7-1단계 성장 규칙과 후원 전략별 항전 결과](docs/prototype-stage-07-1.md)
 - [6-5단계 만물보감과 가업 적용 및 저장 호환](docs/prototype-stage-06-5.md)
@@ -66,9 +68,8 @@ godot --headless --path . --quit-after 3
 - [4-2단계 변경과 시드 3 플레이 방법](docs/prototype-stage-04-2.md)
 - [5단계 최종 항전 규칙과 결과 다시 보기](docs/prototype-stage-05.md)
 
-## 앞으로
+## 구현 범위
 
-황금만물상, 청죽만물상, 천하제일 만물상 배경 일러스트 추가
 
 현재는 기능 검증용 UI이며 아이템 이미지, 음악, 최종 전투 연출은 포함하지 않는다.
 
@@ -78,6 +79,6 @@ godot --headless --path . --quit-after 3
 
 ## 기본 그래픽 설정
 
-`data/visuals.json`의 `background`가 현재 배경 ID다. 기본값은 `basic`이며 배경 목록에 이름, 경로, 기본 제공 여부를 함께 둔다. 배경 선택과 해금 저장은 아직 지원하지 않는다.
+`data/visuals.json`의 `background`가 현재 배경 ID다. 기본값은 `basic`이며 배경 목록에 이름, 경로, 기본 제공 여부를 함께 둔다. 만물보감에서 선택한 풍경은 영구 기록에 저장되며 준비 화면, 로비와 영업 화면에 적용된다.
 
 인물별 `body`와 `portrait`는 원본 PNG의 왼쪽 위를 기준으로 한 [x, y, 너비, 높이] 픽셀 영역이다. 투명 여백을 제외한 전신과 상반신을 같은 파일에서 가져온다. `height`와 `floor`는 거래 화면 초상 영역의 높이에 대한 그림 높이와 발 위치의 비율이다. 결말 전용 이미지가 생기면 `data/endings.json`의 해당 `image`에 경로를 입력한다.

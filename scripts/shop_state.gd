@@ -22,6 +22,7 @@ var day: int = 1
 var silver: int = 0
 var warehouse_level: int = 0
 var inventory: Dictionary = {}
+var supplier_trades := []
 var supplier_stock: Dictionary = {}
 var new_today: Dictionary = {}
 var interest_id: String = ""
@@ -55,6 +56,7 @@ func new_run(seed_value: int = -1) -> void:
 	silver = int(config.initial_silver)
 	warehouse_level = 0
 	inventory = config.initial_inventory.duplicate(true)
+	supplier_trades = []
 	supplier_stock.clear()
 	new_today.clear()
 	interest_id = ""
@@ -163,16 +165,39 @@ func purchase_error(item_id: String, quantity: int = 1) -> String:
 func buy(item_id: String, quantity: int = 1) -> bool:
 	if purchase_error(item_id, quantity) != "":
 		return false
-	var cost := world.price(self,item_id) * quantity
-	silver -= cost
+	var unit := world.price(self,item_id)
+	silver -= unit * quantity
 	inventory[item_id] = int(inventory.get(item_id, 0)) + quantity
-	if not current.is_empty():
-		_propose()
 	if item_id == "century_herb":
 		world.events.herbs.special_stock -= quantity
 	else:
 		supplier_stock[item_id] = int(supplier_stock[item_id]) - quantity
+	_supplier_trade("buy",item_id,quantity,unit)
 	return true
+
+func sell_to_supplier(item_id: String,quantity := 1) -> bool:
+	if invasion_reached() or (opened and current.is_empty()) or not catalog.has(item_id):
+		return false
+	if quantity<=0 or inventory.get(item_id,0)<quantity:
+		return false
+	var unit := world.resale(self,item_id)
+	inventory[item_id] -= quantity
+	if inventory[item_id]==0:
+		inventory.erase(item_id)
+	if catalog[item_id].supplier_eligible:
+		supplier_stock[item_id] = int(supplier_stock.get(item_id,0))+quantity
+	silver += unit*quantity
+	_supplier_trade("sell",item_id,quantity,unit)
+	return true
+
+func _supplier_trade(action: String,id: String,quantity: int,unit: int) -> void:
+	var sequence := 0
+	for entry in journal.entries.values():
+		sequence += entry.lines.size()
+	supplier_trades.append({"day":day,"item":id,"name":catalog[id].name,"quantity":quantity,
+		"action":action,"unit":unit,"total":unit*quantity,"balance":silver,"sequence":sequence})
+	if not current.is_empty():
+		_propose()
 
 func next_upgrade_cost() -> int:
 	if warehouse_level >= config.upgrade_costs.size():

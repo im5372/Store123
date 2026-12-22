@@ -331,6 +331,16 @@ func timeline(r: Dictionary) -> Array:
 			if line.source in ["판매","교환","선물"]:
 				title = line.source+"   ·   "+title
 			days.get_or_add(line.day,[]).append({"order":line.get("sequence",0),"text":title})
+	# Trades occurring between two public entries share a sequence number.
+	# Use the ledger index as the tie breaker, including repeat sales.
+	var trades: Array = r.get("supplier_trades",[])
+	for i in trades.size():
+		var trade: Dictionary = trades[i]
+		var side := "매입" if trade.action=="buy" else "판매"
+		var caption := "공급상인 %s   ·   %s ×%d   ·   단가 %d은자   ·   합계 %d은자   ·   잔액 %d은자" % [
+			side,trade.name,trade.quantity,trade.unit,trade.total,trade.balance]
+		var order: float = trade.sequence-1+(i+1.0)/(trades.size()+1)
+		days.get_or_add(trade.day,[]).append({"order":order,"text":caption})
 	var last := []
 	last.append("최종 항전   ·   "+endings[r.ending].title+"   ·   "+_summary(r))
 	for p in r.roster.values():

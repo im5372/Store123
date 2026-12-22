@@ -138,16 +138,18 @@ func screens(j: Journey) -> void:
 		if "거상" in label.text:
 			shown = true
 	check(shown and slot()._profile().title=="merchant","honor visible and persisted")
-	# Simulate a newly installed texture with an existing asset in memory only.
-	var path: String = j.legacy.visuals.config.backgrounds.basic.path
-	j.legacy.visuals.config.backgrounds.gold.path = path
-	ui.visuals.config.backgrounds.gold.path = path
-	check(j.select("backgrounds","gold"),"available unlocked scenery")
-	ui._show_lobby(false)
-	check(ui.visuals.config.background=="gold" and ui.lobby.find_child("Background",true,false).texture.resource_path==path,"lobby background")
-	ui.lobby.enter.pressed.emit()
-	ui._advance()
-	check(ui.guest.find_child("Background",true,false).texture.resource_path==path,"visitor background")
+	j.legacy.visuals.config.backgrounds.gold.path = ui.visuals.config.backgrounds.gold.path
+	for id in ["gold","bamboo","grand"]:
+		var path: String = ui.visuals.config.backgrounds[id].path
+		check(j.select("backgrounds",id),"available unlocked scenery "+id)
+		var restored := slot()
+		check(restored.resume() and restored._profile().background==id,"persist "+id)
+		ui._show_lobby(false)
+		check(ui.lobby.find_child("Background",true,false).texture.resource_path==path,"lobby "+id)
+		ui.lobby.enter.pressed.emit()
+		if not j.state.opened:
+			ui._advance()
+		check(ui.guest.find_child("Background",true,false).texture.resource_path==path,"visitor "+id)
 	ui.queue_free()
 	await process_frame
 

@@ -4,13 +4,13 @@ const Shop = preload("res://scripts/shop_state.gd")
 const VERSION := 1
 const FIELDS := {
 	"shop":["run_id","medical_contribution","day","silver","warehouse_level","inventory",
-		"supplier_stock","new_today","interest_id","interest_checked_day","people","priority",
+		"supplier_trades","supplier_stock","new_today","interest_id","interest_checked_day","people","priority",
 		"queue","current","opened","total","visit","rng"],
 	"activities":["rng","contest_rng","tournament","last_day","last_morning","broken_day","reports","reported"],
 	"joint":["rng","pending","taught"],
 	"story":["rng","chain","chains","spoken","requests","delivered","inbox","last_choice"],
 	"care":["plans","supplied"],
-	"world":["events","alerts","rng"],
+	"world":["events","alerts","rng","market_day","rates"],
 	"journal":["entries"],
 	"defense":["preparation","result","rng"]
 }
@@ -236,6 +236,13 @@ func _restore(data: Dictionary) -> bool:
 		var fields = data.systems.get(name)
 		if not fields is Dictionary:
 			return false
+		# Older slots predate both the market and the independent supplier ledger.
+		if name=="shop":
+			fields.get_or_add("supplier_trades",[])
+		elif name=="world" and not fields.has("market_day") and not fields.has("rates"):
+			s.world.set_market(s)
+			fields.market_day = s.world.market_day
+			fields.rates = s.world.rates
 		for field in FIELDS[name]:
 			var value = fields.get(field)
 			var dest = parts[name][field]
@@ -250,6 +257,11 @@ func _restore(data: Dictionary) -> bool:
 				dest.assign(value)
 			else:
 				parts[name][field] = value
+	if s.world.market_day!=s.day:
+		return false
+	for id in s.catalog:
+		if not s.world.rates.get(id) is int or s.world.rates[id]<=0:
+			return false
 	if s.run_id.is_empty() or s.day < 1 or s.day > s.config.invasion_day or s.silver < 0:
 		return false
 	if s.warehouse_level < 0 or s.warehouse_level >= s.config.warehouse_capacities.size():

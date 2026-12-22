@@ -97,6 +97,7 @@ func links() -> void:
 	s.story.sync_patients(s)
 	check(plan.request.state=="해결","recovery propagates")
 	s.day = 6
+	s.world.set_market(s)
 	s.people.jang.stock.basic_sword_manual = 1
 	s.story.promise(s)
 	s.activities.joint.rules.care.chance = 0
@@ -107,6 +108,7 @@ func links() -> void:
 	check(is_same(s.story.chain,s.story.chains[s.story.chain.id]),"shared chain")
 	check(is_same(s.activities.joint.pending,s.people.jang.activity) and is_same(s.people.baek.activity,s.people.jang.activity),"shared schedule")
 	s.day = 7
+	s.world.set_market(s)
 	s.activities.joint.process_day(s)
 	check(s.story.chain.state in ["성공","실패"] and is_same(s.people.baek.history.back(),s.people.jang.history.back()),"single resolution")
 

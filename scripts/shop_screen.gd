@@ -17,6 +17,7 @@ var interest_select: OptionButton
 var next_button: Button
 var expand_button: Button
 var status_label: Label
+var sell_supplier: Button
 var selected_label: Label
 const Journey = preload("res://scripts/journey.gd")
 var journey: Journey
@@ -67,7 +68,7 @@ func _ready() -> void:
 	selected = saved.get("selected","")
 	shopping = saved.get("shopping",false)
 	interest_select.select(state.supplier_ids().find(state.interest_id)+1)
-	_refresh(saved.get("message","공급상인에게 필요한 물품을 매입해 보자."))
+	_refresh(saved.get("message","공급상인과 물품을 사고팔 수 있어."))
 	if journey != null:
 		_show_lobby(false)
 		if journey.error != "":
@@ -270,6 +271,9 @@ func _build_ui() -> void:
 	selected_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selected_label.custom_minimum_size.y = 55
 	left_col.add_child(selected_label)
+	sell_supplier = _button("공급상인에게 판매",true)
+	sell_supplier.pressed.connect(_sell_supplier)
+	left_col.add_child(sell_supplier)
 	expand_button = _button("")
 	expand_button.pressed.connect(_on_expand)
 	left_col.add_child(expand_button)
@@ -351,6 +355,9 @@ func _refresh(message: String,change := 0,gain := 0.0) -> void:
 	space_label.text = "창고  %d / %d" % [state.slots_used(), state.capacity()]
 	status_label.text = message
 	_refresh_guest(change,gain)
+	sell_supplier.visible = supplier.visible
+	sell_supplier.disabled = true
+	sell_supplier.text = "공급상인에게 판매할 물품을 선택하세요"
 	_refresh_records()
 	if selected != "":
 		_show_item(selected,false)
@@ -393,7 +400,7 @@ func _refresh_inventory() -> void:
 			var item: Dictionary = state.catalog[slot.item_id]
 			var border: Color = RARITY_COLORS[item.rarity]
 			b.text = "%s\n× %d" % [item.name, slot.quantity]
-			b.tooltip_text = "%s · %s\n기본 판매가 %d은자 · 보유 %d개\n%s" % [
+			b.tooltip_text = "%s · %s\n방문객 판매가 %d은자 · 보유 %d개\n%s" % [
 				item.name,item.rarity,item.sell_price,state.inventory[slot.item_id],item.description]
 			b.set_meta("item",slot.item_id)
 			b.toggle_mode = true
@@ -426,8 +433,10 @@ func _refresh_supplier() -> void:
 		labels.add_child(_label(title, 19, RARITY_COLORS[item.rarity]))
 		var price := state.world.price(state,item_id)
 		var delta := price - int(item.buy_price)
-		var change := " (+%d)" % delta if delta > 0 else ""
-		labels.add_child(_label("재고 %d개 · %d은자%s%s" % [qty, price, change, new_tag], 16, Color("#ad421c") if delta else MUTED))
+		var change := "▲ %d" % delta if delta>0 else ("▼ %d" % -delta if delta<0 else "기준가")
+		var color := Color("#ad421c") if delta>0 else (GREEN if delta<0 else MUTED)
+		var reason := " · 약재 품귀" if state.world.shortage_applies(state,item_id) else ""
+		labels.add_child(_label("재고 %d개 · 매입 %d은자  %s%s%s" % [qty,price,change,reason,new_tag],16,color))
 		row.add_child(labels)
 		var buy_button := _button("매입")
 		buy_button.custom_minimum_size = Vector2(76, 48)
@@ -448,9 +457,17 @@ func _show_item(item_id: String, persist := true) -> void:
 	for slot in warehouse_grid.get_children():
 		if slot.toggle_mode:
 			slot.set_pressed_no_signal(slot.get_meta("item") == selected)
-	selected_label.text = "%s · %s · 판매가 %d은자 · 보유 %d개\n%s" % [item.name, item.rarity, int(item.sell_price), int(state.inventory.get(item_id, 0)), item.description]
+	sell_supplier.disabled = state.inventory.get(item_id,0)<=0 or state.invasion_reached()
+	sell_supplier.text = "공급상인에게 1개 판매  ·  %d은자" % state.world.resale(state,item_id)
+	selected_label.text = "%s · %s · 방문객 판매가 %d은자 · 보유 %d개\n%s" % [item.name, item.rarity, int(item.sell_price), int(state.inventory.get(item_id, 0)), item.description]
 
 	if persist:
+		_save()
+
+func _sell_supplier() -> void:
+	if supplier.visible and state.sell_to_supplier(selected):
+		var trade: Dictionary = state.supplier_trades.back()
+		_refresh("공급상인에게 %s 1개 판매 · %d은자 수령" % [trade.name,trade.total])
 		_save()
 
 func _on_buy(item_id: String) -> void:
@@ -508,7 +525,7 @@ func _advance() -> void:
 
 func _toggle() -> void:
 	shopping = not shopping
-	_refresh("매입 후 응대로 돌아갈 수 있어." if shopping else "응대를 계속하자.")
+	_refresh("공급상인과 매매 후 응대로 돌아갈 수 있어." if shopping else "응대를 계속하자.")
 	_save()
 
 func _trade(action: String) -> void:

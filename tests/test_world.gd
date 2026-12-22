@@ -16,8 +16,14 @@ func close() -> void:
 		check(s.visit.lines.size() + int(s.visit.get("ask","") != "") <= 2, "dialogue limit")
 		s.finish_visit()
 
-func prices() -> void:
+func neutral_run() -> void:
 	s.new_run(3)
+	s.world.market.daily_percent = [100]
+	for id in s.catalog:
+		s.world.rates[id] = 100
+
+func prices() -> void:
+	neutral_run()
 	var e: Dictionary = s.world.events.shortage
 	check(e.start == 5 and e.end == 7, "demo dates")
 	s.supplier_stock.wound_medicine = 10
@@ -46,7 +52,7 @@ func prices() -> void:
 		if line.event == "shortage":
 			dates.append(line.day)
 	check(dates == [3,5,8] and e.status == "종료", "one report plus start and end")
-	s.new_run(3)
+	neutral_run()
 	check(s.world.price(s,"wound_medicine") == 25 and s.world.events.shortage.heard == 0 and s.journal.entries.is_empty(),"reset")
 	s.people.hwa.available = 11
 	for day in range(1,9):
@@ -55,7 +61,7 @@ func prices() -> void:
 			check(s.world.price(s,"wound_medicine") == 38,"no speaker required")
 		s.next_day()
 	check(not s.journal.entries.has("hwa") and s.world.events.shortage.occurred,"private history")
-	s.new_run(3)
+	neutral_run()
 	s.world.cancel(s,"shortage","공급 회복")
 	for day in range(1,7):
 		close()

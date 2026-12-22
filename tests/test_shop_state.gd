@@ -39,7 +39,7 @@ func _initialize() -> void:
 	var old_silver := s.silver
 	var old_qty := int(s.inventory["iron_sword"])
 	check(s.buy("iron_sword"), "valid buy")
-	check(s.silver == old_silver - 40 and int(s.inventory["iron_sword"]) == old_qty + 1 and int(s.supplier_stock["iron_sword"]) == 2, "atomic debit, credit and stock")
+	check(s.silver == old_silver - s.world.price(s,"iron_sword") and int(s.inventory["iron_sword"]) == old_qty + 1 and int(s.supplier_stock["iron_sword"]) == 2, "atomic debit, credit and stock")
 	check(not s.buy("iron_sword", 3), "not enough stock")
 	check(not s.buy("iron_sword", 0) and not s.buy("missing"), "invalid quantity and id")
 	s.silver = 0

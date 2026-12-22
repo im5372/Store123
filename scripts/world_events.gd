@@ -1,6 +1,9 @@
 extends RefCounted
 ## Scheduled facts exist independently of visits. Dates include both endpoints.
 var definitions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_events.json"))
+var market: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/market.json"))
+var market_day := 0
+var rates := {}
 var events := {}
 var alerts: Array[String] = []
 var rng := RandomNumberGenerator.new()
@@ -40,7 +43,21 @@ func cancel(s,id: String,reason: String) -> void:
 	if events.has(id) and not events[id].resolved:
 		_change(s,events[id],"취소",reason)
 
+# One independent draw per item. Neither catalog order nor opening a menu
+# can advance any of the gameplay streams.
+func set_market(s) -> void:
+	if market_day == s.day:
+		return
+	market_day = s.day
+	rates = {}
+	var stream := RandomNumberGenerator.new()
+	var choices: Array = market.daily_percent
+	for id in s.catalog:
+		stream.seed = hash([s.rng.seed,"market",market_day,id])
+		rates[id] = int(choices[stream.randi_range(0,choices.size()-1)])
+
 func morning(s) -> void:
+	set_market(s)
 	alerts.clear()
 	for e in events.values():
 		if e.resolved:
@@ -74,11 +91,16 @@ func special_stock(item: String,day: int) -> int:
 		return events.herbs.get("special_stock",0)
 	return 0
 
+func shortage_applies(s,item: String) -> bool:
+	return active("shortage",s.day) and item in events.shortage.items
+
 func price(s,item: String) -> int:
-	var base := int(s.catalog[item].buy_price)
-	if active("shortage",s.day) and item in events.shortage.items:
-		return roundi(base * events.shortage.effect.purchase_multiplier)
-	return base
+	var event_rate := float(events.shortage.effect.purchase_multiplier) if shortage_applies(s,item) else 1.0
+	return maxi(1,roundi(s.catalog[item].buy_price * rates[item] * event_rate / 100.0))
+
+func resale(s,item: String) -> int:
+	var cost := price(s,item)
+	return mini(cost-1,floori(cost * market.resale_percent / 100.0))
 
 func activity_result(s,id: String,p: Dictionary,text: String) -> void:
 	var e: Dictionary = events[id]

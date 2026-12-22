@@ -70,7 +70,7 @@ func purchase() -> void:
 		check(not s.buy(HERB) and not s.supplier_ids().has(HERB),"not scheduled stock")
 		s.day = 4
 		s.world.morning(s)
-		var price := 195 if shortage else 130
+		var price := roundi((195 if shortage else 130)*s.world.rates[HERB]/100.0)
 		s.silver = price-1
 		check(not s.buy(HERB) and s.world.special_stock(HERB,4)==1,"insufficient funds")
 		s.silver = price

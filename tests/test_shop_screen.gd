@@ -182,6 +182,18 @@ func _run() -> void:
 	root.add_child(scene)
 	await process_frame
 	check(scene.state.day == 1 and scene.warehouse_grid.get_child_count() == 12 and not scene.next_button.disabled, "restart refreshes UI")
+	scene._show_item("iron_sword")
+	var quote: int = scene.state.world.resale(scene.state,"iron_sword")
+	check(scene.sell_supplier.visible and str(quote)+"은자" in scene.sell_supplier.text,"supplier quote")
+	scene.sell_supplier.pressed.emit()
+	check(scene.state.silver==300+quote and scene.sell_supplier.disabled and "보유 0개" in scene.selected_label.text,"last sale")
+	scene._advance()
+	check(not scene.sell_supplier.visible,"visitor mode")
+	scene._toggle()
+	scene._show_item("rations")
+	check(scene.sell_supplier.visible and not scene.sell_supplier.disabled,"visitor shopping")
+	scene.sell_supplier.pressed.emit()
+	check(scene.state.inventory.rations==2 and scene.state.supplier_trades.size()==2,"sale during visit")
 	scene.queue_free()
 	await process_frame
 	print("ShopScreen checks: %d, failures: %d" % [checks, failures])
