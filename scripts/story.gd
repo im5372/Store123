@@ -84,6 +84,9 @@ func activity_news(s,p: Dictionary,activity: Dictionary,ok: bool,result: String)
 					for trade in visit.trades:
 						if trade.given == "saber":
 							method = trade.action
+			for source in activity.get("supporters",[]):
+				if source.item=="saber" and source.method=="delivery":
+					method = "delivery"
 			data.blade = words.sources.blade[method]
 		"gather":
 			if ok:
@@ -335,6 +338,9 @@ func speak(s) -> void:
 				chain.thanked = true
 			if note.kind in ["success","failure","thanks","reward"]:
 				chain.steps.append({"day":s.day,"state":"후속 전달","type":note.kind})
+	if lines.size()<limit and s.delivery.acknowledge(p.id):
+		lines.append(s.delivery.rules.thanks[p.id])
+		s.journal._log(entry,s.day,"대화",lines.back())
 	if "장비 개선" in visit.purposes and limit == 2 and lines.size() < limit:
 		lines.append(_say(s,"upgrade",{},lines.is_empty()))
 		_record(s,entry)

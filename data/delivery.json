@@ -1,0 +1,16 @@
+{
+  "capacity": 3,
+  "services": {
+    "standard": {"name":"일반 표행","days":3,"fee":10},
+    "express": {"name":"쾌속 표행","days":2,"fee":20},
+    "urgent": {"name":"긴급 표행","days":1,"fee":30}
+  },
+  "road": {"normal":80,"delay":15,"loss":5,"extra_days":1},
+  "away": ["escort","retreat","gather","reunion"],
+  "art": {"background":"res://assets/backgrounds/escort_agency_background.png","actor":"res://assets/characters/cheol_daesan.png"},
+  "thanks": {
+    "baek":"점주님, 표국을 통해 보내 주신 물품은 잘 받았습니다. 감사합니다!",
+    "jang":"점주 양반, 표국에 맡겨 주신 물건은 잘 받았소. 고맙네!",
+    "hwa":"표국을 통해 전해 주신 물품, 감사히 받았어요."
+  }
+}

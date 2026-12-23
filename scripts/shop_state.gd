@@ -9,6 +9,8 @@ var defense: Defense
 var run_id: String
 var medical_contribution := 0
 const World = preload("res://scripts/world_events.gd")
+const Delivery = preload("res://scripts/delivery.gd")
+var delivery := Delivery.new()
 var guild := preload("res://scripts/guild.gd").new()
 var world: World
 const Story = preload("res://scripts/story.gd")
@@ -72,6 +74,7 @@ func new_run(seed_value: int = -1) -> void:
 	activities = Activities.new()
 	story = Story.new()
 	story.setup(self)
+	delivery = Delivery.new()
 	guild = preload("res://scripts/guild.gd").new()
 	world = World.new()
 	world.setup(self)
@@ -99,8 +102,9 @@ func next_day() -> bool:
 	if invasion_reached() or not opened or not current.is_empty():
 		return false
 	day += 1
-	activities.morning(self)
 	world.morning(self)
+	delivery.morning(self)
+	activities.morning(self)
 	opened = false
 	total = 0
 	if not invasion_reached():
@@ -417,9 +421,12 @@ func decline() -> void:
 		visit.offer = {}
 
 func adjust_favor(base: int) -> void:
-	var profile: Dictionary = profiles[current.id]
+	_favor(current,base)
+
+func _favor(p: Dictionary,base: int) -> void:
+	var profile: Dictionary = profiles[p.id]
 	var change := int(base * float(profile.gain if base >= 0 else profile.loss))
-	current.favor = clampi(current.favor + change, 0, 100)
+	p.favor = clampi(p.favor + change, 0, 100)
 
 func tier(favor: int) -> int:
 	return 0 if favor < 40 else (1 if favor < 80 else 2)
@@ -433,15 +440,8 @@ func trade(action: String, item: String) -> String:
 		return "진행 중인 거래가 없어."
 	if not catalog.has(item) or inventory.get(item, 0) <= visit.received.get(item, 0):
 		return "보유 수량 부족 또는 이번 방문에서 받은 물품이야."
-	var request := {}
-	for pending in current.requests:
-		if pending.get("state","") in ["해결","물품 확보","취소","종료"]:
-			continue
-		if _missing(pending, current.stock).has(item):
-			request = pending
-			break
+	var request := pending_request(current,item)
 	var required := not request.is_empty()
-	var useful: bool = item in profiles[current.id].useful
 	var price := 0
 	var take := ""
 	var after := inventory.duplicate()
@@ -457,7 +457,7 @@ func trade(action: String, item: String) -> String:
 			return "사용할 수 없는 장비야."
 		if not improving and ((weapon and equipped.weapon!="") or (armor and equipped.armor!="")):
 			return "이미 충분한 장비를 갖추고 있어."
-		if not required and not improving and not weapon and (not useful or current.stock.get(item, 0) > 0):
+		if not required and not improving and not weapon and (item not in profiles[current.id].useful or current.stock.get(item, 0) > 0):
 			return "구매할 의사가 없어."
 		price = visitor_price(item)
 		if current.silver < price:
@@ -482,7 +482,6 @@ func trade(action: String, item: String) -> String:
 	inventory = after
 	silver += price
 	current.silver -= price
-	current.stock[item] = int(current.stock.get(item, 0)) + 1
 	if take != "":
 		current.stock[take] -= 1
 		if take != "century_herb" and not current.sources.get(take,[]).is_empty():
@@ -492,43 +491,62 @@ func trade(action: String, item: String) -> String:
 		visit.received[take] = int(visit.received.get(take, 0)) + 1
 	# Both directions are locked by item type for the units just received.
 	visit.sent[item] = int(visit.sent.get(item, 0)) + 1
-	var before: int = current.favor
-	var solved := required and _missing(request, current.stock).is_empty()
-	if required:
-		story.progress(self,current,request)
-	if solved:
-		if request.get("kind","") == "" and not request.get("injured_only",false):
-			request.state = "해결"
-		current.requests.erase(request)
-		current.resolved.append({"day":day, "request":request, "item":item})
-		adjust_favor(10 if action == "gift" else 5)
-	elif not required and useful and action == "gift" and not visit.bonus:
-		visit.bonus = true
-		adjust_favor(2)
-	visit.trades.append({"action":action, "given":item, "taken":take, "price":price, "favor":current.favor - before})
-	var record: Dictionary = visit.trades.back()
-	record.event = request.get("event","")
-	current.sources.get_or_add(item,[]).append({"day":day,"method":action,"item":item,"recipient":current.id,"event":record.event})
-	if current.id == "hwa":
-		story.care.receive(self,record)
-		if take != "" and take != "century_herb":
-			story.care.consume(take,1)
-	record.acquired = solved and request.state == "물품 확보"
-	if solved and request.get("kind","") == "mentor":
-		story.supplied(self,record)
-	for pending in current.requests.duplicate():
-		if _missing(pending,current.stock).is_empty():
-			pending.state = "물품 확보"
-			current.requests.erase(pending)
-	if current.id == "hwa":
-		story.sync_patients(self)
-	economy.received(self,record,required,old)
+	var record := receive_item(current,item,action,request,old,visit,take,price)
+	visit.trades.append(record)
+	var solved: bool = record.solved
 	journal.trade(self, record, solved)
 	story.request_line(self)
 	if solved:
 		story.reaction(self,request)
 	_propose()
 	return ""
+
+func pending_request(p: Dictionary,item: String) -> Dictionary:
+	var request := {}
+	for pending in p.requests:
+		if pending.get("state","") in ["해결","물품 확보","취소","종료"]:
+			continue
+		if _missing(pending, p.stock).has(item):
+			request = pending
+			break
+	return request
+
+# Shared receipt after validation. Transport has no visit, payment or barter.
+func receive_item(p: Dictionary,item: String,action: String,request: Dictionary,old: Dictionary,allowance: Dictionary,take := "",price := 0) -> Dictionary:
+	var required := not request.is_empty()
+	var useful: bool = item in profiles[p.id].useful
+	p.stock[item] = int(p.stock.get(item,0))+1
+	var before: int = p.favor
+	var solved := required and _missing(request, p.stock).is_empty()
+	if required:
+		story.progress(self,p,request)
+	if solved:
+		if request.get("kind","") == "" and not request.get("injured_only",false):
+			request.state = "해결"
+		p.requests.erase(request)
+		p.resolved.append({"day":day, "request":request, "item":item})
+		_favor(p,10 if action in ["gift","delivery"] else 5)
+	elif not required and useful and action in ["gift","delivery"] and not allowance.bonus:
+		allowance.bonus = true
+		_favor(p,2)
+	var record := {"action":action, "given":item, "taken":take, "price":price, "favor":p.favor - before,"solved":solved}
+	record.event = request.get("event","")
+	p.sources.get_or_add(item,[]).append({"day":day,"method":action,"item":item,"recipient":p.id,"event":record.event})
+	if p.id == "hwa":
+		story.care.receive(self,record)
+		if take != "" and take != "century_herb":
+			story.care.consume(take,1)
+	record.acquired = solved and request.state == "물품 확보"
+	if solved and request.get("kind","") == "mentor":
+		story.supplied(self,record)
+	for pending in p.requests.duplicate():
+		if _missing(pending,p.stock).is_empty():
+			pending.state = "물품 확보"
+			p.requests.erase(pending)
+	if p.id == "hwa":
+		story.sync_patients(self)
+	economy.received(self,p,record,required,old)
+	return record
 
 func start_defense() -> Dictionary:
 	if not invasion_reached():

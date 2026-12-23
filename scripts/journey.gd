@@ -11,6 +11,7 @@ const FIELDS := {
 	"story":["rng","chain","chains","spoken","requests","delivered","inbox","last_choice"],
 	"care":["plans","supplied"],
 	"world":["events","alerts","rng","market_day","rates","quotes"],
+	"delivery":["orders"],
 	"guild":["records","offers","offer_day"],
 	"journal":["entries","announcements"],
 	"defense":["preparation","result","rng"]
@@ -30,7 +31,7 @@ var recovered := false
 
 func systems(s: Shop) -> Dictionary:
 	return {"shop":s,"activities":s.activities,"joint":s.activities.joint,"story":s.story,
-		"care":s.story.care,"guild":s.guild,"world":s.world,"journal":s.journal,"defense":s.defense}
+		"care":s.story.care,"delivery":s.delivery,"guild":s.guild,"world":s.world,"journal":s.journal,"defense":s.defense}
 
 func snapshot() -> Dictionary:
 	var parts := systems(state)
@@ -233,6 +234,7 @@ func _restore(data: Dictionary) -> bool:
 	s.journal = Shop.Journal.new()
 	s.defense = Shop.Defense.new()
 	var migrate: bool = data.systems.get("journal") is Dictionary and not data.systems.journal.has("announcements")
+	data.systems.get_or_add("delivery",{"orders":[]})
 	data.systems.get_or_add("guild",{"records":[],"offers":[],"offer_day":0})
 	var parts := systems(s)
 	for name in FIELDS:

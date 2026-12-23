@@ -7,6 +7,7 @@
 - [시세첩](docs/prototype-stage-07-4.md#시세첩)에서 매입가와 거래 상대별 판매가, 구매분 평균 원가 및 차익 비교
 - [강호여정도](docs/route.md)에서 공개 일정, 확인한 사건, 인물에게 들은 풍문 조회
 - [개방](docs/guild.md)에서 곽삼에게 인물 근황, 시세 전망, 강호 동향과 희귀 기연 정보 구매
+- [천하표국](docs/delivery.md)에서 만난 인물과 개방에서 확인한 인물에게 물품 발송 및 반송품 회수
 - Godot 4.x / GDScript / 가로형 1280×720 / Compatibility
 - 날짜, 은자, 창고, 15종 카탈로그, 공급상인 재고 유지, 관심 물품, 창고 확장
 - 백운·장무진·화진 방문, 판매·교환·선물 및 호감도
@@ -46,6 +47,7 @@ godot --headless --path . --script res://tests/test_market.gd
 godot --headless --path . --script res://tests/test_market_book.gd
 godot --headless --path . --script res://tests/test_route.gd
 godot --headless --path . --script res://tests/test_guild.gd
+godot --headless --path . --script res://tests/test_delivery.gd
 godot --headless --path . --script res://tests/test_interactions.gd
 godot --headless --path . --script res://tests/test_story.gd
 godot --headless --path . --script res://tests/test_world.gd

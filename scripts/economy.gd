@@ -73,8 +73,7 @@ func spare(p: Dictionary,sent: Dictionary,give: String) -> String:
 			return item
 	return ""
 
-func received(s,record: Dictionary,required: bool,old: Dictionary) -> void:
-	var p: Dictionary = s.current
+func received(s,p: Dictionary,record: Dictionary,required: bool,old: Dictionary) -> void:
 	var item: String = record.given
 	p.equipment = equipment(p)
 	var points := 0

@@ -137,4 +137,31 @@ func ledger(s) -> Dictionary:
 			entry.status_day = r.day
 			entry.need = r.report.need
 			entry.need_day = r.day
+	for o in s.delivery.orders:
+		if not o.get("unmet",false) or not result.has(o.target):
+			continue
+		var lines: Array = result[o.target].lines
+		var at := 0
+		while at<lines.size() and (lines[at].day<o.arrival or (lines[at].day==o.arrival and lines[at].source=="표국 배송")):
+			at += 1
+		lines.insert(at,{"day":o.arrival,"source":"표국 배송","text":o.message,"event":o.id})
 	return result
+
+func delivery(s,p: Dictionary,o: Dictionary) -> void:
+	o.message = "천하표국을 통해 %s 전달"%o.summary
+	for effect in o.effects:
+		if effect.solved:
+			o.message += " · "+s.catalog[effect.given].name+(" 확보" if effect.acquired else " 요청 해결")
+	if not entries.has(p.id):
+		o.unmet = true
+		return
+	var entry: Dictionary = entries[p.id]
+	_log(entry,s.day,"표국 배송",o.message,o.id)
+	for effect in o.effects:
+		if effect.solved and not effect.acquired:
+			entry.resolved.append(s.catalog[effect.given].name)
+	entry.favor = p.favor
+	entry.relation = s.story.words.relations[s.tier(p.favor)].name
+	entry.progress = p.progress
+	entry.equipment = p.equipment.duplicate(true)
+	_request(s,entry,p)

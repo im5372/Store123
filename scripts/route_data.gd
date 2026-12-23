@@ -54,6 +54,14 @@ func build(s) -> void:
 				rumor.status = row.source
 		days.get_or_add(row.day,[]).append(row)
 	_purchases(s)
+	for o in s.delivery.orders:
+		var detail: String = "%s · %s"%[o.name,o.summary]
+		for step in o.steps:
+			schedule(step.day,step.day,step.title,"천하표국",detail+(" · "+step.reason if step.reason!="" else ""))
+		var stop: int = o.get("finished",o.eta)
+		schedule(o.start+1,stop-1,"배송 중","천하표국",detail)
+		if not o.processed:
+			schedule(o.eta,o.eta,"수령 예정","천하표국",detail)
 
 func _add(facts: Dictionary,line: Dictionary,actor: String) -> void:
 	var source: String = line.source

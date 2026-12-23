@@ -59,6 +59,7 @@ func prepare(s) -> void:
 		"participants":attending,"absent":absent,"ranks":ranks.duplicate(),
 		"medicine":medicine,"medical_grade":med,"medical_status":rules.levels[med],
 		"provisions":supplies,"supply_grade":supply,"supply_status":rules.levels[supply],
+		"deliveries":s.delivery.orders.duplicate(true),
 		"supplier_trades":s.supplier_trades.duplicate(true),
 		"journal":s.journal.entries.duplicate(true),"chains":s.story.chains.duplicate(true),
 		"world":s.world.events.duplicate(true)}

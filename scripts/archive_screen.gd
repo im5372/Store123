@@ -333,6 +333,10 @@ func timeline(r: Dictionary) -> Array:
 			days.get_or_add(line.day,[]).append({"order":line.get("sequence",0),"text":title})
 	# Trades occurring between two public entries share a sequence number.
 	# Use the ledger index as the tie breaker, including repeat sales.
+	for order in r.get("deliveries",[]):
+		for step in order.steps:
+			var text := "천하표국 · %s · %s · %s"%[order.name,order.summary,step.text]
+			days.get_or_add(step.day,[]).append({"order":-0.5 if step.day>order.start else 99999,"text":text})
 	var trades: Array = r.get("supplier_trades",[])
 	for i in trades.size():
 		var trade: Dictionary = trades[i]
