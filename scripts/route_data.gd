@@ -53,6 +53,7 @@ func build(s) -> void:
 				rumor.result = row.text
 				rumor.status = row.source
 		days.get_or_add(row.day,[]).append(row)
+	_purchases(s)
 
 func _add(facts: Dictionary,line: Dictionary,actor: String) -> void:
 	var source: String = line.source
@@ -76,3 +77,30 @@ func _add(facts: Dictionary,line: Dictionary,actor: String) -> void:
 		"minor":trade and event=="" and not " · 요청 해결" in line.text and not " · 물품 확보" in line.text})
 	if actor!="" and actor not in row.people:
 		row.people.append(actor)
+
+func _purchases(s) -> void:
+	var shown := {}
+	for r in s.guild.records:
+		if "강호여정도" not in r.scope:
+			continue
+		if r.kind=="person":
+			var a: Dictionary = r.report.activity
+			if not shown.has(a.key):
+				schedule(a.first,a.last,a.title,"개방",s.profiles[r.target].name+" · 확인된 활동")
+				shown[a.key] = true
+			continue
+		if rumors.has(r.target):
+			rumors[r.target].status = "개방 확인 · "+r.status
+		# A paid schedule replaces duplicate public headlines, retaining the actual text.
+		var until: int = r.last
+		if r.has("cancelled"):
+			until = r.cancelled
+		for day in range(mini(r.first,until),mini(duration,until)+1):
+			var rows: Array = days.get_or_add(day,[])
+			var caption := "제%d~%d일 · %s"%[r.first,r.last,r.status]
+			for row in rows.duplicate():
+				if row.get("id")==r.target and row.source in ["진행 중","종료","취소"]:
+					caption += " · "+row.text
+					rows.erase(row)
+			rows.append({"title":r.title,"text":caption+"\n"+r.text,"origin":"개방",
+				"people":[],"first":r.first,"last":until})

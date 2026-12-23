@@ -115,3 +115,26 @@ func request_news(shop, p: Dictionary, solved: bool, reason: String = "스스로
 	if solved and entry.need != "없음":
 		_log(entry, shop.day, "소식", entry.need + " · " + reason)
 	_request(shop, entry, p)
+
+# Keep the encounter registry separate: buying a dossier grants no future NPC reports.
+func ledger(s) -> Dictionary:
+	var result := entries.duplicate()
+	var copied := {}
+	for r in s.guild.records:
+		if r.kind!="person":
+			continue
+		var entry: Dictionary = result.get_or_add(r.target,{"name":s.profiles[r.target].name,"role":"미조우","lines":[]})
+		if not copied.has(r.target):
+			entry = entry.duplicate(true)
+			result[r.target] = entry
+			copied[r.target] = true
+		var met := entries.has(r.target)
+		var count: int = entries[r.target].lines.size() if met else 0
+		var index: int = entry.lines.size()-count+mini(count,r.position)
+		entry.lines.insert(index,{"day":r.day,"source":"개방","text":r.report.text})
+		if met and count==r.position:
+			entry.status = r.report.status
+			entry.status_day = r.day
+			entry.need = r.report.need
+			entry.need_day = r.day
+	return result

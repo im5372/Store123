@@ -9,6 +9,7 @@ var defense: Defense
 var run_id: String
 var medical_contribution := 0
 const World = preload("res://scripts/world_events.gd")
+var guild := preload("res://scripts/guild.gd").new()
 var world: World
 const Story = preload("res://scripts/story.gd")
 var story: Story
@@ -71,6 +72,7 @@ func new_run(seed_value: int = -1) -> void:
 	activities = Activities.new()
 	story = Story.new()
 	story.setup(self)
+	guild = preload("res://scripts/guild.gd").new()
 	world = World.new()
 	world.setup(self)
 	activities.setup(self)

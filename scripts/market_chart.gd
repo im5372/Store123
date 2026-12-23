@@ -1,6 +1,7 @@
 extends Control
 
 const GREEN := Color("#24695f")
+const FORECAST := Color("#53559d")
 const BROWN := Color("#765a40")
 const GOLD := Color("#ac6027")
 var actual := {}
@@ -84,12 +85,12 @@ func _draw() -> void:
 			last_tick = x
 		if prev==day-1:
 			if day>today:
-				draw_dashed_line(points[prev],point,BROWN,2,6)
+				draw_dashed_line(points[prev],point,FORECAST,2,6)
 			else:
 				draw_line(points[prev],point,GREEN,3,true)
 		prev = day
 	for day in days:
-		var color := GOLD if day==today else (GREEN if day<today else BROWN)
+		var color := GOLD if day==today else (GREEN if day<today else FORECAST)
 		draw_circle(points[day],9 if day==today or day==hovered else 6,color,true,-1,true)
 		draw_circle(points[day],3,Color.WHITE)
 	if points.has(hovered):

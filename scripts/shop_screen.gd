@@ -119,6 +119,7 @@ func _show_lobby(write := true) -> void:
 	visuals.choose(profile.get("background","basic"))
 	_refresh_guest()
 	lobby.build(state,journey.generation,visuals,journey.legacy.rules.titles[profile.get("title","novice")].name)
+	lobby.guild.connect(_guild)
 	lobby.route.connect(_route)
 	lobby.market.connect(_market)
 	lobby.collection.connect(_collection)
@@ -170,34 +171,53 @@ func _return_to_shop() -> void:
 	if reading:
 		_toggle_book()
 
-func _route() -> void:
+func _guild() -> void:
 	var source: Control = lobby if lobby and lobby.visible else shop_margin
+	var view := preload("res://scripts/guild_view.gd").new()
+	add_child(view)
+	source.hide()
+	view.closed.connect(source.show)
+	view.market.connect(func(): _market(view,view.market_item))
+	view.route.connect(_route.bind(view))
+	view.journal.connect(_route_journal.bind(view))
+	view.bought.connect(_guild_paid)
+	view.build(state)
+
+func _guild_paid() -> void:
+	_refresh(status_label.text)
+	if lobby:
+		lobby.stats.text = "보유 은자  %d냥          창고  %d / %d칸" % [state.silver,state.slots_used(),state.capacity()]
+	_save()
+
+func _route(parent_view: Control = null) -> void:
+	var source: Control = parent_view if parent_view else (lobby if lobby and lobby.visible else shop_margin)
 	var view := preload("res://scripts/route_view.gd").new()
 	route_view = view
 	add_child(view)
 	source.hide()
 	view.closed.connect(source.show)
 	view.market.connect(_market.bind(view))
-	view.journal.connect(_route_journal)
+	view.journal.connect(_route_journal.bind(view))
 	view.build(state)
 
-func _route_journal() -> void:
+func _route_journal(view: Control) -> void:
+	route_view = view
 	route_return = {"page":page,"reading":reading}
 	route_view.hide()
 	shop_margin.show()
 	reading = true
 	_refresh_records()
 
-func _market(parent_view: Control = null) -> void:
+func _market(parent_view: Control = null,focus_item := "") -> void:
 	var source: Control = parent_view if parent_view else (lobby if lobby and lobby.visible else shop_margin)
 	var book := preload("res://scripts/market_book.gd").new()
 	add_child(book)
 	source.hide()
 	book.closed.connect(source.show)
-	book.build(state,selected)
+	book.build(state,focus_item if focus_item!="" else selected)
 
 func _open_menu() -> void:
-	menu.popup_centered(Vector2i(360,430))
+	menu.popup_centered(Vector2i(360,490))
 
 func _build_menu() -> void:
 	save_warning = AcceptDialog.new()
@@ -209,7 +229,7 @@ func _build_menu() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation",12)
 	menu.add_child(col)
-	var actions := {"영업으로 돌아가기":_return_to_shop,"강호인연록":_menu_book,"시세첩":_market,"강호여정도":_route,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
+	var actions := {"영업으로 돌아가기":_return_to_shop,"강호인연록":_menu_book,"시세첩":_market,"강호여정도":_route,"개방":_guild,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
 	for title in actions:
 		var button := _button(title,title=="영업으로 돌아가기")
 		button.custom_minimum_size = Vector2(300,54)
@@ -801,7 +821,7 @@ func _refresh_records() -> void:
 	heading.add_theme_constant_override("separation", 12)
 	col.add_child(heading)
 	heading.add_child(_label("강호인연록" if reading else "제%d일  ·  오늘의 강호 소식" % state.day, 26, GREEN))
-	var entries := state.journal.entries
+	var entries := state.journal.ledger(state) if reading else state.journal.entries
 	if reading:
 		if entries.is_empty():
 			col.add_child(_label("아직 만난 인물이 없어.", 20, MUTED))
@@ -810,7 +830,8 @@ func _refresh_records() -> void:
 			page = entries.keys()[0]
 		for id in entries:
 			var tab := _button(entries[id].name, page == id)
-			tab.icon = visuals.character(id,"portrait")
+			if state.journal.entries.has(id):
+				tab.icon = visuals.character(id,"portrait")
 			tab.add_theme_constant_override("icon_max_width",36)
 			tab.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			tab.pressed.connect(_select_page.bind(id))
@@ -818,15 +839,18 @@ func _refresh_records() -> void:
 		var entry: Dictionary = entries[page]
 		var detail := HBoxContainer.new()
 		col.add_child(detail)
-		detail.add_child(visuals.thumbnail(page,76))
+		var met := state.journal.entries.has(page)
+		if met:
+			detail.add_child(visuals.thumbnail(page,76))
 		var facts := VBoxContainer.new()
 		facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail.add_child(facts)
 		facts.add_child(_label("%s   ·   %s" % [entry.name,entry.role],22))
-		_equipment_slots(facts,entry.get("equipment",{}))
-		_gauges(facts,page,entry)
-		facts.add_child(_label("상태  %s (제%d일 확인)       필요 물품  %s (제%d일 확인)" % [entry.status, entry.status_day, entry.need, entry.need_day], 18, MUTED))
+		if met:
+			_equipment_slots(facts,entry.get("equipment",{}))
+			_gauges(facts,page,entry)
+			facts.add_child(_label("상태  %s (제%d일 확인)       필요 물품  %s (제%d일 확인)" % [entry.status, entry.status_day, entry.need, entry.need_day], 18, MUTED))
 	col.add_child(HSeparator.new())
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

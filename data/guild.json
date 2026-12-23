@@ -1,0 +1,12 @@
+{
+  "prices": {"person":20,"market":30,"world":30,"rare":50},
+  "days":3,
+  "rare_percent":35,
+  "world_limit":1,
+  "events":{
+    "road":{"kind":"world","teaser":"산길에서 수상한 움직임이 포착됐습니다.","effect":"호위 중 다치기 쉬운 시기입니다. 길을 떠나기 전에 갑옷을 챙기세요."},
+    "shortage":{"kind":"world","teaser":"약재상들의 움직임이 심상치 않습니다.","effect":"약재를 구하기 어려워 매입가와 판매가가 오릅니다. 필요한 약을 미리 확보하세요."},
+    "herbs":{"kind":"rare","teaser":"약초꾼들이 귀한 풀을 보았다더군요.","effect":"화진이 채집 중 백년영초를 발견할 기회가 늘어납니다."}
+  },
+  "art":{"background":"res://assets/backgrounds/beggars_guild_market.png","actor":"res://assets/characters/gwak_sam.png"}
+}

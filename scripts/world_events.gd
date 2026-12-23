@@ -45,6 +45,7 @@ func cancel(s,id: String,reason: String) -> void:
 	if events.has(id) and not events[id].resolved:
 		_change(s,events[id],"취소",reason)
 		record_prices(s)
+		s.guild.refresh(s)
 
 # One independent draw per item. Neither catalog order nor opening a menu
 # can advance any of the gameplay streams.
@@ -53,11 +54,14 @@ func set_market(s) -> void:
 		return
 	market_day = s.day
 	rates = {}
+	for id in s.catalog:
+		rates[id] = _rate(s,id,market_day)
+
+func _rate(s,id: String,day: int) -> int:
 	var stream := RandomNumberGenerator.new()
 	var choices: Array = market.daily_percent
-	for id in s.catalog:
-		stream.seed = hash([s.rng.seed,"market",market_day,id])
-		rates[id] = int(choices[stream.randi_range(0,choices.size()-1)])
+	stream.seed = hash([s.rng.seed,"market",day,id])
+	return int(choices[stream.randi_range(0,choices.size()-1)])
 
 func morning(s) -> void:
 	set_market(s)
@@ -79,6 +83,7 @@ func morning(s) -> void:
 				s.story.notify(e.speaker,e.id,e.id,{},e.id)
 
 	record_prices(s)
+	s.guild.refresh(s)
 
 func record_prices(s) -> void:
 	var today := {}
@@ -109,8 +114,18 @@ func price(s,item: String) -> int:
 	return adjusted(s,item,int(s.catalog[item].buy_price))
 
 func adjusted(s,item: String,base: int) -> int:
-	var event_rate := float(events.shortage.effect.purchase_multiplier) if shortage_applies(s,item) else 1.0
-	return maxi(1,roundi(base * rates[item] * event_rate / 100.0))
+	return _price(base,rates[item],shortage_applies(s,item))
+
+func _price(base: int,rate: int,shortage: bool) -> int:
+	var multiplier := float(events.shortage.effect.purchase_multiplier) if shortage else 1.0
+	return maxi(1,roundi(base * rate * multiplier / 100.0))
+
+func predict(s,id: String,day: int) -> Dictionary:
+	var event: Dictionary = events.get("shortage",{})
+	var shortage: bool = not event.is_empty() and not event.resolved and event.start<=day and day<=event.end and id in event.items
+	var rate := _rate(s,id,day)
+	var cost := _price(s.catalog[id].buy_price,rate,shortage)
+	return {"buy":cost,"merchant":resale_from(cost),"visitor":_price(s.catalog[id].sell_price,rate,shortage)}
 
 func resale(s,item: String) -> int:
 	var cost := price(s,item)

@@ -5,6 +5,8 @@ const KINDS := {"buy":"매입가","merchant":"상인 판매가","visitor":"인�
 var state
 var selected := ""
 var kind := "buy"
+var legend := _label("━ 실제 시세",16,GREEN)
+var outlook := _label("",16,preload("res://scripts/market_chart.gd").FORECAST)
 var average_cost
 var items := {}
 var tabs := {}
@@ -87,7 +89,12 @@ func build(shop, initial: String) -> void:
 	var summary := HBoxContainer.new()
 	chart.size_flags_vertical = SIZE_EXPAND_FILL
 	right.add_child(chart)
-	right.add_child(average)
+	var legend_row := HBoxContainer.new()
+	right.add_child(legend_row)
+	average.size_flags_horizontal = SIZE_EXPAND_FILL
+	legend_row.add_child(average)
+	legend_row.add_child(legend)
+	legend_row.add_child(outlook)
 	right.add_child(summary)
 	for key in KINDS:
 		var tab := _button(KINDS[key])
@@ -139,4 +146,10 @@ func switch(key: String) -> void:
 	for day in state.world.quotes:
 		if day<=state.day and state.world.quotes[day].has(selected):
 			history[day] = state.world.quotes[day][selected][kind]
-	chart.plot(history,state.day,average_cost)
+	var future: Dictionary = state.guild.forecast(selected,state.day,kind)
+	outlook.text = ""
+	if not future.is_empty():
+		outlook.text = "     ┄┄ 개방 예상"
+		if state.guild.latest("market",selected).changed:
+			outlook.text += " (변경됨)"
+	chart.plot(history,state.day,average_cost,future)
