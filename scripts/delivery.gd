@@ -163,6 +163,7 @@ func _arrive(s,p: Dictionary,o: Dictionary,allowance: Dictionary) -> void:
 	o.arrival = s.day
 	o.status = "전달 완료"
 	_step(o,s.day,o.status)
+	s.activities.reports.append("천하표국이 %s에게 짐을 전했다.  ·  %s"%[o.name,o.summary])
 	for item in o.items:
 		for i in o.items[item]:
 			var request: Dictionary = s.pending_request(p,item)

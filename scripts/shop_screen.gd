@@ -881,4 +881,6 @@ func _refresh_records() -> void:
 		if state.activities.reports.is_empty():
 			lines.add_child(_label("오늘은 새로 전해진 소식이 없어.", 20, MUTED))
 		for report in state.activities.reports:
-			lines.add_child(_label(report, 21))
+			var item := _label(report,21)
+			item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lines.add_child(item)

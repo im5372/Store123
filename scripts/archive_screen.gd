@@ -296,7 +296,15 @@ func record(row: Dictionary) -> void:
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		_line(col,_status(p),19)
 		_link(col,endings[p.ending].title,open.bind(revisit.bind(p)))
-	_link(right,"지난 여정 되돌아보기",open.bind(review.bind(r)),true)
+	var links := HBoxContainer.new()
+	right.add_child(links)
+	_link(links,"지난 여정 되돌아보기",open.bind(review.bind(r)),true)
+	_link(links,"항전 결과 상세",battle_details.bind(r))
+
+func battle_details(report: Dictionary) -> void:
+	var panel := preload("res://scripts/defense_detail.gd").new()
+	add_child(panel)
+	panel.build(null,report)
 
 func revisit(p: Dictionary) -> void:
 	_begin(endings[p.ending].title)
@@ -333,6 +341,8 @@ func timeline(r: Dictionary) -> Array:
 			days.get_or_add(line.day,[]).append({"order":line.get("sequence",0),"text":title})
 	# Trades occurring between two public entries share a sequence number.
 	# Use the ledger index as the tie breaker, including repeat sales.
+	for line in r.get("health",[]):
+		days.get_or_add(line.day,[]).append({"order":0,"text":line.text})
 	for order in r.get("deliveries",[]):
 		for step in order.steps:
 			var text := "천하표국 · %s · %s · %s"%[order.name,order.summary,step.text]
@@ -398,6 +408,8 @@ func finale(index := -1) -> void:
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	if index >= 0:
 		_link(bar,"전체 결말" if index == 0 else "이전 인물",finale.bind(index-1))
+	else:
+		_link(bar,"항전 결과 상세",battle_details.bind(r))
 	var caption := "다음 인물" if index+1 < people.size() else "다음"
 	action = _link(bar,"인물별 결말 보기" if index < 0 else caption,finale.bind(index+1),true)
 	action.custom_minimum_size.x = 220

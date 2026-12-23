@@ -103,6 +103,7 @@ func next_day() -> bool:
 		return false
 	day += 1
 	world.morning(self)
+	activities.reports.clear()
 	delivery.morning(self)
 	activities.morning(self)
 	opened = false
@@ -515,8 +516,17 @@ func pending_request(p: Dictionary,item: String) -> Dictionary:
 func receive_item(p: Dictionary,item: String,action: String,request: Dictionary,old: Dictionary,allowance: Dictionary,take := "",price := 0) -> Dictionary:
 	var required := not request.is_empty()
 	var useful: bool = item in profiles[p.id].useful
-	p.stock[item] = int(p.stock.get(item,0))+1
 	var before: int = p.favor
+	var reward: int = activities.joint.aid(self,p,item,action)
+	if reward>0:
+		if action in ["gift","delivery"]:
+			_favor(p,reward)
+			allowance.bonus = true
+		return {"action":action,"given":item,"taken":take,"price":price,"favor":p.favor-before,
+			"solved":false,"acquired":false,"event":"aid","consumed":true,"day":day}
+	if item==p.get("aid",{}).get("item","") or item==p.get("aid_thanks",""):
+		useful = false
+	p.stock[item] = int(p.stock.get(item,0))+1
 	var solved := required and _missing(request, p.stock).is_empty()
 	if required:
 		story.progress(self,p,request)

@@ -34,6 +34,9 @@ func _collect(s) -> void:
 			var shared: bool = s.story.chains.has(line.event) and line.text.contains(entry.name)
 			var prefix: String = "" if shared or line.source != "소식" else entry.name+" · "
 			rows.append({"day":line.day,"text":prefix+line.text})
+	for line in s.journal.announcements:
+		if line.source=="치료":
+			rows.append(line)
 	for alert in s.world.alerts:
 		if not rows.any(func(row): return row.text == alert):
 			rows.append({"day":s.day,"text":alert})
@@ -80,6 +83,13 @@ func build(s,generation: int,visuals,honor := "초보 상인") -> void:
 	header.add_child(_label("제%d대 점주 · %s" % [generation,honor],22,GREEN))
 	home = _button("메인 화면으로")
 	home.pressed.connect(main.emit)
+	var readiness := _button("항전 준비 현황",true)
+	header.add_child(readiness)
+	readiness.pressed.connect(func():
+		var panel := preload("res://scripts/defense_detail.gd").new()
+		add_child(panel)
+		panel.build(s)
+	)
 	header.add_child(home)
 
 	var body := HBoxContainer.new()

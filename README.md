@@ -48,6 +48,7 @@ godot --headless --path . --script res://tests/test_market_book.gd
 godot --headless --path . --script res://tests/test_route.gd
 godot --headless --path . --script res://tests/test_guild.gd
 godot --headless --path . --script res://tests/test_delivery.gd
+godot --headless --path . --script res://tests/test_recovery.gd
 godot --headless --path . --script res://tests/test_interactions.gd
 godot --headless --path . --script res://tests/test_story.gd
 godot --headless --path . --script res://tests/test_world.gd
@@ -75,6 +76,7 @@ godot --headless --path . --quit-after 3
 - [방문 목적과 무공 지도 연쇄 사건](docs/mentor-chain.md)
 - [4-2단계 변경과 시드 3 플레이 방법](docs/prototype-stage-04-2.md)
 - [5단계 최종 항전 규칙과 결과 다시 보기](docs/prototype-stage-05.md)
+- [약재 지원과 항전 준비·결과 상세](docs/recovery-defense.md)
 
 ## 구현 범위
 

@@ -63,7 +63,7 @@ func normal() -> void:
 		d.morning(s)
 		check(p.stock.iron_sword==stock.get("iron_sword",0)+i+1,"once")
 	check(route(4,"전달 완료") and not route(4,"수령 예정"),"actual arrival")
-	check(not s.journal.entries.has("jang") and s.journal.ledger(s).jang.lines.size()==4,"unmet ledger")
+	check(not s.journal.entries.has("jang") and s.journal.ledger(s).jang.lines.filter(func(line):return line.source=="표국 배송").size()==3 and s.journal.ledger(s).jang.lines.any(func(line):return line.source=="치료"),"unmet ledger")
 	check(d.acknowledge("jang") and not d.acknowledge("jang"),"thanks once")
 
 func events() -> void:

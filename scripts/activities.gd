@@ -38,7 +38,6 @@ func morning(shop) -> void:
 	if shop.day <= last_morning or shop.invasion_reached():
 		return
 	last_morning = shop.day
-	reports.clear()
 	var p: Dictionary = shop.people.baek
 	if shop.day < rules.tournament.day:
 		_start(p, shop.day, true)
@@ -406,8 +405,9 @@ func close_day(shop) -> void:
 		if p.id in reserved or not p.alive:
 			continue
 		if p.hurt_until == shop.day:
-			joint.recover(p)
-			_report(shop, p, "부상에서 회복했다.", "회복")
+			if not p.has("aid"):
+				_report(shop, p, "부상에서 회복했다.", "회복")
+			joint.recover(p,shop)
 			continue
 		if p.id == "baek" and shop.day == rules.tournament.day and p.activity.is_empty():
 			continue

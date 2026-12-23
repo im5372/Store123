@@ -56,6 +56,12 @@ func _request(shop, entry: Dictionary, p: Dictionary) -> void:
 		if not names.is_empty():
 			_log(entry, shop.day, "요청", description + " · " + p.requests[0].line,p.requests[0].get("event",""))
 
+func observe(shop,p: Dictionary,entry: Dictionary) -> void:
+	entry.stock_day = shop.day
+	entry.rations = int(p.stock.get("rations",0))
+	if p.path=="medical":
+		entry.medicine = shop.economy.equipment(p).medicine
+
 func meet(shop) -> void:
 	var p: Dictionary = shop.current
 	var profile: Dictionary = shop.profiles[p.id]
@@ -63,6 +69,8 @@ func meet(shop) -> void:
 	if first:
 		entries[p.id] = {"name":profile.name,"role":profile.role,"lines":[],"need":"","resolved":[]}
 	var entry: Dictionary = entries[p.id]
+	observe(shop,p,entry)
+	entry.rank_day = shop.day
 	entry.rank = p.rank
 	entry.progress = p.progress
 	entry.favor = p.favor
@@ -89,6 +97,7 @@ func trade(shop, record: Dictionary, solved: bool) -> void:
 		var previous: String = record.previous.get({"무기 장착":"weapon","방어구 장착":"armor"}.get(record.equipped,""),"")
 		if previous!="":
 			text += " ("+shop.catalog[previous].name+" → "+shop.catalog[record.given].name+")"
+	observe(shop,shop.current,entry)
 	entry.equipment = shop.current.equipment.duplicate(true)
 	entry.progress = shop.current.progress
 	_log(entry, shop.day, action, text,record.event)
@@ -101,6 +110,7 @@ func confirm(shop, p: Dictionary, text: String, status: String, key: String = ""
 		return false
 	var entry: Dictionary = entries[p.id]
 	_log(entry, shop.day, "소식", text, key)
+	entry.rank_day = shop.day
 	entry.rank = p.rank
 	entry.progress = p.progress
 	if status != "":
@@ -145,7 +155,28 @@ func ledger(s) -> Dictionary:
 		while at<lines.size() and (lines[at].day<o.arrival or (lines[at].day==o.arrival and lines[at].source=="표국 배송")):
 			at += 1
 		lines.insert(at,{"day":o.arrival,"source":"표국 배송","text":o.message,"event":o.id})
+	for line in announcements:
+		if line.get("unmet",false) and result.has(line.actor):
+			var lines: Array = result[line.actor].lines
+			var at := 0
+			while at<lines.size() and lines[at].day<=line.day:
+				at += 1
+			lines.insert(at,line)
 	return result
+
+func health(s,p: Dictionary,message: String,status: String) -> void:
+	s.activities.reports.append(message)
+	var line := {"day":s.day,"event":"aid-"+p.id,"source":"치료","text":message,"actor":p.id}
+	line.status = status
+	line.support = p.aid.duplicate()
+	announcements.append(line)
+	if entries.has(p.id):
+		var entry: Dictionary = entries[p.id]
+		entry.status = status
+		entry.status_day = s.day
+		_log(entry,s.day,"치료",message,line.event)
+	else:
+		line.unmet = true
 
 func delivery(s,p: Dictionary,o: Dictionary) -> void:
 	o.message = "천하표국을 통해 %s 전달"%o.summary

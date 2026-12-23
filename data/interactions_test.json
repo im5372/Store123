@@ -1,6 +1,15 @@
 {
   "injury_weights":{"경상":60,"부상":30,"중상":10},
   "recovery_days":{"경상":[1,1],"부상":[2,3],"중상":[4,5],"위독":null},
+  "aid":{
+    "days":{"경상":{"hemostatic_powder":1},"부상":{"wound_medicine":2},"중상":{"wound_medicine":1,"century_herb":3}},
+    "stabilizer":"century_herb","bonus":10,"favor":10,"critical_favor":15,
+    "thanks":{
+      "baek":"점주님! 보내 주신 약 덕분에 벌써 검을 잡았습니다. 이 은혜는 잊지 않겠습니다!",
+      "jang":"허허, 점주 양반이 챙겨 준 약 덕에 다시 장도를 잡았소. 고맙네!",
+      "hwa":"보내 주신 약으로 기운을 차렸어요. 이제 다시 환자들을 돌볼 수 있겠네요."
+    }
+  },
   "medicine":{
     "경상":{"hemostatic_powder":1},
     "부상":{"wound_medicine":1},

@@ -198,6 +198,8 @@ func purposes(s,p: Dictionary) -> Array:
 		notify(p.id,"personal","personal",{})
 	if p.visits.is_empty():
 		result.append("첫 만남")
+	if p.has("aid_thanks"):
+		result.append("감사 인사")
 	if not p.requests.is_empty() and not s._missing(p.requests[0],p.stock).is_empty():
 		result.append("필요 물품 확보")
 		var kind: String = p.requests[0].get("kind","")
@@ -338,7 +340,12 @@ func speak(s) -> void:
 				chain.thanked = true
 			if note.kind in ["success","failure","thanks","reward"]:
 				chain.steps.append({"day":s.day,"state":"후속 전달","type":note.kind})
-	if lines.size()<limit and s.delivery.acknowledge(p.id):
+	if lines.size()<limit and p.has("aid_thanks"):
+		p.erase("aid_thanks")
+		s.delivery.acknowledge(p.id)
+		lines.append(s.activities.joint.rules.aid.thanks[p.id])
+		s.journal._log(entry,s.day,"대화",lines.back())
+	elif lines.size()<limit and s.delivery.acknowledge(p.id):
 		lines.append(s.delivery.rules.thanks[p.id])
 		s.journal._log(entry,s.day,"대화",lines.back())
 	if "장비 개선" in visit.purposes and limit == 2 and lines.size() < limit:

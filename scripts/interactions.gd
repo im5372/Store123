@@ -9,9 +9,41 @@ func injure(p: Dictionary, day: int, severity: String = "") -> void:
 	if severity == "":
 		var weights: Dictionary = rules.injury_weights
 		severity = weights.keys()[rng.rand_weighted(PackedFloat32Array(weights.values()))]
+	p.erase("aid")
+	p.erase("aid_thanks")
 	p.injury = severity
 	var span = rules.recovery_days[severity]
 	p.hurt_until = -1 if span == null else day + rng.randi_range(span[0], span[1])
+
+# One effective dose per injury. The end date is inclusive.
+func aid(s,p: Dictionary,item: String,method: String) -> int:
+	if not p.alive or p.injury=="" or p.has("aid") or p.activity.get("id","")=="care":
+		return 0
+	var spec: Dictionary = rules.aid
+	var critical: bool = p.injury=="위독"
+	var days: int = spec.days.get(p.injury,{}).get(item,0)
+	if critical:
+		if item!=spec.stabilizer:
+			return 0
+	elif days<=0 or p.hurt_until<s.day:
+		return 0
+	var name: String = s.profiles[p.id].name
+	var drug: String = s.catalog[item].name
+	var message := "%s의 위중한 상태가 %s 덕분에 안정됐다. 아직 의원의 치료가 필요하다."%[name,drug]
+	p.aid = {"day":s.day,"item":item,"method":method,"before":p.hurt_until,"critical":critical}
+	if not critical:
+		p.hurt_until = maxi(s.day-1,p.hurt_until-days)
+		message = "%s의 상처가 %s 덕분에 빠르게 아물고 있다."%[name,drug]
+		var plan: Dictionary = s.story.care.plans.get(p.id,{})
+		if not plan.is_empty():
+			plan.deadline = mini(plan.deadline,p.hurt_until)
+	p.aid.until = p.hurt_until
+	if critical or p.hurt_until>=s.day:
+		s.journal.health(s,p,message,"안정 · 치료 필요" if critical else "제%d일까지 휴양"%p.hurt_until)
+	if not critical and p.hurt_until<s.day:
+		recover(p,s)
+	s.story.sync_patients(s)
+	return int(spec.critical_favor if critical else spec.favor)
 
 func _level(shop) -> int:
 	return shop.activities.rules.paths.medical.ranks.find(shop.people.hwa.rank)
@@ -23,14 +55,17 @@ func contribution(shop) -> int:
 	return available_points(h,rules.capacity[_level(shop)])
 
 func available_points(h: Dictionary,capacity: int) -> int:
+	return mini(medicine_value(h),capacity)
+
+func medicine_value(h: Dictionary) -> int:
 	var points := 0
 	for item in rules.points:
 		points += int(h.stock.get(item, 0)) * int(rules.points[item])
-	return mini(points,capacity)
+	return points
 
 func _patient_plan(shop, patient: Dictionary) -> Dictionary:
 	var h: Dictionary = shop.people.hwa
-	if not patient.alive or not patient.activity.is_empty() or patient.injury == "":
+	if (patient.has("aid") and patient.hurt_until==shop.day) or not patient.alive or not patient.activity.is_empty() or patient.injury == "":
 		return {}
 	var options: Dictionary = rules.medicine[patient.injury]
 	var level := _level(shop)
@@ -40,6 +75,8 @@ func _patient_plan(shop, patient: Dictionary) -> Dictionary:
 		var critical: bool = patient.injury == "위독"
 		var spec: Dictionary = rules.critical if critical else rules.care
 		var rate: int = spec.success[level] if critical else spec.success + spec.bonus[level]
+		if critical and patient.get("aid",{}).get("critical",false):
+			rate += int(rules.aid.bonus)
 		return {"id":"care","target":patient.id,"condition":patient.injury,
 			"cost":{item:int(options[item])},"success":mini(rate,rules.care.limit),
 			"duration":int(spec.duration),"growth":spec.growth}
@@ -177,7 +214,13 @@ func process_day(shop) -> Array:
 		_finish(shop)
 	return reserved
 
-func recover(patient: Dictionary) -> void:
+func recover(patient: Dictionary,shop = null) -> void:
+	if patient.has("aid") and shop!=null:
+		var name: String = shop.profiles[patient.id].name
+		var drug: String = shop.catalog[patient.aid.item].name
+		shop.journal.health(shop,patient,"%s의 상처가 아물었다. %s 지원 덕에 다시 활동할 수 있게 됐다."%[name,drug],"회복")
+		patient.aid_thanks = patient.aid.item
+	patient.erase("aid")
 	patient.injury = ""
 	patient.hurt_until = 0
 
@@ -192,7 +235,7 @@ func _finish(shop) -> void:
 	var status := ""
 	if event.id == "care":
 		if ok or target.hurt_until == shop.day:
-			recover(target)
+			recover(target,shop)
 			status = "회복"
 	elif event.id == "old_care" and ok:
 		target.injured = false

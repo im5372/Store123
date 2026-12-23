@@ -21,6 +21,12 @@ func absence(s,p: Dictionary) -> String:
 func _level(amount: int,limits: Array) -> int:
 	return int(amount >= limits[0]) + int(amount >= limits[1])
 
+func criteria() -> Dictionary:
+	var data := {}
+	for key in ["medical","supply","levels","victory","provisions"]:
+		data[key] = rules[key].duplicate(true)
+	return data
+
 func prepare(s) -> void:
 	if not preparation.is_empty() or not s.invasion_reached():
 		return
@@ -43,6 +49,12 @@ func prepare(s) -> void:
 			"equipment":s.economy.equipment(p),"income":p.income.duplicate(true),"silver":p.silver,
 			"training":p.training.duplicate(true),"progress":p.progress,
 			"history":p.history.duplicate(true),"favor":p.favor,"stock":p.stock.duplicate()}
+		if role=="의료 지원":
+			var index: int = s.activities.rules.paths.medical.ranks.find(p.rank)
+			row.capacity = int(med_rules.capacity[index])
+			row.value = s.activities.joint.medicine_value(p)
+			row.contribution = mini(row.capacity,row.value) if reason=="" else 0
+			medicine += row.contribution
 		roster[id] = row
 		if reason != "":
 			absent[id] = reason
@@ -50,12 +62,10 @@ func prepare(s) -> void:
 		attending.append(id)
 		for item in rules.provisions:
 			supplies += int(p.stock.get(item,0)) * int(rules.provisions[item])
-		if role == "의료 지원":
-			var index: int = s.activities.rules.paths.medical.ranks.find(p.rank)
-			medicine += s.activities.joint.available_points(p,med_rules.capacity[index])
 	var med := _level(medicine,rules.medical)
 	var supply := _level(supplies,rules.supply)
 	preparation = {"version":1,"run_id":s.run_id,"day":s.day,"roster":roster,
+		"criteria":criteria(),"health":s.journal.announcements.filter(func(line):return line.source=="치료").duplicate(true),
 		"participants":attending,"absent":absent,"ranks":ranks.duplicate(),
 		"medicine":medicine,"medical_grade":med,"medical_status":rules.levels[med],
 		"provisions":supplies,"supply_grade":supply,"supply_status":rules.levels[supply],
@@ -72,8 +82,9 @@ func conditions(snapshot: Dictionary) -> Array:
 	fighters.sort()
 	fighters.reverse()
 	var matches := []
-	for route in rules.victory:
-		if snapshot.medical_grade < rules.levels.find(route.get("medical","부족")):
+	var limits: Dictionary = snapshot.get("criteria",rules)
+	for route in limits.victory:
+		if snapshot.medical_grade < limits.levels.find(route.get("medical","부족")):
 			continue
 		var requirements := []
 		for rank in route.fighters:

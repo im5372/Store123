@@ -35,7 +35,7 @@ func _plan(s,target: Dictionary,old: bool) -> Dictionary:
 	var id := "care-%s-%d-%d" % [slot,s.day,s.story.chains.size()]
 	var c := {"id":id,"slot":slot,"cause":"옛 부상" if old else target.injury,
 		"participants":["hwa",target.id],"target":target.id,"created":s.day,
-		"deadline":9 if old or target.hurt_until < 0 else mini(9,target.hurt_until),
+		"deadline":int(s.config.invasion_day)-1 if old or target.hurt_until < 0 else mini(int(s.config.invasion_day)-1,target.hurt_until),
 		"state":"","steps":[],"options":options,"support":[],"request":{},
 		"start":0,"end":0,"result":"","messages":[]}
 	plans[slot] = c
@@ -97,6 +97,8 @@ func sync(s) -> void:
 			_cancel(s,c,"치료에 참여할 수 없어 약재 요청을 거뒀다.")
 		elif c.slot == "old" and (not p.injured or p.activity.get("id") == "heal"):
 			_cancel(s,c,"환자가 스스로 치료해 공동 치료 계획을 접었다." if not p.injured else "자가 치료를 시작해 의원의 준비 요청을 거뒀다.")
+		elif c.slot != "old" and p.has("aid") and p.hurt_until==s.day:
+			_cancel(s,c,"지원받은 약으로 오늘 휴양을 마칠 수 있어 치료 요청을 거뒀다.")
 		elif c.slot != "old" and p.injury == "":
 			_cancel(s,c,"환자가 회복해 더 이상 약재가 필요하지 않다.")
 			if not c.request.is_empty():
@@ -109,7 +111,7 @@ func sync(s) -> void:
 		var patient: Dictionary = s.people[id]
 		if not patient.alive:
 			continue
-		if patient.injury != "":
+		if patient.injury != "" and not (patient.has("aid") and patient.hurt_until==s.day):
 			_prepare(s,_plan(s,patient,false))
 		if id == "jang" and patient.injured and patient.activity.get("id") != "heal":
 			_prepare(s,_plan(s,patient,true))
