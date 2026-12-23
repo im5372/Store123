@@ -37,6 +37,7 @@ func _change(s,e: Dictionary,status: String,message: String) -> void:
 	e.history.append({"day":s.day,"status":status,"text":message})
 	if e.category == "경제":
 		alerts.append(message)
+		s.journal.announce(s.day,e.id,status,message)
 	if e.heard:
 		s.journal._log(s.journal.entries[e.speaker],s.day,status,message,e.id)
 
@@ -75,7 +76,7 @@ func morning(s) -> void:
 		elif s.day >= e.start - e.lead and not e.heard:
 			var tier: int = s.tier(s.people[e.speaker].favor)
 			if e.disclosure <= s.story.words.relations[tier].information:
-				s.story.notify(e.speaker,e.id,e.id,{"start":e.start,"end":e.end},e.id)
+				s.story.notify(e.speaker,e.id,e.id,{},e.id)
 
 	record_prices(s)
 
@@ -88,9 +89,9 @@ func record_prices(s) -> void:
 func heard(s,id: String,record: Dictionary) -> void:
 	var e: Dictionary = events[id]
 	e.heard = s.day
-	record.source = "예정"
+	record.source = "풍문"
 	record.merge({"speaker":e.speaker,"people":e.people,"items":e.items,
-		"start":e.start,"end":e.end,"status":"예정","category":e.category})
+		"status":"풍문","category":e.category})
 
 func active(id: String,day: int) -> bool:
 	var e: Dictionary = events.get(id,{})

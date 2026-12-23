@@ -23,6 +23,8 @@ var lobby: Lobby
 var menu: PopupPanel
 var menu_button: Button
 var from_lobby := false
+var route_view: Control
+var route_return := {}
 var prior_page := ""
 var prior_reading := false
 var save_warning: AcceptDialog
@@ -117,6 +119,7 @@ func _show_lobby(write := true) -> void:
 	visuals.choose(profile.get("background","basic"))
 	_refresh_guest()
 	lobby.build(state,journey.generation,visuals,journey.legacy.rules.titles[profile.get("title","novice")].name)
+	lobby.route.connect(_route)
 	lobby.market.connect(_market)
 	lobby.collection.connect(_collection)
 	lobby.operate.connect(_operate)
@@ -167,8 +170,26 @@ func _return_to_shop() -> void:
 	if reading:
 		_toggle_book()
 
-func _market() -> void:
+func _route() -> void:
 	var source: Control = lobby if lobby and lobby.visible else shop_margin
+	var view := preload("res://scripts/route_view.gd").new()
+	route_view = view
+	add_child(view)
+	source.hide()
+	view.closed.connect(source.show)
+	view.market.connect(_market.bind(view))
+	view.journal.connect(_route_journal)
+	view.build(state)
+
+func _route_journal() -> void:
+	route_return = {"page":page,"reading":reading}
+	route_view.hide()
+	shop_margin.show()
+	reading = true
+	_refresh_records()
+
+func _market(parent_view: Control = null) -> void:
+	var source: Control = parent_view if parent_view else (lobby if lobby and lobby.visible else shop_margin)
 	var book := preload("res://scripts/market_book.gd").new()
 	add_child(book)
 	source.hide()
@@ -176,7 +197,7 @@ func _market() -> void:
 	book.build(state,selected)
 
 func _open_menu() -> void:
-	menu.popup_centered(Vector2i(360,370))
+	menu.popup_centered(Vector2i(360,430))
 
 func _build_menu() -> void:
 	save_warning = AcceptDialog.new()
@@ -188,7 +209,7 @@ func _build_menu() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation",12)
 	menu.add_child(col)
-	var actions := {"영업으로 돌아가기":_return_to_shop,"강호인연록":_menu_book,"시세첩":_market,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
+	var actions := {"영업으로 돌아가기":_return_to_shop,"강호인연록":_menu_book,"시세첩":_market,"강호여정도":_route,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
 	for title in actions:
 		var button := _button(title,title=="영업으로 돌아가기")
 		button.custom_minimum_size = Vector2(300,54)
@@ -445,7 +466,7 @@ func _refresh_supplier() -> void:
 		var labels := VBoxContainer.new()
 		labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var new_tag := " · 오늘 입고" if state.new_today.has(item_id) else ""
-		var title := "특별 입고 · %s (제%d일까지)" % [item.name,state.world.events.herbs.end] if special else str(item.name)
+		var title: String = "특별 입고 · "+item.name if special else str(item.name)
 		labels.add_child(_label(title, 19, RARITY_COLORS[item.rarity]))
 		var price := state.world.price(state,item_id)
 		var delta := price - int(item.buy_price)
@@ -741,6 +762,14 @@ func _refresh_guest(change := 0,gain := 0.0) -> void:
 		guest.add_child(_label("교환 제안    내 %s  ↔  손님의 %s" % [state.catalog[offer.give].name, state.catalog[offer.take].name], 18))
 
 func _toggle_book() -> void:
+	if not route_return.is_empty():
+		page = route_return.page
+		reading = route_return.reading
+		route_return.clear()
+		_refresh_records()
+		shop_margin.hide()
+		route_view.show()
+		return
 	if from_lobby:
 		_show_lobby()
 		return
@@ -751,14 +780,15 @@ func _toggle_book() -> void:
 func _select_page(id: String) -> void:
 	page = id
 	_refresh_records()
-	_save()
+	if route_return.is_empty():
+		_save()
 
 func _refresh_records() -> void:
 	var closed := state.opened and state.current.is_empty()
 	records.visible = reading or closed
 	body.visible = not records.visible
 	book_button.text = "돌아가기" if reading else "강호인연록"
-	menu_button.visible = not from_lobby
+	menu_button.visible = not from_lobby and route_return.is_empty()
 	next_button.visible = not reading
 	toggle.visible = not reading and not state.current.is_empty()
 	_clear(records)

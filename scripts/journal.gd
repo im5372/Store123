@@ -1,6 +1,42 @@
 extends RefCounted
 ## Public snapshots, independent of private inventories, schedules and event rolls.
 var entries := {}
+var announcements := []
+
+# Public notices only. Never reconstruct a schedule from private event dates.
+func announce(day: int, key: String, status: String, text: String) -> void:
+	var row := {"day":day,"event":key,"source":status,"text":text}
+	if row not in announcements:
+		announcements.append(row)
+
+func migrate_notices(s) -> void:
+	for id in entries:
+		for line in entries[id].lines:
+			if line.source!="예정" or not line.has("start"):
+				continue
+			var old: String = line.text
+			var message: String = s.story.words[id][line.event][0]
+			line.text = message
+			line.source = "풍문"
+			line.status = "풍문"
+			line.erase("start")
+			line.erase("end")
+			for visit in s.people[id].visits:
+				for i in visit.lines.size():
+					visit.lines[i] = visit.lines[i].replace(old,message)
+			for speech in s.story.spoken:
+				if speech.text==old:
+					speech.text = message
+					speech.values.erase("start")
+					speech.values.erase("end")
+	for alert in s.world.alerts:
+		var recorded := false
+		for entry in entries.values():
+			if entry.lines.any(func(line): return line.day==s.day and line.text==alert):
+				recorded = true
+				break
+		if not recorded:
+			announce(s.day,"","공고",alert)
 
 func _log(entry: Dictionary, day: int, source: String, text: String, key: String = "") -> void:
 	var sequence := 0

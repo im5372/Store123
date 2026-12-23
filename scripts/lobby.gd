@@ -1,6 +1,7 @@
 extends "res://scripts/ui_base.gd"
 ## Read-only summary. Only journal entries and public announcements reach this view.
 signal archive(history: bool)
+signal route
 signal market
 signal collection
 signal operate
@@ -38,17 +39,7 @@ func _collect(s) -> void:
 	rows.sort_custom(func(a,b): return a.day > b.day)
 	for row in rows.slice(0,3):
 		news.append("제%d일  %s" % [row.day,row.text])
-	var date := int(s.config.invasion_day)
-	var title := "마교 침공"
-	var contest := int(s.activities.rules.tournament.day)
-	if s.day < contest or (s.day == contest and s.activities.tournament.get("result","") == ""):
-		date = contest
-		title = "무림대회"
-	for event in s.world.events.values():
-		if event.heard and event.status == "예정" and event.start < date:
-			date = event.start
-			title = {"road":"호위로 위험","shortage":"약재 품귀","herbs":"희귀 약초 발견"}[event.id]
-	upcoming = "제%d일  ·  %s     %s" % [date,title,"오늘" if date == s.day else "%d일 후" % (date-s.day)]
+	upcoming = preload("res://scripts/route_data.gd").upcoming(s)
 
 func _card(parent: Control, title: String, height: int) -> VBoxContainer:
 	var card := PanelContainer.new()
@@ -138,12 +129,14 @@ func build(s,generation: int,visuals,honor := "초보 상인") -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation",12)
 	root.add_child(footer)
-	for name_text in ["강호인연록","강호열전","역대 만물상","만물보감","시세첩"]:
+	for name_text in ["강호인연록","강호열전","역대 만물상","만물보감","시세첩","강호여정도"]:
 		var button := _button(name_text)
 		button.custom_minimum_size.y = 56
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		if name_text == "강호인연록":
 			button.pressed.connect(book.emit.bind(""))
+		elif name_text == "강호여정도":
+			button.pressed.connect(route.emit)
 		elif name_text == "시세첩":
 			button.pressed.connect(market.emit)
 		elif name_text == "만물보감":

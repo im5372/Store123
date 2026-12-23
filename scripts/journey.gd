@@ -11,7 +11,7 @@ const FIELDS := {
 	"story":["rng","chain","chains","spoken","requests","delivered","inbox","last_choice"],
 	"care":["plans","supplied"],
 	"world":["events","alerts","rng","market_day","rates","quotes"],
-	"journal":["entries"],
+	"journal":["entries","announcements"],
 	"defense":["preparation","result","rng"]
 }
 var state: Shop
@@ -231,6 +231,7 @@ func _restore(data: Dictionary) -> bool:
 	s.world = Shop.World.new()
 	s.journal = Shop.Journal.new()
 	s.defense = Shop.Defense.new()
+	var migrate: bool = data.systems.get("journal") is Dictionary and not data.systems.journal.has("announcements")
 	var parts := systems(s)
 	for name in FIELDS:
 		var fields = data.systems.get(name)
@@ -244,6 +245,8 @@ func _restore(data: Dictionary) -> bool:
 			s.world.set_market(s)
 			fields.market_day = s.world.market_day
 			fields.rates = s.world.rates
+		if name=="journal":
+			fields.get_or_add("announcements",[])
 		if name=="world":
 			fields.get_or_add("quotes",{})
 		for field in FIELDS[name]:
@@ -309,6 +312,8 @@ func _restore(data: Dictionary) -> bool:
 		return false
 	if not s.defense.result.is_empty():
 		return false
+	if migrate:
+		s.journal.migrate_notices(s)
 	state = s
 	ui = data.ui
 	generation = data.generation
