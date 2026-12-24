@@ -88,7 +88,7 @@ func _refresh() -> void:
 	for id in guild.offers:
 		if not guild.available(s,id) or s.invasion_reached():
 			continue
-		var spec: Dictionary = guild.rules.events[id]
+		var spec: Dictionary = guild.product(id)
 		news.add_child(HSeparator.new())
 		news.add_child(_label("희귀 기연" if spec.kind=="rare" else "강호 동향",20,GREEN))
 		var hint := _label(spec.teaser,18)

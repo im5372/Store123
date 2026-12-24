@@ -15,16 +15,18 @@ static func common(s) -> Array:
 
 static func upcoming(s) -> String:
 	for event in common(s):
-		if event.day<s.day or (event.day==s.day and event.id=="tournament" and s.activities.last_day>=s.day):
+		if event.day<s.day or event.status in ["완료","취소","변경"]:
 			continue
 		return "제%d일  ·  %s     %s" % [event.day,event.title,"오늘" if event.day==s.day else "%d일 후" % (event.day-s.day)]
 	return "공개된 다음 일정이 없습니다."
 
 # Future providers pass only explicitly disclosed intervals and public status.
-func schedule(first: int,last: int,title: String,origin: String,detail := "") -> void:
+func schedule(first: int,last: int,title: String,origin: String,detail := "",phase := "") -> void:
 	for day in range(maxi(1,first),mini(duration,last)+1):
-		days.get_or_add(day,[]).append({"title":title,"origin":origin,"first":first,
-			"last":last,"text":detail,"people":[]})
+		var row := {"title":title,"origin":origin,"first":first,"last":last,"text":detail,"people":[]}
+		if phase!="":
+			row.phase = phase
+		days.get_or_add(day,[]).append(row)
 
 func build(s) -> void:
 	days.clear()
@@ -39,15 +41,19 @@ func build(s) -> void:
 		var last := mini(duration,first+SPAN-1)
 		var titles := []
 		var art := ""
+		var status := "미확인"
+		var index := sections.size()
+		var labels: Array = s.world.major.titles
+		var theme: String = labels[index] if duration==labels.size()*SPAN else ""
 		for event in events:
 			if event.day<=last and event.last>=first:
 				titles.append(event.title)
-				art = event.illustration
-		var done: bool = last<today or (last==today and (s.activities.last_day>=today or not s.defense.result.is_empty()))
+				art = event.illustration if event.illustration!="" else event.icon
+				status = event.status
 		sections.append({"first":first,"last":last,"title":" · ".join(titles) if titles else "미공개",
-			"illustration":art,"status":"완료" if done else ("예정" if first>today else "진행 중")})
+			"illustration":art,"status":status,"theme":theme})
 	for event in events:
-		schedule(event.day,event.last,event.title,"공통 일정",event.description)
+		schedule(event.day,event.last,event.title,event.source,event.description,event.status)
 	for note in s.world.major.notes:
 		if note is Dictionary and note.get("kind") in s.world.major.NOTE_TYPES and note.get("first") is int and note.get("title") is String:
 			schedule(note.first,note.get("last",note.first),note.title,"점주수첩")
@@ -123,7 +129,7 @@ func _purchases(s) -> void:
 	for r in s.guild.records:
 		if r.kind in ["market","person"]:
 			schedule(r.day,r.day,r.title,"개방",r.report.text if r.kind=="person" else "예상 시세 구입 · 시세첩에서 확인")
-		if "강호여정도" not in r.scope:
+		if r.has("major_id") or "강호여정도" not in r.scope:
 			continue
 		if r.kind=="person":
 			var a: Dictionary = r.report.activity

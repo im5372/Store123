@@ -577,12 +577,12 @@ func _on_next_day() -> void:
 			_refresh("마교 침공")
 			shop_margin.hide()
 			finale.display(false)
-		elif state.day == 5:
+		elif state.day == state.activities.contest_day:
 			_refresh("무림대회가 열리는 날이야. 영업을 마치면 소식을 확인할 수 있어.")
 		else:
 			_refresh("새로운 물품이 입고됐어. 남은 공급 재고는 유지돼.")
 		if not state.world.alerts.is_empty():
-			status_label.text = ("무림대회 당일 · " if state.day == 5 else "") + " ".join(state.world.alerts)
+			status_label.text = ("무림대회 당일 · " if state.day == state.activities.contest_day else "") + " ".join(state.world.alerts)
 
 		_save()
 

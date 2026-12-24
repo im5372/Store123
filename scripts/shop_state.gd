@@ -77,8 +77,8 @@ func new_run(seed_value: int = -1) -> void:
 	delivery = Delivery.new()
 	guild = preload("res://scripts/guild.gd").new()
 	world = World.new()
-	world.setup(self)
 	activities.setup(self)
+	world.setup(self)
 	for person in people.values():
 		economy.initialize(person)
 	activities.morning(self)
@@ -565,6 +565,8 @@ func start_defense() -> Dictionary:
 		var report := defense.resolve()
 		if report.is_empty():
 			return {}
+		world.major.finish(self,"invasion","승리" if report.won else "패배")
+		report.major_events = world.major.records.duplicate(true)
 		for id in report.roster:
 			var row: Dictionary = report.roster[id]
 			if row.damage == "전사":

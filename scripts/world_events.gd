@@ -11,12 +11,12 @@ var alerts: Array[String] = []
 var rng := RandomNumberGenerator.new()
 
 func setup(s) -> void:
-	major.choose(s.rng.seed,s.config.invasion_day)
 	rng.seed = hash([s.rng.seed,"world"])
 	for id in definitions:
 		var spec: Dictionary = definitions[id]
 		if rng.randi_range(1,100) <= spec.chance:
 			schedule(s,id,rng.randi_range(spec.window[0],spec.window[1]))
+	major.choose(s)
 
 func schedule(s,id: String,start: int) -> void:
 	var e: Dictionary = definitions[id].duplicate(true)
@@ -68,6 +68,7 @@ func _rate(s,id: String,day: int) -> int:
 func morning(s) -> void:
 	set_market(s)
 	alerts.clear()
+	major.morning(s)
 	for e in events.values():
 		if e.resolved:
 			continue

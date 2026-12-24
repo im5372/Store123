@@ -317,6 +317,12 @@ func revisit(p: Dictionary) -> void:
 func timeline(r: Dictionary) -> Array:
 	var days := {}
 	var seen := {}
+	for event in r.get("major_events",{}).values():
+		if event.actual>0 and event.public:
+			var summary := "주요 사건 · %s"%event.title
+			days.get_or_add(event.actual,[]).append({"order":-2,"text":summary})
+			if event.finished and event.result!="":
+				days.get_or_add(event.finished,[]).append({"order":99998,"text":event.title+" · "+event.result})
 	for event in r.world.values():
 		if event.category == "경제":
 			for change in event.history:

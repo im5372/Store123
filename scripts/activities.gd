@@ -6,6 +6,7 @@ var joint := preload("res://scripts/interactions.gd").new()
 var rng := RandomNumberGenerator.new()
 var contest_rng := RandomNumberGenerator.new()
 var tournament := {}
+var contest_day := 0
 var last_day := 0
 var last_morning := 0
 var broken_day := 0
@@ -28,10 +29,10 @@ func best_sword(p: Dictionary) -> String:
 	return _first(p.stock, rules.tournament.priority)
 
 func needs_priority_visit(p: Dictionary, day: int) -> bool:
-	if day >= rules.tournament.day or busy(p, day) or best_sword(p) != "":
+	if day >= contest_day or busy(p, day) or best_sword(p) != "":
 		return false
 	if p.visits.is_empty():
-		return day == rules.tournament.day - 1
+		return day == contest_day - 1
 	return broken_day > p.visits.back().day
 
 func morning(shop) -> void:
@@ -39,13 +40,13 @@ func morning(shop) -> void:
 		return
 	last_morning = shop.day
 	var p: Dictionary = shop.people.baek
-	if shop.day < rules.tournament.day:
+	if shop.day < contest_day:
 		_start(p, shop.day, true)
 		if p.activity.get("id") == "break":
 			broken_day = shop.day
 			_finish(shop, p)
 		return
-	if shop.day != rules.tournament.day or not tournament.is_empty():
+	if shop.day != contest_day or not tournament.is_empty():
 		return
 	var weapon := best_sword(p)
 	var reasons: Array[String] = []
@@ -397,8 +398,8 @@ func close_day(shop) -> void:
 	if shop.day <= last_day or shop.invasion_reached() or not shop.opened or not shop.current.is_empty():
 		return
 	last_day = shop.day
-	if shop.day == rules.tournament.day and tournament.result == "":
-		reports.append("제5일 무림대회가 열렸다.")
+	if shop.day == contest_day and tournament.get("result","-") == "":
+		reports.append("제%d일 무림대회가 열렸다."%shop.day)
 		_contest(shop, shop.people.baek)
 	var reserved := joint.process_day(shop)
 	for p in shop.people.values():
@@ -409,7 +410,7 @@ func close_day(shop) -> void:
 				_report(shop, p, "부상에서 회복했다.", "회복")
 			joint.recover(p,shop)
 			continue
-		if p.id == "baek" and shop.day == rules.tournament.day and p.activity.is_empty():
+		if p.id == "baek" and shop.day == contest_day and p.activity.is_empty():
 			continue
 		if not busy(p, shop.day):
 			_start(p, shop.day)
@@ -421,5 +422,6 @@ func close_day(shop) -> void:
 		elif not busy(p,shop.day) and not (p.id=="baek" and broken_day==shop.day):
 			daily(shop,p)
 	shop.story.sync_patients(shop)
+	shop.world.major.close_day(shop)
 	for person in shop.people.values():
 		person.equipment = shop.economy.equipment(person)

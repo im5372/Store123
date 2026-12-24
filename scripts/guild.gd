@@ -6,7 +6,15 @@ var records := []
 var offers := []
 var offer_day := 0
 
+func product(id: String) -> Dictionary:
+	if id.begins_with("major/"):
+		return {"kind":"world","teaser":"다가올 주요 사건의 일정과 내막을 알려 드립니다."}
+	return rules.events.get(id,{})
+
 func available(s,id: String) -> bool:
+	if id.begins_with("major/"):
+		var e: Dictionary = s.world.major.records.get(id.trim_prefix("major/"),{})
+		return not e.is_empty() and e.sale and not e.public and e.status=="예정" and e.day>s.day and e.conditions.is_empty() and e.exclude.is_empty() and (e.world_event=="" or not s.world.events.has(e.world_event))
 	var event: Dictionary = s.world.events.get(id,{})
 	return not event.is_empty() and not event.resolved and event.end>=s.day and event.start<s.config.invasion_day
 
@@ -27,6 +35,10 @@ func refresh(s) -> void:
 		stream.seed = hash([s.rng.seed,"guild",s.day])
 		for i in mini(pool.size(),int(rules.world_limit)):
 			offers.append(pool.pop_at(stream.randi_range(0,pool.size()-1)))
+	for id in s.world.major.records:
+		var key := "major/"+str(id)
+		if available(s,key) and key not in offers:
+			offers.append(key)
 	for r in records:
 		if r.kind=="market":
 			for day in r.original:
@@ -39,6 +51,8 @@ func refresh(s) -> void:
 		elif r.kind=="person":
 			if r.day<s.day:
 				r.status = "지난 보고"
+		elif r.has("major_id"):
+			r.status = s.world.major.records.get(r.major_id,{}).get("status","취소")
 		else:
 			var e: Dictionary = s.world.events.get(r.target,{})
 			r.status = e.get("status","취소")
@@ -134,7 +148,7 @@ func buy(s,kind: String,id: String) -> Dictionary:
 			if not s.catalog.has(id) or horizon(s)<=s.day:
 				return {}
 		_:
-			if s.day!=offer_day or id not in offers or rules.events[id].kind!=kind or not available(s,id):
+			if s.day!=offer_day or id not in offers or product(id).get("kind")!=kind or not available(s,id):
 				return {}
 	if not purchased(s,kind,id).is_empty():
 		return {}
@@ -159,6 +173,16 @@ func buy(s,kind: String,id: String) -> Dictionary:
 		r.changed = false
 		r.status = "유효"
 		r.scope = ["시세첩"]
+	elif id.begins_with("major/"):
+		r.major_id = id.trim_prefix("major/")
+		var event: Dictionary = s.world.major.records[r.major_id]
+		s.world.major.reveal(r.major_id)
+		r.title = event.title
+		r.scope = ["강호여정도"]
+		r.first = event.day
+		r.last = event.last
+		r.status = event.status
+		r.text = event.description
 	else:
 		var e: Dictionary = s.world.events[id]
 		r.title = Route.TITLES[id]

@@ -49,6 +49,8 @@ func facts() -> void:
 	check(r.days.keys()==[5,10] and r.days[5][0].title=="무림대회" and r.days[10][0].title=="마교 침공","public only")
 	s.config.invasion_day = 36
 	s.activities.rules.tournament.day = 13
+	s.world.major.definitions.tournament.segments = [3]
+	s.world.major.choose(s)
 	r = read_route()
 	check(r.duration==36 and r.days.keys()==[13,36],"configured duration")
 	s.config.invasion_day = 10
@@ -83,19 +85,19 @@ func segments(j: Journey) -> void:
 		major.definitions[id] = {"title":"비공개 행사","segments":[2],"offset":4,"duration":4,"description":"시험용","disclosure":"hidden","illustration":""}
 	var seen := {}
 	for n in 20:
-		major.choose(n,30)
+		major.choose(s,n)
 		seen[major.selected[2]] = true
 	check(seen.size()==2 and major.selected[6]=="invasion","candidate selection and fixed last")
 	var r := read_route()
 	check(r.sections.size()==6 and r.sections[1].title=="미공개" and not "비공개 행사" in str(r.days),"private")
-	major.definitions[major.selected[2]].disclosure="public"
+	major.reveal(major.selected[2])
 	r = read_route()
 	check(r.days.has(9) and r.days.has(12) and r.sections[2].title=="비공개 행사","cross segment")
 	check(streams==[s.rng.state,s.world.rng.state,s.activities.rng.state],"isolated")
 	s.config.invasion_day = 10
 	major.definitions.trial_a.segments = [1]
 	major.definitions.tournament.segments = []
-	major.choose(8,10)
+	major.choose(s,8)
 	major.notes.append({"kind":"personal","first":4,"title":"점주 메모"})
 	check(j.save(),"save selection")
 	var copy := slot()

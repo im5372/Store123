@@ -67,7 +67,7 @@ func build(s) -> void:
 		card.size_flags_horizontal = SIZE_EXPAND_FILL
 		card.pressed.connect(move_to.bind(i))
 		card.clip_text = true
-		# Reserved art layer for a future event illustration.
+		# Fill only from a disclosed event; otherwise retain the plain card.
 		var art := TextureRect.new()
 		art.name = "EventArt"
 		art.mouse_filter = MOUSE_FILTER_IGNORE
@@ -239,7 +239,7 @@ func select(day: int) -> void:
 			status = "구매 정보" if day<=data.today else "예정"
 		elif row.origin=="공통 일정":
 			status = "공개 일정"
-		_line(detail,caption+"    ·    "+status,GREEN)
+		_line(detail,caption+"    ·    "+row.get("phase",status),GREEN)
 		_line(detail,text)
 		detail.add_child(HSeparator.new())
 	if data.prices.has(day):
@@ -255,8 +255,15 @@ func jump(day: int) -> void:
 		for i in cards.size():
 			var spec: Dictionary = data.sections[i]
 			var title := "제%d~%d일   ·   %s\n%s"%[spec.first,spec.last,spec.status,spec.title]
+			if spec.theme!="":
+				title = spec.theme+"\n"+title
+			var art: TextureRect = cards[i].get_node("EventArt")
+			if spec.illustration.begins_with("res://") and ResourceLoader.exists(spec.illustration,"Texture2D"):
+				art.texture = load(spec.illustration) as Texture2D
+				art.anchor_right = 0.2
+				art.modulate.a = 0.5
 			_style_button(cards[i],title,i==segment)
-			cards[i].add_theme_font_size_override("font_size",18)
+			cards[i].add_theme_font_size_override("font_size",16 if spec.theme!="" else 18)
 			cards[i].custom_minimum_size.y = 78
 			cards[i].tooltip_text = title
 		for holder in [strip,events]:

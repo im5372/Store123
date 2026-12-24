@@ -1,14 +1,70 @@
 {
   "tournament": {
-    "title":"무림대회","description":"무인들이 한자리에 모여 기량을 겨룬다.",
-    "segments":[1],"date_source":"tournament","duration":1,
-    "factions":[],"people":["baek"],"illustration":"","disclosure":"public",
-    "market":{},"activities":{"event":"tournament"},"delivery":{},"requires":[],"next":[]
+    "title": "무림대회",
+    "description": "무인들이 한자리에 모여 기량을 겨룬다.",
+    "segments": [
+      1
+    ],
+    "date_source": "tournament",
+    "duration": 1,
+    "factions": [],
+    "people": [
+      "baek"
+    ],
+    "illustration": "",
+    "disclosure": "public",
+    "market": {},
+    "activities": {
+      "event": "tournament"
+    },
+    "delivery": {},
+    "requires": [],
+    "next": [],
+    "enabled": true,
+    "weight": 1,
+    "fixed": false,
+    "icon": "",
+    "dates": [],
+    "conditions": {},
+    "exclude": [],
+    "results": {},
+    "world_event": "",
+    "supplier": {},
+    "visitors": {},
+    "requests": {},
+    "growth": {},
+    "injury": {},
+    "guild": {}
   },
   "invasion": {
-    "title":"마교 침공","description":"강호의 무인과 의원들이 마교에 맞선다.",
-    "segments":[],"date_source":"invasion","duration":1,
-    "factions":[],"people":[],"illustration":"","disclosure":"public",
-    "market":{},"activities":{},"delivery":{},"requires":[],"next":[]
+    "title": "마교 침공",
+    "description": "강호의 무인과 의원들이 마교에 맞선다.",
+    "segments": [],
+    "date_source": "invasion",
+    "duration": 1,
+    "factions": [],
+    "people": [],
+    "illustration": "",
+    "disclosure": "public",
+    "market": {},
+    "activities": {},
+    "delivery": {},
+    "requires": [],
+    "next": [],
+    "enabled": true,
+    "weight": 1,
+    "fixed": true,
+    "icon": "",
+    "dates": [],
+    "conditions": {},
+    "exclude": [],
+    "results": {},
+    "world_event": "",
+    "supplier": {},
+    "visitors": {},
+    "requests": {},
+    "growth": {},
+    "injury": {},
+    "guild": {}
   }
 }

@@ -10,7 +10,7 @@ const FIELDS := {
 	"joint":["rng","pending","taught"],
 	"story":["rng","chain","chains","spoken","requests","delivered","inbox","last_choice"],
 	"care":["plans","supplied"],
-	"major":["selected","notes"],
+	"major":["selected","notes","records","pending"],
 	"world":["events","alerts","rng","market_day","rates","quotes"],
 	"delivery":["orders"],
 	"guild":["records","offers","offer_day"],
@@ -239,9 +239,12 @@ func _restore(data: Dictionary) -> bool:
 	data.systems.get_or_add("guild",{"records":[],"offers":[],"offer_day":0})
 	var parts := systems(s)
 	for name in FIELDS:
-		if name=="major" and not data.systems.has(name):
-			s.world.major.choose(s.rng.seed,s.config.invasion_day,true)
-			continue
+		if name=="major":
+			var prior = data.systems.get_or_add("major",{"selected":{},"notes":[]})
+			if not prior is Dictionary:
+				return false
+			prior.get_or_add("records",{})
+			prior.get_or_add("pending",{})
 		var fields = data.systems.get(name)
 		if not fields is Dictionary:
 			return false
@@ -274,6 +277,13 @@ func _restore(data: Dictionary) -> bool:
 	for segment in s.world.major.selected:
 		if not segment is int or not s.world.major.selected[segment] is String:
 			return false
+	if s.world.major.records.is_empty():
+		s.world.major.migrate(s)
+	if not s.world.major.valid_save(s):
+		return false
+	s.world.major.draw_seed = s.rng.seed
+	var contest: Dictionary = s.world.major.records.get("tournament",{})
+	s.activities.contest_day = 0 if contest.get("status")=="취소" else contest.get("day",0)
 	if s.world.market_day!=s.day:
 		return false
 	for id in s.catalog:

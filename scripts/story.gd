@@ -203,9 +203,9 @@ func purposes(s,p: Dictionary) -> Array:
 	if not p.requests.is_empty() and not s._missing(p.requests[0],p.stock).is_empty():
 		result.append("필요 물품 확보")
 		var kind: String = p.requests[0].get("kind","")
-		if kind == "patient" or (p.id == "baek" and s.activities.broken_day > 0 and s.day < s.activities.rules.tournament.day):
+		if kind == "patient" or (p.id == "baek" and s.activities.broken_day > 0 and s.day < s.activities.contest_day):
 			result.append("긴급 요청")
-		elif kind in ["mentor","old_care"] or (p.id == "baek" and s.day < s.activities.rules.tournament.day):
+		elif kind in ["mentor","old_care"] or (p.id == "baek" and s.day < s.activities.contest_day):
 			result.append("사건 준비")
 		if not s.offer_for(p,{}).is_empty():
 			result.append("물품 교환")
@@ -378,7 +378,7 @@ func request_line(s) -> void:
 				kind = "patient"
 			"old_care":
 				kind = "known_old" if s.journal.entries.has("jang") else "old_request"
-		if s.current.id == "baek" and s.day < s.activities.rules.tournament.day and s.activities.best_sword(s.current) == "":
+		if s.current.id == "baek" and s.day < s.activities.contest_day and s.activities.best_sword(s.current) == "":
 			kind = "broken" if s.activities.broken_day > 0 else "prepare"
 		if s.current.id == "hwa" and kind == "request":
 			kind = "powder" if missing.has("hemostatic_powder") else "wound"
