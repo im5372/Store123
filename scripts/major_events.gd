@@ -288,3 +288,15 @@ func valid_save(s) -> bool:
 			if not pending[segment][id] is Dictionary:
 				return false
 	return true
+
+# Future reservation definitions live separately from per-run notes and ordinary plans.
+# A scheduled note can reference a definition by ID. No effects are registered yet.
+class ScheduleDefinition:
+	var id: String
+	var kind: String # market_day, invitation, investigation, shipment
+	var target_id: String # commodity group, person, profession or service
+	var cost: int
+	var effects: Array[Dictionary] = []
+	var usage_limit: int
+	var reservable_days: Array[int] = []
+	var conditions: Array[Dictionary] = []

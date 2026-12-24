@@ -11,6 +11,8 @@ var medical_contribution := 0
 const World = preload("res://scripts/world_events.gd")
 const Delivery = preload("res://scripts/delivery.gd")
 var delivery := Delivery.new()
+const Notebook = preload("res://scripts/notebook.gd")
+var notebook := Notebook.new()
 var guild := preload("res://scripts/guild.gd").new()
 var world: World
 const Story = preload("res://scripts/story.gd")
@@ -75,6 +77,7 @@ func new_run(seed_value: int = -1) -> void:
 	story = Story.new()
 	story.setup(self)
 	delivery = Delivery.new()
+	notebook = Notebook.new()
 	guild = preload("res://scripts/guild.gd").new()
 	world = World.new()
 	activities.setup(self)
@@ -221,6 +224,7 @@ func buy(item_id: String, quantity: int = 1) -> bool:
 	else:
 		supplier_stock[item_id] = int(supplier_stock[item_id]) - quantity
 	_supplier_trade("buy",item_id,quantity,unit)
+	notebook.record(self,"acquire","",item_id,quantity)
 	return true
 
 func sell_to_supplier(item_id: String,quantity := 1) -> bool:
@@ -494,6 +498,8 @@ func trade(action: String, item: String) -> String:
 	visit.sent[item] = int(visit.sent.get(item, 0)) + 1
 	var record := receive_item(current,item,action,request,old,visit,take,price)
 	visit.trades.append(record)
+	if take!="":
+		notebook.record(self,"acquire","",take)
 	var solved: bool = record.solved
 	journal.trade(self, record, solved)
 	story.request_line(self)
@@ -514,6 +520,7 @@ func pending_request(p: Dictionary,item: String) -> Dictionary:
 
 # Shared receipt after validation. Transport has no visit, payment or barter.
 func receive_item(p: Dictionary,item: String,action: String,request: Dictionary,old: Dictionary,allowance: Dictionary,take := "",price := 0) -> Dictionary:
+	notebook.record(self,"support",p.id,item)
 	var required := not request.is_empty()
 	var useful: bool = item in profiles[p.id].useful
 	var before: int = p.favor

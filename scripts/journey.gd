@@ -13,6 +13,7 @@ const FIELDS := {
 	"major":["selected","notes","records","pending"],
 	"world":["events","alerts","rng","market_day","rates","quotes"],
 	"delivery":["orders"],
+	"notebook":["plans","serial"],
 	"guild":["records","offers","offer_day"],
 	"journal":["entries","announcements"],
 	"defense":["preparation","result","rng"]
@@ -32,7 +33,7 @@ var recovered := false
 
 func systems(s: Shop) -> Dictionary:
 	return {"shop":s,"activities":s.activities,"joint":s.activities.joint,"story":s.story,
-		"care":s.story.care,"delivery":s.delivery,"guild":s.guild,"major":s.world.major,"world":s.world,"journal":s.journal,"defense":s.defense}
+		"care":s.story.care,"notebook":s.notebook,"delivery":s.delivery,"guild":s.guild,"major":s.world.major,"world":s.world,"journal":s.journal,"defense":s.defense}
 
 func snapshot() -> Dictionary:
 	var parts := systems(state)
@@ -236,6 +237,7 @@ func _restore(data: Dictionary) -> bool:
 	s.defense = Shop.Defense.new()
 	var migrate: bool = data.systems.get("journal") is Dictionary and not data.systems.journal.has("announcements")
 	data.systems.get_or_add("delivery",{"orders":[]})
+	data.systems.get_or_add("notebook",{"plans":[],"serial":0})
 	data.systems.get_or_add("guild",{"records":[],"offers":[],"offer_day":0})
 	var parts := systems(s)
 	for name in FIELDS:
@@ -274,6 +276,11 @@ func _restore(data: Dictionary) -> bool:
 				dest.assign(value)
 			else:
 				parts[name][field] = value
+	for p in s.notebook.plans:
+		if not p is Dictionary or not s.notebook.valid(s,p) or not p.get("id") is String:
+			return false
+		if not p.get("progress") is int or not p.get("done") is bool or not p.get("completed_day") is int:
+			return false
 	for segment in s.world.major.selected:
 		if not segment is int or not s.world.major.selected[segment] is String:
 			return false

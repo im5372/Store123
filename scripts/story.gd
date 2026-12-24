@@ -308,6 +308,7 @@ func speak(s) -> void:
 				p.sources.hemostatic_powder.pop_front()
 				care.consume("hemostatic_powder",1)
 			s.inventory.hemostatic_powder = int(s.inventory.get("hemostatic_powder",0)) + 1
+			s.notebook.record(s,"acquire","","hemostatic_powder")
 			visit.received.hemostatic_powder = 1
 		inbox[p.id].erase(note)
 		delivered[p.id + note.key] = s.day

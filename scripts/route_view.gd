@@ -3,6 +3,7 @@ extends "res://scripts/ui_base.gd"
 signal closed
 signal journal
 signal market
+signal notebook(day: int)
 
 var segment := -1
 var cards := []
@@ -123,12 +124,20 @@ func build(s) -> void:
 	for b in [previous,home,following]:
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		footer.add_child(b)
+	var notes := _button("점주수첩")
+	notes.pressed.connect(func(): notebook.emit(selected))
+	footer.add_child(notes)
 	for caption in ["강호인연록","시세첩"]:
 		var button := _button(caption)
 		button.custom_minimum_size.x = 150
 		button.pressed.connect(journal.emit if caption=="강호인연록" else market.emit)
 		footer.add_child(button)
 	jump(data.today)
+
+func reload(s) -> void:
+	data.build(s)
+	segment = -1
+	jump(selected)
 
 func _marker(day: int) -> void:
 	var pin := Milestone.new()
@@ -145,6 +154,8 @@ func _marker(day: int) -> void:
 	markers[day] = pin
 	var above := "오늘" if pin.today else ("지난 기록" if pin.past else "예정")
 	var count: int = data.days.get(day,[]).size()+int(data.prices.has(day))
+	if data.days.get(day,[]).any(func(row): return row.origin=="점주수첩"):
+		above += " · 계획"
 	for upper in [true,false]:
 		var label := _label(above if upper else ("%d건"%count if count else "—"),17,GREEN if pin.today else MUTED)
 		label.mouse_filter = MOUSE_FILTER_IGNORE

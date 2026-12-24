@@ -54,6 +54,9 @@ func build(s) -> void:
 			"illustration":art,"status":status,"theme":theme})
 	for event in events:
 		schedule(event.day,event.last,event.title,event.source,event.description,event.status)
+	for p in s.notebook.plans:
+		var phase := "제%d일 완료"%p.completed_day if p.done else "내 계획"
+		schedule(p.day,p.day,s.notebook.describe(s,p),"점주수첩","",phase)
 	for note in s.world.major.notes:
 		if note is Dictionary and note.get("kind") in s.world.major.NOTE_TYPES and note.get("first") is int and note.get("title") is String:
 			schedule(note.first,note.get("last",note.first),note.title,"점주수첩")

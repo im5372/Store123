@@ -75,6 +75,8 @@ func dispatch(s,target: String,method: String,items: Dictionary) -> bool:
 			s.inventory.erase(id)
 	s.silver -= order.fee
 	orders.append(order)
+	for id in items:
+		s.notebook.record(s,"delivery",target,id,items[id],"dispatch")
 	_step(order,s.day,"표행 출발","%s · 제%d일 도착 예정"%[order.service,eta])
 	if not s.current.is_empty():
 		s._propose()
@@ -165,6 +167,7 @@ func _arrive(s,p: Dictionary,o: Dictionary,allowance: Dictionary) -> void:
 	_step(o,s.day,o.status)
 	s.activities.reports.append("천하표국이 %s에게 짐을 전했다.  ·  %s"%[o.name,o.summary])
 	for item in o.items:
+		s.notebook.record(s,"delivery",o.target,item,o.items[item],"arrival")
 		for i in o.items[item]:
 			var request: Dictionary = s.pending_request(p,item)
 			var record: Dictionary = s.receive_item(p,item,"delivery",request,s.economy.equipment(p),allowance)

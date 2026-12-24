@@ -201,6 +201,7 @@ func buy(s,kind: String,id: String) -> Dictionary:
 			r.text += "\n구매 당시 안내 · "+("백년영초 1개 특별 입고 예정" if e.start>s.day else "백년영초 특별 입고 · 구매 시점 재고 %d개"%s.supplier_quantity("century_herb"))
 	s.silver -= cost
 	records.append(r)
+	s.notebook.record(s,"intel",id if kind=="person" else "",id if kind=="market" else "")
 	return r
 
 func describe(r: Dictionary) -> String:

@@ -122,6 +122,7 @@ func _show_lobby(write := true) -> void:
 	lobby.delivery.connect(_delivery)
 	lobby.guild.connect(_guild)
 	lobby.route.connect(_route)
+	lobby.notebook.connect(_notebook.bind(lobby))
 	lobby.market.connect(_market)
 	lobby.collection.connect(_collection)
 	lobby.operate.connect(_operate)
@@ -198,14 +199,29 @@ func _guild() -> void:
 func _service_changed() -> void:
 	_refresh(status_label.text)
 	if lobby:
-		lobby.stats.text = "보유 은자  %d냥          창고  %d / %d칸" % [state.silver,state.slots_used(),state.capacity()]
+		lobby.refresh(state)
 	_save()
+
+func _notebook(day: int,source: Control) -> void:
+	var view := preload("res://scripts/notebook_view.gd").new()
+	add_child(view)
+	source.hide()
+	view.closed.connect(source.show)
+	view.changed.connect(func():
+		if lobby:
+			lobby.refresh(state)
+		if source!=lobby:
+			source.reload(state)
+		_save()
+	)
+	view.build(state,day)
 
 func _route(parent_view: Control = null) -> void:
 	var source: Control = parent_view if parent_view else (lobby if lobby and lobby.visible else shop_margin)
 	var view := preload("res://scripts/route_view.gd").new()
 	route_view = view
 	add_child(view)
+	view.notebook.connect(_notebook.bind(view))
 	source.hide()
 	view.closed.connect(source.show)
 	view.market.connect(_market.bind(view))
