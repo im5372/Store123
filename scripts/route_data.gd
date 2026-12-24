@@ -1,6 +1,9 @@
 extends RefCounted
 ## Only public snapshots enter the travel scroll. No character plans or event rolls.
 const TITLES := {"shortage":"약재 품귀","road":"산길의 위험","herbs":"희귀 약초 소식"}
+const SPAN := preload("res://scripts/major_events.gd").SPAN
+var sections := []
+var prices := {}
 var days := {}
 var rumors := {}
 var today: int
@@ -8,12 +11,11 @@ var duration: int
 var next: String
 
 static func common(s) -> Array:
-	return [{"day":int(s.activities.rules.tournament.day),"title":"무림대회"},
-		{"day":int(s.config.invasion_day),"title":"마교 침공"}]
+	return s.world.major.public_events(s)
 
 static func upcoming(s) -> String:
 	for event in common(s):
-		if event.day<s.day or (event.day==s.day and event.title=="무림대회" and s.activities.last_day>=s.day):
+		if event.day<s.day or (event.day==s.day and event.id=="tournament" and s.activities.last_day>=s.day):
 			continue
 		return "제%d일  ·  %s     %s" % [event.day,event.title,"오늘" if event.day==s.day else "%d일 후" % (event.day-s.day)]
 	return "공개된 다음 일정이 없습니다."
@@ -30,8 +32,38 @@ func build(s) -> void:
 	today = s.day
 	duration = int(s.config.invasion_day)
 	next = upcoming(s)
-	for event in common(s):
-		schedule(event.day,event.day,event.title,"공통 일정")
+	sections.clear()
+	prices.clear()
+	var events := common(s)
+	for first in range(1,duration+1,SPAN):
+		var last := mini(duration,first+SPAN-1)
+		var titles := []
+		var art := ""
+		for event in events:
+			if event.day<=last and event.last>=first:
+				titles.append(event.title)
+				art = event.illustration
+		var done: bool = last<today or (last==today and (s.activities.last_day>=today or not s.defense.result.is_empty()))
+		sections.append({"first":first,"last":last,"title":" · ".join(titles) if titles else "미공개",
+			"illustration":art,"status":"완료" if done else ("예정" if first>today else "진행 중")})
+	for event in events:
+		schedule(event.day,event.last,event.title,"공통 일정",event.description)
+	for note in s.world.major.notes:
+		if note is Dictionary and note.get("kind") in s.world.major.NOTE_TYPES and note.get("first") is int and note.get("title") is String:
+			schedule(note.first,note.get("last",note.first),note.title,"점주수첩")
+	for day in s.world.quotes:
+		if day>today or not s.world.quotes.has(day-1):
+			continue
+		var changes := []
+		for item in s.world.quotes[day]:
+			if not s.catalog.has(item) or not s.world.quotes[day-1].has(item):
+				continue
+			var before: Dictionary = s.world.quotes[day-1][item]
+			var after: Dictionary = s.world.quotes[day][item]
+			if before!=after:
+				changes.append("%s   %d → %d   /   %d → %d   /   %d → %d"%[s.catalog[item].name,before.buy,after.buy,before.merchant,after.merchant,before.visitor,after.visitor])
+		if changes:
+			prices[day] = changes
 	var facts := {}
 	for entry in s.journal.entries.values():
 		for line in entry.lines:
@@ -89,6 +121,8 @@ func _add(facts: Dictionary,line: Dictionary,actor: String) -> void:
 func _purchases(s) -> void:
 	var shown := {}
 	for r in s.guild.records:
+		if r.kind in ["market","person"]:
+			schedule(r.day,r.day,r.title,"개방",r.report.text if r.kind=="person" else "예상 시세 구입 · 시세첩에서 확인")
 		if "강호여정도" not in r.scope:
 			continue
 		if r.kind=="person":

@@ -10,6 +10,7 @@ const FIELDS := {
 	"joint":["rng","pending","taught"],
 	"story":["rng","chain","chains","spoken","requests","delivered","inbox","last_choice"],
 	"care":["plans","supplied"],
+	"major":["selected","notes"],
 	"world":["events","alerts","rng","market_day","rates","quotes"],
 	"delivery":["orders"],
 	"guild":["records","offers","offer_day"],
@@ -31,7 +32,7 @@ var recovered := false
 
 func systems(s: Shop) -> Dictionary:
 	return {"shop":s,"activities":s.activities,"joint":s.activities.joint,"story":s.story,
-		"care":s.story.care,"delivery":s.delivery,"guild":s.guild,"world":s.world,"journal":s.journal,"defense":s.defense}
+		"care":s.story.care,"delivery":s.delivery,"guild":s.guild,"major":s.world.major,"world":s.world,"journal":s.journal,"defense":s.defense}
 
 func snapshot() -> Dictionary:
 	var parts := systems(state)
@@ -238,6 +239,9 @@ func _restore(data: Dictionary) -> bool:
 	data.systems.get_or_add("guild",{"records":[],"offers":[],"offer_day":0})
 	var parts := systems(s)
 	for name in FIELDS:
+		if name=="major" and not data.systems.has(name):
+			s.world.major.choose(s.rng.seed,s.config.invasion_day,true)
+			continue
 		var fields = data.systems.get(name)
 		if not fields is Dictionary:
 			return false
@@ -267,6 +271,9 @@ func _restore(data: Dictionary) -> bool:
 				dest.assign(value)
 			else:
 				parts[name][field] = value
+	for segment in s.world.major.selected:
+		if not segment is int or not s.world.major.selected[segment] is String:
+			return false
 	if s.world.market_day!=s.day:
 		return false
 	for id in s.catalog:

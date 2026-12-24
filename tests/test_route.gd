@@ -75,12 +75,43 @@ func facts() -> void:
 	var results: Array = read_route().days[8].filter(func(row): return row.get("id")=="training")
 	check(results.size()==2 and results.any(func(row): return row.people.size()==2),"shared and separate")
 
+func segments(j: Journey) -> void:
+	var major = s.world.major
+	var streams = [s.rng.state,s.world.rng.state,s.activities.rng.state]
+	s.config.invasion_day = 30
+	for id in ["trial_a","trial_b"]:
+		major.definitions[id] = {"title":"비공개 행사","segments":[2],"offset":4,"duration":4,"description":"시험용","disclosure":"hidden","illustration":""}
+	var seen := {}
+	for n in 20:
+		major.choose(n,30)
+		seen[major.selected[2]] = true
+	check(seen.size()==2 and major.selected[6]=="invasion","candidate selection and fixed last")
+	var r := read_route()
+	check(r.sections.size()==6 and r.sections[1].title=="미공개" and not "비공개 행사" in str(r.days),"private")
+	major.definitions[major.selected[2]].disclosure="public"
+	r = read_route()
+	check(r.days.has(9) and r.days.has(12) and r.sections[2].title=="비공개 행사","cross segment")
+	check(streams==[s.rng.state,s.world.rng.state,s.activities.rng.state],"isolated")
+	s.config.invasion_day = 10
+	major.definitions.trial_a.segments = [1]
+	major.definitions.tournament.segments = []
+	major.choose(8,10)
+	major.notes.append({"kind":"personal","first":4,"title":"점주 메모"})
+	check(j.save(),"save selection")
+	var copy := slot()
+	check(copy.resume() and copy.state.world.major.selected=={1:"trial_a",2:"invasion"},"no reroll")
+	check(copy.state.world.major.notes==major.notes and read_route().days[4].any(func(row):return row.origin=="점주수첩"),"notebook data")
+	check(j.start(3),"fresh journey")
+	s = j.state
+	check(s.world.major.notes.is_empty() and s.world.major.selected[1]=="tournament","fresh schedule")
+
 func run() -> void:
 	facts()
 	DirAccess.make_dir_recursive_absolute(folder)
 	var j := slot()
 	check(j.start(3),"start")
 	s = j.state
+	segments(j)
 	play_to(8)
 	var data := read_route()
 	check(j.save(),"save")
@@ -104,11 +135,11 @@ func run() -> void:
 		var view = ui.route_view
 		for i in 4:
 			await process_frame
-		check(view.selected==8 and view.markers[8].today and view.track.scroll_horizontal>0,"auto focus "+mode)
+		check(view.selected==8 and view.markers[8].today and view.segment==1 and view.markers.has(10),"auto focus "+mode)
 		press(view,"이전 구간")
-		check(view.track.scroll_horizontal==0,"previous")
+		check(view.segment==0 and view.markers.has(1),"previous")
 		press(view,"다음 구간")
-		check(view.track.scroll_horizontal>0,"next")
+		check(view.segment==1 and view.markers.has(10),"next")
 		view.markers[10].pressed.emit()
 		check(view.selected==10 and s.day==8,"inspect")
 		press(view,"시세첩")
@@ -126,6 +157,7 @@ func run() -> void:
 	ui.queue_free()
 	await process_frame
 	var old := j.snapshot()
+	old.systems.erase("major")
 	old.systems.journal.erase("announcements")
 	for line in s.journal.entries.hwa.lines:
 		if line.source=="풍문":
@@ -137,6 +169,7 @@ func run() -> void:
 	j = slot()
 	check(j.resume(),"migrate")
 	s = j.state
+	check(s.world.major.selected=={1:"tournament",2:"invasion"},"legacy schedule")
 	check(not "7일까지" in str(read_route().rumors),"hide legacy dates")
 	check(j.start(2) and j.state.journal.announcements.is_empty() and j.state.journal.entries.is_empty(),"new journey")
 	for file in DirAccess.get_files_at(folder):

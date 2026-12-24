@@ -1,5 +1,6 @@
 extends RefCounted
 ## Scheduled facts exist independently of visits. Dates include both endpoints.
+var major := preload("res://scripts/major_events.gd").new()
 var definitions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_events.json"))
 var market: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/market.json"))
 var market_day := 0
@@ -10,6 +11,7 @@ var alerts: Array[String] = []
 var rng := RandomNumberGenerator.new()
 
 func setup(s) -> void:
+	major.choose(s.rng.seed,s.config.invasion_day)
 	rng.seed = hash([s.rng.seed,"world"])
 	for id in definitions:
 		var spec: Dictionary = definitions[id]
