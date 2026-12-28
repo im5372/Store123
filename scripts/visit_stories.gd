@@ -2,7 +2,7 @@ extends RefCounted
 ## Runtime state lives in story.episodes. Candidate checks never roll or spend.
 var specs := {}
 const LINES := {"challenge":["own","none","supported"],"direction":["우승","입상","탈락","불참","taught","started"],
-	"lesson":["ready","book","blocked","active","성공","실패"],"line":["text"],"follow":["text"],"care":["ready","short","성공","실패"]}
+	"lesson":["ready","book","blocked","active","성공","실패"],"supplies":["text"],"line":["text"],"follow":["text"],"care":["ready","short","성공","실패"]}
 
 func _init() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/visit_stories.json"))
@@ -22,7 +22,7 @@ func valid(d) -> bool:
 			return false
 	if not d.get("window") is Array or d.window.size()!=2 or not d.window.all(func(n):return typeof(n) in [TYPE_INT,TYPE_FLOAT] and int(n)==n):
 		return false
-	if d.scene=="lesson" and d.actor!="jang" or d.scene=="care" and d.actor!="hwa":
+	if d.scene=="lesson" and d.actor!="jang" or d.scene in ["care","supplies"] and d.actor!="hwa":
 		return false
 	if d.scene in ["challenge","direction"] and d.actor!="baek":
 		return false
@@ -116,6 +116,8 @@ func eligible(s,id: String) -> bool:
 	if req.has("activity") and prior.get("activity")!=req.activity:
 		return false
 	match d.scene:
+		"supplies":
+			return medicine(s)!=""
 		"direction":
 			return major.result in ["우승","입상","탈락","불참"] and major.result==s.activities.tournament.get("result")
 		"care":
@@ -130,7 +132,7 @@ func related(cause: Dictionary,day: int) -> bool:
 func patient(s,day: int) -> Dictionary:
 	for i in range(s.people.hwa.history.size()-1,-1,-1):
 		var e: Dictionary = s.people.hwa.history[i]
-		if e.id=="care" and related(e.get("cause",{}),day) and e.get("result") in ["성공","실패"] and not e.get("used",{}).is_empty():
+		if e.id=="care" and not s.story.delivered.has("hwa"+e.get("key","")) and related(e.get("cause",{}),day) and e.get("result") in ["성공","실패"] and not e.get("used",{}).is_empty():
 			return {"line":e.result,"event":e.key}
 	for id in ["baek","jang"]:
 		var p: Dictionary = s.people[id]
@@ -145,6 +147,50 @@ func practice_first(s,p: Dictionary) -> bool:
 			return true
 	return false
 
+func medicine(s) -> String:
+	for item in s.activities.joint.rules.points:
+		if s.people.hwa.stock.get(item,0)>0 and not s.story.care.supplied.get(item,[]).is_empty():
+			return s.catalog[item].name
+	return ""
+
+# Promote an existing result message, keeping its original voice, gratitude and chain link.
+func pending(s,include_today := false) -> Dictionary:
+	var study := {}
+	for e in s.people.hwa.history:
+		if e.id not in ["care","old_care","study"] or e.get("used",{}).is_empty():
+			continue
+		if e.get("end",s.day)>s.day or (e.get("end",s.day)==s.day and not include_today):
+			continue
+		var research: bool = e.id=="study"
+		var key: String = "%d-study"%e.start if research else e.get("key","")
+		if key=="" or e.get("letter",false) or s.story.delivered.has("hwa"+key):
+			continue
+		if research:
+			if e.has("ok") and not s.story.episodes.has("research"):
+				study = {"key":key,"event":e}
+		elif e.get("result") in ["성공","실패"] and s.story.episodes.get("healer",{}).get("event")!=key:
+			return {"key":key,"event":e}
+	return study
+
+func feature(s,result: Dictionary,text: String) -> void:
+	var e: Dictionary = result.event
+	var id: String = "treatment:"+result.key
+	var title := "오래된 상처" if e.id=="old_care" else "진료를 마치고"
+	var major := ""
+	var variant: String = e.result
+	if e.id=="study":
+		id = "research"
+		title = "의서와 약탕기"
+		variant = "성공" if e.ok else "실패"
+	elif e.id=="care" and eligible(s,"healer") and related(e.get("cause",{}),s.activities.contest_day):
+		id = "healer"
+		title = specs.healer.title
+		major = "tournament"
+	s.story.episodes[id] = {"id":id,"actor":"hwa","day":s.day,"status":"완료","title":title,
+		"text":text,"inline":true,"major":major,"event":result.key,"variant":variant}
+	s.visit.scene = id
+	s.visit.options = []
+
 func reserve(s,target: int) -> void:
 	for id in specs:
 		var d: Dictionary = specs[id]
@@ -154,11 +200,27 @@ func reserve(s,target: int) -> void:
 		if d.actor not in s.queue and p.available<=s.day and not p.visits.is_empty() and p.visits.back().day<s.day:
 			s.queue.append(d.actor)
 
+func fill_vacancy(s,target: int) -> void:
+	# Only confirmed treatment results may shorten a revisit interval.
+	var h: Dictionary = s.people.hwa
+	if s.queue.size()>=target or "hwa" in s.queue or h.visits.is_empty() or h.visits.back().day>=s.day or s.activities.busy(h,s.day):
+		return
+	var result := pending(s)
+	if not result.is_empty() and result.event.id!="study" and h.available>=s.config.invasion_day:
+		s.queue.append("hwa")
+
 func log_line(s,actor: String,id: String,text: String) -> void:
 	if s.journal.entries.has(actor):
 		s.journal._log(s.journal.entries[actor],s.day,"이야기",text,id)
 
 func begin(s) -> void:
+	if s.current.id=="hwa":
+		var result := pending(s)
+		if result.get("event",{}).get("id")=="study" and eligible(s,"healer"):
+			result = {}
+		if not result.is_empty() and s.story.inbox.hwa.any(func(n):return n.key==result.key):
+			s.visit.feature = result
+			return
 	for id in specs:
 		var d: Dictionary = specs[id]
 		if d.actor!=s.current.id or not eligible(s,id):
@@ -171,6 +233,8 @@ func begin(s) -> void:
 		var chain: Dictionary = s.story.chain
 		var link := ""
 		match d.scene:
+			"supplies":
+				values.item = medicine(s)
 			"challenge":
 				var weapon: String = s.activities.best_sword(p)
 				key = "none" if weapon=="" else "own"
@@ -262,6 +326,18 @@ func answer(s,choice: String) -> bool:
 	return true
 
 func close(s) -> void:
+	# No more business days. A signed report is not a visit or a second treatment.
+	if s.day==s.config.invasion_day-1 and s.journal.entries.has("hwa") and s.people.hwa.alive:
+		var result := pending(s,true)
+		while not result.is_empty() and result.event.id!="study":
+			var e: Dictionary = result.event
+			var wound := "오래된 상처" if e.id=="old_care" else "부상"
+			var message := "화진의 서신 · 제%d일 %s 치료를 마쳤어요. "%[e.end,wound]
+			message += "환자가 기운을 되찾았답니다." if e.result=="성공" else "아쉽게도 그때는 차도가 없었어요."
+			s.activities.reports.append(message)
+			log_line(s,"hwa",result.key,message)
+			e.letter = true
+			result = pending(s,true)
 	for id in specs:
 		var d: Dictionary = specs[id]
 		var major: Dictionary = s.world.major.records.get(d.major,{})

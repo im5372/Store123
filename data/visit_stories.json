@@ -53,5 +53,13 @@
       "성공":"다친 무인을 치료했어요. 상처가 아물어 정말 다행이에요.",
       "실패":"다친 무인에게 약을 썼지만 치료가 뜻대로 되지 않았어요."
     }
+  },
+  "supplies": {
+    "title":"약장에 채운 마음","major":"invasion","actor":"hwa","window":[-9,-1],"scene":"supplies",
+    "lines":{"text":"만물상에서 마련한 {item}, 소중히 쓸게요. 급한 환자가 찾아올 때 약장이 비어 있으면 참 막막하거든요."}
+  },
+  "infirmary": {
+    "title":"비무대 곁의 의원","major":"tournament","actor":"hwa","window":[-4,-1],"scene":"line",
+    "lines":{"text":"무림대회가 다가오네요. 비무대 곁에서 바로 상처를 돌볼 수 있도록 깨끗한 천과 약을 챙겨 두려 해요."}
   }
 }

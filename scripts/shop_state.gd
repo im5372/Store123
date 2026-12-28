@@ -378,6 +378,7 @@ func open_shop() -> void:
 		var id: String = weights.keys()[index]
 		queue.append(id)
 		weights.erase(id)
+	story.special.fill_vacancy(self,target)
 	total = queue.size()
 	_receive()
 

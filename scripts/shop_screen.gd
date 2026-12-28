@@ -1066,7 +1066,7 @@ func _refresh_guest(change := 0,gain := 0.0) -> void:
 	if state.visit.get("ask","") != "":
 		speech.append(state.visit.ask)
 	var scene: Dictionary = state.story.episodes.get(state.visit.get("scene",""),{})
-	if not scene.is_empty() and (state.visit.trades.is_empty() or state.story.special.waiting(state) or scene.has("reply")):
+	if not scene.is_empty() and not scene.get("inline",false) and (state.visit.trades.is_empty() or state.story.special.waiting(state) or scene.has("reply")):
 		if state.story.special.waiting(state):
 			speech = [speech.front()] if person.visits.size()==1 and not speech.is_empty() else []
 		speech.append(scene.get("reply",scene.text))

@@ -296,10 +296,20 @@ func speak(s) -> void:
 	var lines: Array[String] = []
 	var entry: Dictionary = s.journal.entries[p.id]
 	inbox[p.id].sort_custom(func(a,b): return _priority(s,a) > _priority(s,b))
+	var feature: Dictionary = visit.get("feature",{})
+	visit.erase("feature")
+	if not feature.is_empty():
+		for note in inbox[p.id]:
+			if note.key==feature.key:
+				inbox[p.id].erase(note)
+				inbox[p.id].push_front(note)
+				break
 	var limit := 2 if s.needs().is_empty() else 1
 	if p.visits.size() == 1:
 		lines.append(_say(s,"first",{"name":entry.name}))
 		_record(s,entry)
+	if not feature.is_empty():
+		limit = maxi(limit,lines.size()+1)
 	var last := ""
 	var last_event := ""
 	for note in inbox[p.id].duplicate():
@@ -324,13 +334,20 @@ func speak(s) -> void:
 			s.notebook.record(s,"acquire","","hemostatic_powder")
 			visit.received.hemostatic_powder = 1
 		inbox[p.id].erase(note)
-		delivered[p.id + note.key] = s.day
 		var kind := _kind(s,note)
 		var values: Dictionary = note.data.duplicate()
 		if note.event == chain.get("id","-"):
 			values.teacher = "장무진 선배님" if s.journal.entries.has("jang") else "선배님"
 			values.student = "백운" if s.journal.entries.has("baek") else "제자"
+		if kind in ["study_ok","study_fail"]:
+			values.material = ""
+			if feature.get("key")==note.key:
+				var herb: String = feature.event.used.keys().front()
+				values.material = "이번엔 %s 한 첩을 달여 보았어요. "%s.catalog[herb].name
 		var message: String = _say(s,kind,values,lines.is_empty())
+		if not feature.is_empty() and note.key==feature.key:
+			special.feature(s,feature,message)
+		delivered[p.id + note.key] = s.day
 		if combine:
 			lines[-1] += " " + message
 		else:
