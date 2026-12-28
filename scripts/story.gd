@@ -355,6 +355,9 @@ func speak(s) -> void:
 	elif p.visits.size() == 1 and lines.size() == 1 and limit == 2:
 		lines.append(_say(s,"browse",{},false))
 		_record(s,entry)
+	if "인연 초청" in visit.purposes and lines.is_empty() and s.needs().is_empty():
+		lines.append(_say(s,"browse",{}))
+		_record(s,entry)
 	visit.lines = lines
 	request_line(s)
 

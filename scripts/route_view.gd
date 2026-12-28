@@ -1,9 +1,14 @@
 extends "res://scripts/ui_base.gd"
 
 signal closed
+signal rescheduled
 signal journal
 signal market
 signal notebook(day: int)
+
+var shop
+var booking := _button("특별 일정 등록",true)
+var restriction := _label("",17,MUTED)
 
 var segment := -1
 var cards := []
@@ -41,6 +46,7 @@ class Milestone extends Button:
 		draw_string(get_theme_default_font(),center+Vector2(-40,7),"%d일"%day,HORIZONTAL_ALIGNMENT_CENTER,80,19,paper if today or past else ink)
 
 func build(s) -> void:
+	shop = s
 	data.build(s)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var bg := ColorRect.new()
@@ -110,7 +116,10 @@ func build(s) -> void:
 	var rumors := VBoxContainer.new()
 	var rumor_col := _column(left,_label("강호풍문",21,GREEN),rumors,1.0)
 	rumor_col.get_parent().size_flags_vertical = SIZE_EXPAND_FILL
-	_column(bottom,heading,detail,1.0)
+	var info := _column(bottom,heading,detail,1.0)
+	info.add_child(restriction)
+	info.add_child(booking)
+	booking.pressed.connect(_reserve)
 	if data.rumors.is_empty():
 		_line(rumors,"아직 전해진 풍문이 없습니다.",MUTED)
 	for rumor in data.rumors.values():
@@ -138,6 +147,15 @@ func reload(s) -> void:
 	data.build(s)
 	segment = -1
 	jump(selected)
+
+func _reserve() -> void:
+	var editor := preload("res://scripts/special_view.gd").new()
+	add_child(editor)
+	editor.saved.connect(func(day):
+		selected = day
+		reload(shop)
+		rescheduled.emit())
+	editor.build(shop,selected)
 
 func _marker(day: int) -> void:
 	var pin := Milestone.new()
@@ -186,7 +204,7 @@ func _lanes(first: int,last: int) -> void:
 				events.add_child(line)
 				lanes.append({"end":0,"line":line})
 			lanes[lane].end = end
-			var chip := _button(event.title,end>day)
+			var chip := _button(event.title,end>day or event.get("origin")=="특별 일정")
 			chip.add_theme_font_size_override("font_size",16)
 			chip.clip_text = true
 			chip.custom_minimum_size = Vector2.ZERO
@@ -225,6 +243,11 @@ func _line(parent: Control,value: String,color := INK) -> void:
 
 func select(day: int) -> void:
 	selected = day
+	var e: Dictionary = shop.specials.at(day)
+	restriction.text = shop.specials.blocked(shop,day,e.get("id",0))
+	restriction.visible = restriction.text!=""
+	booking.disabled = restriction.visible
+	booking.text = "예약 변경 및 취소" if e.get("status")=="예약됨" else "특별 일정 등록"
 	for id in markers:
 		markers[id].chosen = id==day
 		markers[id].queue_redraw()

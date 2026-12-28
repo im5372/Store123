@@ -32,4 +32,4 @@
 
 ## 점주수첩 확장
 
-[점주수첩](notebook.md)의 계획은 여정도의 선택 날짜에서 관리한다. 특별 일정용 `world.major.notes`는 일반 계획과 별도로 유지한다.
+[점주수첩](notebook.md)의 계획은 여정도의 선택 날짜에서 관리한다. [특별 일정](special-schedules.md)은 일반 계획과 분리하며 기존 `world.major.notes`도 계속 표시한다.

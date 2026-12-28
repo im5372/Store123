@@ -214,6 +214,12 @@ func _refresh() -> void:
 	for child in list.get_children():
 		list.remove_child(child)
 		child.queue_free()
+	for e in s.specials.records:
+		if e.day==day:
+			var line := _label("특별 일정 · "+e.status+"   "+e.title+"  "+e.reason+e.result,19,GREEN)
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			list.add_child(line)
+			list.add_child(HSeparator.new())
 	var rows: Array = s.notebook.on_day(day)
 	var count := rows.filter(func(p): return p.done).size()
 	heading.text = "제%d일 계획   ·   %d / %d 완료"%[day,count,rows.size()]

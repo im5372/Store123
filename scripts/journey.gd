@@ -14,6 +14,7 @@ const FIELDS := {
 	"world":["events","alerts","rng","market_day","rates","quotes"],
 	"delivery":["orders"],
 	"notebook":["plans","serial"],
+	"specials":["records"],
 	"guild":["records","offers","offer_day"],
 	"journal":["entries","announcements"],
 	"defense":["preparation","result","rng"]
@@ -33,7 +34,7 @@ var recovered := false
 
 func systems(s: Shop) -> Dictionary:
 	return {"shop":s,"activities":s.activities,"joint":s.activities.joint,"story":s.story,
-		"care":s.story.care,"notebook":s.notebook,"delivery":s.delivery,"guild":s.guild,"major":s.world.major,"world":s.world,"journal":s.journal,"defense":s.defense}
+		"care":s.story.care,"specials":s.specials,"notebook":s.notebook,"delivery":s.delivery,"guild":s.guild,"major":s.world.major,"world":s.world,"journal":s.journal,"defense":s.defense}
 
 func snapshot() -> Dictionary:
 	var parts := systems(state)
@@ -238,6 +239,7 @@ func _restore(data: Dictionary) -> bool:
 	var migrate: bool = data.systems.get("journal") is Dictionary and not data.systems.journal.has("announcements")
 	data.systems.get_or_add("delivery",{"orders":[]})
 	data.systems.get_or_add("notebook",{"plans":[],"serial":0})
+	data.systems.get_or_add("specials",{"records":[]})
 	data.systems.get_or_add("guild",{"records":[],"offers":[],"offer_day":0})
 	var parts := systems(s)
 	for name in FIELDS:
@@ -276,6 +278,16 @@ func _restore(data: Dictionary) -> bool:
 				dest.assign(value)
 			else:
 				parts[name][field] = value
+	for i in s.specials.records.size():
+		var e = s.specials.records[i]
+		if not e is Dictionary or e.get("id")!=i+1 or not s.specials.rules.events.has(e.get("kind")):
+			return false
+		if not e.get("day") is int or e.day<2 or e.day>=s.config.invasion_day or e.get("segment")!=floori(float(e.day-1)/s.specials.SPAN):
+			return false
+		if not e.has_all(["target","title","stock","result","status","reason","executed","cancelled","booked"]):
+			return false
+		if e.target!="" and not s.people.has(e.target):
+			return false
 	for p in s.notebook.plans:
 		if not p is Dictionary or not s.notebook.valid(s,p) or not p.get("id") is String:
 			return false

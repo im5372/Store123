@@ -222,6 +222,11 @@ func _route(parent_view: Control = null) -> void:
 	route_view = view
 	add_child(view)
 	view.notebook.connect(_notebook.bind(view))
+	view.rescheduled.connect(func():
+		if lobby:
+			lobby.refresh(state)
+		_save()
+	)
 	source.hide()
 	view.closed.connect(source.show)
 	view.market.connect(_market.bind(view))
@@ -500,6 +505,11 @@ func _refresh_inventory() -> void:
 
 func _refresh_supplier() -> void:
 	_clear(supplier_list)
+	var notice := state.specials.notice(state)
+	if notice!="":
+		var banner := _label(notice,18,GREEN)
+		banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		supplier_list.add_child(banner)
 	for item in state.items:
 		var item_id := str(item.id)
 		var special := state.world.special_stock(item_id,state.day)

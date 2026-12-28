@@ -1,0 +1,21 @@
+{
+  "limit_per_segment": 1,
+  "extra_types": 2,
+  "events": {
+    "medicine": {
+      "name": "약재 장날", "mark": "약", "effect": "stock",
+      "description": "약재상이 오늘의 일반 입고와 별도로 치료약을 들여옵니다.",
+      "categories": ["치료약"], "cost": 0, "unlock": "", "icon": "", "illustration": ""
+    },
+    "arms": {
+      "name": "병장기 장날", "mark": "병", "effect": "stock",
+      "description": "대장장이와 병장기 상인이 무기와 방어구를 들여옵니다.",
+      "categories": ["무기", "방어구"], "cost": 0, "unlock": "", "icon": "", "illustration": ""
+    },
+    "invite": {
+      "name": "인연 초청", "mark": "초", "effect": "visit",
+      "description": "만난 인물 한 명에게 방문을 청합니다. 사정이 생기면 기회가 돌아옵니다.",
+      "person_condition": "met_available", "cost": 0, "unlock": "", "icon": "", "illustration": ""
+    }
+  }
+}

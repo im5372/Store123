@@ -317,6 +317,9 @@ func revisit(p: Dictionary) -> void:
 func timeline(r: Dictionary) -> Array:
 	var days := {}
 	var seen := {}
+	for e in r.get("special_schedules",[]):
+		if e.executed:
+			days.get_or_add(e.day,[]).append({"order":-3,"text":"특별 일정 · "+e.title+" · "+e.result})
 	for event in r.get("major_events",{}).values():
 		if event.actual>0 and event.public:
 			var summary := "주요 사건 · %s"%event.title

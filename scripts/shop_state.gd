@@ -13,6 +13,8 @@ const Delivery = preload("res://scripts/delivery.gd")
 var delivery := Delivery.new()
 const Notebook = preload("res://scripts/notebook.gd")
 var notebook := Notebook.new()
+const Specials = preload("res://scripts/special_schedules.gd")
+var specials := Specials.new()
 var guild := preload("res://scripts/guild.gd").new()
 var world: World
 const Story = preload("res://scripts/story.gd")
@@ -69,6 +71,7 @@ func new_run(seed_value: int = -1) -> void:
 	new_today.clear()
 	interest_id = ""
 	interest_checked_day = 1
+	specials = Specials.new()
 	restock()
 	medical_contribution = 0
 	_reset_people()
@@ -152,11 +155,15 @@ func restock() -> void:
 		var index := rng.randi_range(0, pool.size() - 1)
 		picks.append(pool.pop_at(index))
 	for item_id in picks:
-		var qty := int(config.supplier_stackable_quantity) if int(catalog[item_id].stack_limit) > 1 else int(config.supplier_single_quantity)
-		new_today[item_id] = qty
-		supplier_stock[item_id] = int(supplier_stock.get(item_id, 0)) + qty
-		if item_id == interest_id:
-			interest_checked_day = day
+		add_supply(item_id)
+	specials.morning(self)
+
+func add_supply(item_id: String) -> void:
+	var qty := int(config.supplier_stackable_quantity) if int(catalog[item_id].stack_limit) > 1 else int(config.supplier_single_quantity)
+	new_today[item_id] = qty
+	supplier_stock[item_id] = int(supplier_stock.get(item_id, 0)) + qty
+	if item_id == interest_id:
+		interest_checked_day = day
 
 func supplier_quantity(item_id: String) -> int:
 	return world.special_stock(item_id,day) if item_id == "century_herb" else int(supplier_stock.get(item_id,0))
@@ -336,6 +343,7 @@ func open_shop() -> void:
 	if story.waiting() and not activities.busy(people.jang,day) and not story.chain.get("asked",false):
 		queue.append("jang")
 	priority = queue.duplicate()
+	specials.assign(self,target)
 	for id in people:
 		var person: Dictionary = people[id]
 		if id in queue or person.available > day or activities.busy(person, day):
@@ -357,6 +365,7 @@ func _receive() -> void:
 	visit = {}
 	if queue.is_empty():
 		activities.close_day(self)
+		specials.finish(self)
 		return
 	current = people[queue.pop_front()]
 	current.available = day + rng.randi_range(rules.return_days[0], rules.return_days[1])
@@ -365,6 +374,7 @@ func _receive() -> void:
 		story.chain.asked = true
 	visit.urgent = current.id in priority
 	visit.purposes = story.purposes(self,current)
+	specials.visited(self,current.id)
 	current.visits.append(visit)
 	journal.meet(self)
 	story.speak(self)
@@ -574,6 +584,7 @@ func start_defense() -> Dictionary:
 			return {}
 		world.major.finish(self,"invasion","승리" if report.won else "패배")
 		report.major_events = world.major.records.duplicate(true)
+		report.special_schedules = specials.records.duplicate(true)
 		for id in report.roster:
 			var row: Dictionary = report.roster[id]
 			if row.damage == "전사":

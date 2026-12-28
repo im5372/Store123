@@ -54,6 +54,8 @@ func build(s) -> void:
 			"illustration":art,"status":status,"theme":theme})
 	for event in events:
 		schedule(event.day,event.last,event.title,event.source,event.description,event.status)
+	for e in s.specials.records:
+		schedule(e.day,e.day,e.title,"특별 일정",e.reason if e.reason!="" else e.result,e.status)
 	for p in s.notebook.plans:
 		var phase := "제%d일 완료"%p.completed_day if p.done else "내 계획"
 		schedule(p.day,p.day,s.notebook.describe(s,p),"점주수첩","",phase)

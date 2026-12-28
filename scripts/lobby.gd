@@ -70,7 +70,7 @@ func _collect(s) -> void:
 	for day in range(s.day,route_data.duration+1):
 		schedule.append_array(forecasts.get(day,[]))
 		for row in route_data.days.get(day,[]):
-			if row.get("phase","") in ["취소","완료","변경"] or row.get("first",-1)!=day:
+			if row.get("phase","") in ["취소","취소됨","완료","변경"] or row.get("first",-1)!=day:
 				continue
 			if row.origin=="천하표국" and row.title!="수령 예정":
 				continue
@@ -82,6 +82,11 @@ func _collect(s) -> void:
 			if row.origin=="천하표국":
 				text += " · "+row.text
 			schedule.append(text)
+	for e in s.specials.records:
+		if e.cancelled:
+			rows.append({"day":e.cancelled,"text":e.title+" 취소 · "+e.reason})
+		elif e.executed:
+			rows.append({"day":e.day,"text":e.title+" · "+e.result})
 	rows.reverse()
 	rows.sort_custom(func(a,b): return a.day > b.day)
 	for row in rows:
