@@ -111,7 +111,7 @@
   },
   "jang": {
     "protected": ["호위 길에 큰일 날 뻔했네. 호신부가 한 번 살렸지 뭔가."],
-    "escort_ok": ["허허, 장도를 차고 나섰더니 무사히 목적지까지 호위할 수 있었네."],
+    "escort_ok": ["허허, 칼을 차고 나섰더니 무사히 목적지까지 호위할 수 있었네."],
     "escort_fail": ["이번 호위는 끝까지 해내지 못했네. 영 마음이 무겁구먼."],
     "tone": [
       "점주 양반, ",
@@ -124,8 +124,8 @@
       "강호를 떠도는 {name}이오. 잘 부탁하오."
     ],
     "request": [
-      "오랜만에 도법을 익히려 하오. 쓸 만한 장도가 있소?",
-      "다시 칼을 잡고 싶어 들렀소. 장도 한 자루를 구하고 있지."
+      "오랜만에 도법을 익히려 하오. 쓸 만한 도가 있소?",
+      "다시 칼을 잡고 싶어 들렀소. 도 한 자루를 구하고 있지."
     ],
     "growth": [
       "허허, 마침내 {rank}에 올랐소!",
@@ -326,6 +326,7 @@
     "browse": [
       "앞으로 약재가 필요할 때 찾아뵈려고 미리 들렀어요."
     ],
+    "exchange_book":["본초록의 그림과 산약초의 잎맥을 함께 대조해 봤어요. {result}"],
     "study_ok": [
       "{material}불을 낮추고 기다리니 의서에 적힌 빛깔이 나더군요. 서두르면 안 되는 모양이에요.",
       "{material}약을 넣는 순서만 바꿨는데 향이 한결 부드러워졌어요. 잊지 않게 적어 뒀답니다."
@@ -442,6 +443,7 @@
     "reunion_herb": {"purpose": "활동 결과", "priority": 80, "journal": true, "once": true},
     "reunion_ok": {"purpose": "활동 결과", "priority": 80, "journal": true, "once": true},
     "reunion_fail": {"purpose": "활동 결과", "priority": 80, "journal": true, "once": true},
+    "exchange_book": {"purpose":"활동 결과","priority":85,"journal":true,"once":true},
     "study_ok": {"purpose": "활동 결과", "priority": 80, "journal": true, "once": true},
     "study_fail": {"purpose": "활동 결과", "priority": 80, "journal": true, "once": true}
   }

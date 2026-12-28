@@ -30,6 +30,37 @@ func setup(s) -> void:
 		for request in p.requests:
 			register(s,p,request)
 
+# Optional work requests follow the first meeting; story and patient requests stay ahead.
+func prepare_work(s) -> void:
+	for p in s.people.values():
+		for prior in p.requests.duplicate():
+			if prior.has("work") and s.day>prior.get("through",s.config.invasion_day):
+				prior.state = "종료"
+				p.requests.erase(prior)
+		if p.visits.is_empty() or s.activities.busy(p,s.day):
+			continue
+		var goals: Dictionary = s.profiles[p.id].get("work",{})
+		for item in goals:
+			var goal: Dictionary = goals[item]
+			if p.stock.get(item,0)>0 or requests.any(func(r):return r.owner==p.id and r.get("work")==item):
+				continue
+			if goal.has("weapon") and s.economy.equipment(p).weapon=="":
+				continue
+			var through: int = s.config.invasion_day-1
+			if goal.has("activity"):
+				var spec: Dictionary = s.activities.rules.events[goal.activity]
+				through = mini(int(spec.window[1]),int(s.config.invasion_day-spec.duration))
+				if s.day<spec.window[0] or s.day>through:
+					continue
+			if goal.has("after") and not p.history.any(func(e):return e.id==goal.after):
+				continue
+			if p.requests.any(func(r):return r.options.has(item)):
+				continue
+			var request := {"options":{item:1},"line":goal.line,"work":item,"through":through}
+			register(s,p,request)
+			p.requests.append(request)
+			break
+
 func register(s,p: Dictionary,r: Dictionary) -> void:
 	r.uid = requests.size() + 1
 	r.owner = p.id
@@ -87,15 +118,26 @@ func activity_news(s,p: Dictionary,activity: Dictionary,ok: bool,result: String)
 						if trade.given == "saber":
 							method = trade.action
 			for source in activity.get("supporters",[]):
-				if source.item=="saber":
+				if source.item in ["saber","steel_saber"]:
 					method = source.method
 			data.blade = words.sources.blade[method]
+			if activity.get("used",{}).has("steel_saber"):
+				data.blade = data.blade.replace("장도","강철도")
 		"gather","harvest":
 			if ok:
 				data.item = s.catalog[activity.loot].name
 		"reunion":
 			if ok and activity.get("loot","") == "century_herb":
 				kind = "reunion_herb"
+	var used: Dictionary = activity.get("used",{})
+	if used.has("basic_saber_manual"):
+		data.prelude = "기초도법 비급에 나온 자세부터 다시 짚어 봤소. "
+	elif used.has("herbal_book"):
+		data.prelude = "본초록을 펴 놓고 처방을 살폈어요. "
+	elif used.has("herb_basket"):
+		data.prelude = "바구니에 약초를 더 담아 왔어요! "
+	elif used.has("herb_hoe"):
+		data.prelude = "호미로 뿌리 주변을 살살 파 봤어요. "
 	if activity.has("protected"):
 		kind = "protected"
 	notify(p.id,key,kind,data,key)
@@ -250,7 +292,7 @@ func _say(s,kind: String,values: Dictionary, greet := true) -> String:
 	if choices.size() > 1 and index == last_choice.get(key,-1):
 		index = (index + 1) % choices.size()
 	last_choice[key] = index
-	var message: String = (lines.tone[tone] if greet else "") + choices[index].format(values)
+	var message: String = (lines.tone[tone] if greet else "") + values.get("prelude","") + choices[index].format(values)
 	spoken.append({"id":"%s.%s.%d" % [p.id,kind,index],"actor":p.id,"day":s.day,
 		"purpose":spec.purpose,"tier":s.relationship(),"conditions":spec.tiers,
 		"priority":spec.priority,"once":spec.once,"journal":spec.journal,
@@ -379,7 +421,7 @@ func speak(s) -> void:
 	elif lines.size()<limit and s.delivery.acknowledge(p.id):
 		lines.append(s.delivery.rules.thanks[p.id])
 		s.journal._log(entry,s.day,"대화",lines.back())
-	if "장비 개선" in visit.purposes and limit == 2 and lines.size() < limit:
+	if "장비 개선" in visit.purposes and limit == 2 and lines.is_empty():
 		lines.append(_say(s,"upgrade",{},lines.is_empty()))
 		_record(s,entry)
 	elif p.visits.size() == 1 and lines.size() == 1 and limit == 2:
@@ -418,6 +460,11 @@ func request_line(s) -> void:
 				kind = "known_old" if s.journal.entries.has("jang") else "old_request"
 		if s.current.id == "baek" and s.day < s.activities.contest_day and s.activities.best_sword(s.current) == "":
 			kind = "broken" if s.activities.broken_day > 0 else "prepare"
+		if r.has("work"):
+			s.visit.ask = r.line
+			s.visit.addressed = true
+			s.journal._log(s.journal.entries[s.current.id],s.day,"대화",r.line)
+			return
 		if s.current.id == "hwa" and kind == "request":
 			kind = "powder" if missing.has("hemostatic_powder") else "wound"
 		s.visit.ask = _say(s,kind,{},s.visit.lines.is_empty() and not s.visit.get("addressed",false))

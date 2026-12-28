@@ -53,7 +53,7 @@ func offer(p: Dictionary,sent: Dictionary,rare: bool) -> Dictionary:
 		options.append("century_herb")
 	for item in options:
 		if p.picked.get(item,0)>0 and p.stock.get(item,0)>sent.get(item,0):
-			for wanted in ["rations","protective_talisman","cotton_armor"]:
+			for wanted in ["rations","herb_hoe","herb_basket","protective_talisman","cotton_armor"]:
 				if p.stock.get(wanted,0)==0:
 					return {"give":wanted,"take":item}
 	return {}
@@ -75,7 +75,11 @@ func fieldwork(s,p: Dictionary) -> void:
 	plan.title = data[id].title
 	p.activity = plan
 	if id=="harvest":
-		engine.use_items(p,plan,plan.cost)
+		var used: Dictionary = plan.cost.duplicate()
+		if p.stock.get("herb_hoe",0)>0 and plan.success<data.harvest.hoe_cap:
+			plan.success = mini(int(data.harvest.hoe_cap),plan.success+int(data.harvest.hoe_bonus))
+			used.herb_hoe = 1
+		engine.use_items(p,plan,used)
 
 func loot(s,p: Dictionary,a: Dictionary) -> void:
 	var weights: Dictionary = data.harvest.loot.duplicate()
@@ -84,6 +88,12 @@ func loot(s,p: Dictionary,a: Dictionary) -> void:
 		weights.century_herb = data.harvest.rare_weight
 	var item: String = s.activities._weighted(weights)
 	var amount := int(data.harvest.amount) if item==HERB else 1
+	var herb: Dictionary = s.catalog[item]
+	if p.stock.get("herb_basket",0)>0 and herb.rarity=="일반":
+		var extra := mini(int(data.harvest.basket_bonus),int(herb.stack_limit)-amount-int(p.stock.get(item,0)))
+		if extra>0:
+			amount += extra
+			s.activities.effects.consume_or_use(p,a,"herb_basket",1,a.start,"채집량 증가",false)
 	a.loot = item
 	a.quantity = amount
 	p.stock[item] = int(p.stock.get(item,0))+amount
@@ -107,12 +117,21 @@ func appraise(s,reserved: Array) -> void:
 	var e := {"id":"appraise","actor":ID,"target":"hwa","title":"약재 감별","start":s.day,"end":s.day,
 		"key":"appraise-%d"%s.day,"cost":{HERB:1}}
 	a.use_items(p,e,e.cost)
-	e.ok = a._roll(spec.success)
+	# Keep each owner's effect indices local to their own log.
+	var reading := {"id":"appraise","key":e.key,"target":ID,"start":s.day,"title":e.title}
+	var book: bool = h.stock.get("herbal_book",0)>0
+	if book:
+		a.use_items(h,reading,{"herbal_book":1})
+		e.reference = "herbal_book"
+	e.ok = a._roll(spec.success + (spec.book_bonus if book else 0))
 	e.result = "성공" if e.ok else "실패"
 	reserved.append_array([ID,"hwa"])
 	p.history.append(e)
 	h.history.append(e)
 	var names := "소연과 화진이" if s.journal.entries.has(ID) and s.journal.entries.has("hwa") else "약초꾼과 의원이"
+	if book:
+		names += " 본초록을 펼쳐 놓고"
+		s.story.notify("hwa",e.key,"exchange_book",{"result":"쓰임을 알아냈어요." if e.ok else "아직 풀리지 않는 대목이 있네요."},e.key)
 	a.shared(s,e.key,e.result,names+" 산약초의 쓰임을 함께 알아냈다." if e.ok else names+" 산약초를 살폈으나 감별에 실패했다.",[ID,"hwa"])
 	a._growth(s,p,spec.growth,e,e.key,not e.ok)
 	a.effects.finish(p,e,s.day,e.result)
@@ -127,7 +146,9 @@ func appraise(s,reserved: Array) -> void:
 					e.shared_item = item
 					a.shared(s,e.key,"전달","감별을 마친 약초꾼이 의원에게 %s 한 개를 건넸다."%s.catalog[item].name,[ID,"hwa"])
 					break
-		a._growth(s,h,spec.doctor_growth,{"id":"appraise","title":e.title},e.key)
+		a._growth(s,h,spec.doctor_growth,reading,e.key)
+	if book:
+		a.effects.finish(h,reading,s.day,e.result)
 	observe(s,p,e)
 
 func observe(s,p: Dictionary,e: Dictionary) -> void:

@@ -4,7 +4,7 @@
   "daily":{
     "interval":2,"chance":25,
     "baek":{"unarmed":3,"weapons":{"iron_sword":8,"steel_sword":12,"clear_sword":16},"manual":4},
-    "jang":{"unarmed":3,"saber":10,"wounded":0.5},
+    "jang":{"unarmed":3,"saber":10,"steel_saber":14,"manual":4,"wounded":0.5},
     "hwa":{"reading":5,"research":10}
   },
   "miss":{"우승":45,"입상":30,"saber":20,"reunion":20,"escort":25,"mentor":40,

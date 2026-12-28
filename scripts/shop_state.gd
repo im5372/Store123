@@ -168,8 +168,13 @@ func restock() -> void:
 		picks.append(interest_id)
 		pool.erase(interest_id)
 	while picks.size() < count and not pool.is_empty():
-		var index := rng.randi_range(0, pool.size() - 1)
-		picks.append(pool.pop_at(index))
+		var tickets := pool.duplicate()
+		for id in config.priority_stock:
+			if id in pool:
+				tickets.append(id)
+		var selected: String = tickets[rng.randi_range(0,tickets.size()-1)]
+		pool.erase(selected)
+		picks.append(selected)
 	for item_id in picks:
 		add_supply(item_id)
 	specials.morning(self)
@@ -354,6 +359,7 @@ func open_shop() -> void:
 	story.sync_patients(self)
 	if herbalist:
 		herbalist.request(self)
+	story.prepare_work(self)
 	opened = true
 	var roll := rng.randi_range(1, 100)
 	var target := 2 if roll <= 20 else (3 if roll <= 80 else 4)

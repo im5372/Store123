@@ -19,6 +19,7 @@
     "rations": 3,
     "basic_sword_manual": 1
   },
+  "priority_stock": ["iron_sword","saber","rations","hemostatic_powder","wound_medicine"],
   "daily_supply_types_min": 3,
   "daily_supply_types_max": 4,
   "interest_max_days": 7,

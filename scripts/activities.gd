@@ -105,8 +105,6 @@ func plan(p: Dictionary, id: String, day: int) -> Dictionary:
 		return {}
 	if p.attempted.has(id) and not e.get("repeat", false):
 		return {}
-	if e.has("requires") and economy.equipment(p).get("weapon","") != e.requires:
-		return {}
 	var cost: Dictionary = e.get("cost", {}).duplicate()
 	var duration := int(e.duration)
 	var success := int(e.get("success", 100))
@@ -133,7 +131,7 @@ func plan(p: Dictionary, id: String, day: int) -> Dictionary:
 		if item == "":
 			return {}
 		cost[item] = e.amount
-	elif id == "escort":
+	elif e.has("weapons"):
 		var weapon: String = economy.equipment(p).get("weapon","")
 		if not e.weapons.has(weapon):
 			return {}
@@ -170,10 +168,12 @@ func _start(p: Dictionary, day: int, before_open: bool = false) -> void:
 	p.activity = plans[id]
 	p.attempted[id] = true
 	var used: Dictionary = p.activity.cost.duplicate()
-	if id == "escort":
+	if rules.events[id].has("weapons"):
 		used[economy.equipment(p).weapon] = 1
-	if rules.events[id].has("requires"):
-		used[rules.events[id].requires] = 1
+	var spec: Dictionary = rules.events[id]
+	if spec.has("reference") and p.stock.get(spec.reference,0)>0:
+		used[spec.reference] = 1
+		p.activity.growth += int(spec.bonus)
 	use_items(p,p.activity,used)
 
 func tournament_result(weapon: String, roll: int) -> String:
@@ -242,11 +242,17 @@ func practice(p: Dictionary) -> Dictionary:
 				points += spec.manual
 				title += " · 무공 비급 학습"
 		"jang":
-			var armed: bool = economy.equipment(p).weapon == "saber"
+			var blade: String = economy.equipment(p).weapon
+			var armed := blade!=""
 			title = "도법 연마" if armed else "기본 내공 수련"
 			if armed:
-				items.saber = 1
-			points = (spec.saber if armed else spec.unarmed) * (spec.wounded if p.injured else 1.0)
+				items[blade] = 1
+			points = spec.get(blade,spec.unarmed)
+			if armed and p.stock.get("basic_saber_manual",0)>0:
+				items.basic_saber_manual = 1
+				points += spec.manual
+				title += " · 도법 비급 학습"
+			points *= (spec.wounded if p.injured else 1.0)
 		"hwa":
 			var medicine := _first(p.stock,rules.events.study.materials)
 			title = "의서 탐독" if medicine == "" else "약재 관찰"
@@ -394,6 +400,9 @@ func _finish(shop, p: Dictionary) -> void:
 			a.injury = p.injury
 			status = p.injury + " · 휴식 중"
 			text += " · " + status
+	for item in a.get("used",{}):
+		if shop.catalog[item].get("catalog_revision")==2:
+			text += " · "+shop.catalog[item].name+" 활용"
 	if a.has("saved_by_armor"):
 		text += " · %s 덕에 부상을 피했다." % shop.catalog[a.saved_by_armor].name
 	if a.has("protected"):

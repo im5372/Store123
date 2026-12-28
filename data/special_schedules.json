@@ -4,8 +4,8 @@
   "events": {
     "medicine": {
       "name": "약재 장날", "mark": "약", "effect": "stock",
-      "description": "약재상이 오늘의 일반 입고와 별도로 치료약을 들여옵니다.",
-      "categories": ["치료약"], "cost": 0, "unlock": "", "icon": "", "illustration": ""
+      "description": "약재상이 오늘의 일반 입고와 별도로 약재를 들여옵니다.",
+      "categories": ["치료약","약재"], "cost": 0, "unlock": "", "icon": "", "illustration": ""
     },
     "arms": {
       "name": "병장기 장날", "mark": "병", "effect": "stock",

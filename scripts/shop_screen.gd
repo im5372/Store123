@@ -47,7 +47,7 @@ var actions: HBoxContainer
 var exchange: HBoxContainer
 var toggle: Button
 var selected := ""
-const GROUPS := {"전체":[],"무기":["무기"],"방어구":["방어구"],"약재":["치료약","약재"],"영약":["영약"],"비급":["비급"],"기타":["기타","특수"]}
+const GROUPS := {"전체":[],"무기":["무기"],"방어구":["방어구"],"약재":["치료약","약재"],"영약":["영약"],"비급":["비급","서책"],"기타":["기타","특수","채집 도구"]}
 var category := "전체"
 var filters: HBoxContainer
 var quantity := 1
@@ -973,13 +973,13 @@ func _growth_info(title: String,hint: String) -> void:
 func _equipment_slots(parent: Control,gear: Dictionary) -> void:
 	if gear.is_empty():
 		return
-	var row := HBoxContainer.new()
+	var row: Container = HFlowContainer.new() if gear.has("medicine") else HBoxContainer.new()
 	row.name = "Equipment"
-	row.add_theme_constant_override("separation",6)
+	row.add_theme_constant_override("h_separation" if row is HFlowContainer else "separation",6)
 	parent.add_child(row)
 	for key in gear:
 		var spec: Dictionary = state.economy.rules.display_slots.get(key,{})
-		var title: String = spec.get("label",key)
+		var title: String = spec.get("label","")
 		if gear[key] is Dictionary:
 			row.add_child(_label(title,17,WOOD))
 			for item in gear[key]:

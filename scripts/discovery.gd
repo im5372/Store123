@@ -29,14 +29,20 @@ static func describe(e: Dictionary) -> String:
 		"retreat":
 			return "영약을 복용하고 폐관수련을 마쳤다."
 		"study":
-			return "약재를 써서 치료법을 연구했다."
+			return "본초록을 펼쳐 약재의 성질을 연구했다." if e.item=="herbal_book" else "약재를 써서 치료법을 연구했다."
 		"saber":
-			return "장도를 휘두르며 도법을 연마했다."
+			return "비급의 초식을 따라 도법을 익혔다." if e.item=="basic_saber_manual" else "도를 휘두르며 초식을 연마했다."
 		"appraise":
+			if e.item=="herbal_book":
+				return "약초꾼과 본초록을 대조하며 산약초를 살폈다."
 			return "의원과 함께 산약초를 살피며 약재를 감별했다." if e.result=="성공" else ""
 		"stall":
 			return "산약초를 장에 내다 팔았다." if "성공" in e.result else ""
 		"escort","gather","harvest":
+			if e.item=="herb_hoe":
+				return "호미로 흙을 고르며 약초를 찾았다."
+			if e.item=="herb_basket":
+				return "바구니에 약초를 더 담아 내려왔다."
 			if e.effect=="부상 방지":
 				return "호신부가 위기를 막아 다치지 않았다."
 			if e.effect=="부상 위험 감소":

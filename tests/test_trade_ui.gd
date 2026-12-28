@@ -113,6 +113,20 @@ func run() -> void:
 		s.current.rank = s.activities.rules.paths[s.current.path].ranks.back()
 		ui._refresh("")
 		check(ui.guest.find_children("*","Label",true,false).any(func(l):return "최고 경지" in l.text),"highest")
+	for id in ["soyeon","hwa"]:
+		s.new_run(3,true)
+		s.opened=true
+		s.queue=[id]
+		s.total=1
+		for item in s.catalog:
+			s.people[id].stock[item]=1
+		s._receive()
+		ui._refresh("")
+		await process_frame
+		await process_frame
+		var slots = ui.guest.get_node("Equipment")
+		check(slots.get_children().any(func(b):return ("호미" if id=="soyeon" else "본초록") in b.text),"tools "+id)
+		check(slots.get_global_rect().end.x<=ui.guest_panel.get_global_rect().end.x and ui.next_button.get_global_rect().end.y<=720,"tool bounds "+id)
 	ui.queue_free()
 	await process_frame
 	for file in DirAccess.get_files_at(folder):

@@ -336,6 +336,8 @@ func _restore(data: Dictionary) -> bool:
 	if s.world.market_day!=s.day:
 		return false
 	for id in s.catalog:
+		if not s.world.rates.has(id) and s.catalog[id].get("catalog_revision",1)==2:
+			s.world.rates[id] = s.world._rate(s,id,s.day)
 		if not s.world.rates.get(id) is int or s.world.rates[id]<=0:
 			return false
 	for day in s.world.quotes:
@@ -362,6 +364,9 @@ func _restore(data: Dictionary) -> bool:
 			s.journal.entries[id].progress = person.progress
 		if not person.get("visits") is Array or not person.get("requests") is Array or not person.get("stock") is Dictionary:
 			return false
+	for request in s.people.jang.requests:
+		if request.get("options",{}).has("saber"):
+			request.options.get_or_add("steel_saber",1)
 	for item in s.inventory:
 		if not s.catalog.has(item) or typeof(s.inventory[item]) not in [TYPE_INT,TYPE_FLOAT] or s.inventory[item] < 0:
 			return false

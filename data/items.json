@@ -163,5 +163,77 @@
     "stack_limit": 1,
     "description": "만년설이 쌓인 깊은 산에서 자란다고 전해지는 전설적인 영약.",
     "supplier_eligible": false
+  },
+  {
+    "id": "steel_saber",
+    "name": "강철도",
+    "category": "무기",
+    "rarity": "고급",
+    "buy_price": 80,
+    "sell_price": 120,
+    "stack_limit": 1,
+    "description": "단단한 강철로 벼려낸 묵직한 도.",
+    "supplier_eligible": true,
+    "catalog_revision": 2
+  },
+  {
+    "id": "basic_saber_manual",
+    "name": "기초도법 비급",
+    "category": "비급",
+    "rarity": "일반",
+    "buy_price": 40,
+    "sell_price": 60,
+    "stack_limit": 1,
+    "description": "도를 다루는 기본 자세와 초식이 담긴 무공 서책.",
+    "supplier_eligible": true,
+    "catalog_revision": 2
+  },
+  {
+    "id": "herb_hoe",
+    "name": "약초 호미",
+    "category": "채집 도구",
+    "rarity": "일반",
+    "buy_price": 25,
+    "sell_price": 40,
+    "stack_limit": 1,
+    "description": "약초의 뿌리를 상하지 않게 캐내기 위한 작은 도구.",
+    "supplier_eligible": true,
+    "catalog_revision": 2
+  },
+  {
+    "id": "herb_basket",
+    "name": "약초 바구니",
+    "category": "채집 도구",
+    "rarity": "일반",
+    "buy_price": 20,
+    "sell_price": 30,
+    "stack_limit": 1,
+    "description": "채집한 약초를 담아 운반하는 대나무 바구니.",
+    "supplier_eligible": true,
+    "catalog_revision": 2
+  },
+  {
+    "id": "herbal_book",
+    "name": "본초록",
+    "category": "서책",
+    "rarity": "고급",
+    "buy_price": 50,
+    "sell_price": 75,
+    "stack_limit": 1,
+    "description": "여러 약재의 생김새와 성질, 활용법을 기록한 서책.",
+    "supplier_eligible": true,
+    "catalog_revision": 2
+  },
+  {
+    "id": "lingzhi",
+    "name": "영지버섯",
+    "category": "약재",
+    "rarity": "고급",
+    "buy_price": 50,
+    "sell_price": 75,
+    "stack_limit": 5,
+    "description": "오래된 산림에서 자라며 약재로 취급되는 귀한 버섯.",
+    "supplier_eligible": true,
+    "catalog_revision": 2
   }
 ]

@@ -15,7 +15,11 @@ func equipment(p: Dictionary) -> Dictionary:
 			if p.stock.get(item,0)>0:
 				medicines[item] = p.stock[item]
 		if p.path=="gathering":
-			return {"weapon":"","armor":_best(p,rules.armor),"medicine":medicines}
+			var gear := {"weapon":"","armor":_best(p,rules.armor),"medicine":medicines}
+			for tool in rules.field_tools:
+				if p.stock.get(tool,0)>0:
+					gear[tool] = tool
+			return gear
 		return {"medicine":medicines,"tool":_best(p,rules.medical_tools)}
 	return {"weapon":_best(p,rules.weapons[p.id]),"armor":_best(p,rules.armor),
 		"manual":_best(p,rules.manuals.get(p.id,[]))}
@@ -81,7 +85,7 @@ func received(s,p: Dictionary,record: Dictionary,required: bool,old: Dictionary)
 	var points := 0
 	var reason := ""
 	if p.path=="medical":
-		if required and rules.medicine_value.has(item):
+		if required and rules.medicine_value.get(item,0)>0:
 			points = int(rules.medicine_value[item])
 			reason = "요청 약재 확보"
 	else:
