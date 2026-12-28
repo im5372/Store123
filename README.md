@@ -4,6 +4,7 @@
 
 ## 현재 단계: 프로토타입 7-4 · 공급상인 매매와 일일 시세
 
+- [손님 거래 화면](docs/guest-trade.md)에서 직업별 정보와 요청을 보고 판매·선물 수량 및 예상 차익 확인
 - [시세첩](docs/prototype-stage-07-4.md#시세첩)에서 매입가와 거래 상대별 판매가, 구매분 평균 원가 및 차익 비교
 - [강호여정도](docs/route.md)에서 공개 일정, 확인한 사건, 인물에게 들은 풍문 조회
 - [점주수첩](docs/notebook.md)에서 날짜별 계획 작성과 거래·배송 진행도 확인
@@ -41,6 +42,7 @@ godot --headless --path . --script res://tests/test_archive.gd
 godot --headless --path . --script res://tests/test_legacy.gd
 godot --headless --path . --script res://tests/test_shop_state.gd
 godot --headless --path . --script res://tests/test_shop_screen.gd
+godot --headless --path . --script res://tests/test_trade_ui.gd
 godot --headless --path . --script res://tests/test_visitors.gd
 godot --headless --path . --script res://tests/test_activities.gd
 godot --headless --path . --script res://tests/test_growth.gd

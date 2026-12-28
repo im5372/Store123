@@ -449,47 +449,86 @@ func tier(favor: int) -> int:
 func relationship() -> String:
 	return story.words.relations[tier(current.favor)].name
 
-# Validate both sides before committing one unit. Empty string means success.
-func trade(action: String, item: String) -> String:
+func tradeable(item: String) -> int:
+	if current.is_empty() or not catalog.has(item):
+		return 0
+	return maxi(0,int(inventory.get(item,0))-int(visit.received.get(item,0)))
+
+# The warehouse issues the oldest units first, including unpriced units.
+func sale_margin(item: String,count: int,supplier: bool) -> Variant:
+	var costs: Array = unit_costs.get(item,[])
+	if count<1 or costs.size()<count:
+		return null
+	var total := 0
+	for i in count:
+		if costs[i]==null:
+			return null
+		total += costs[i]
+	return sale_info(item,supplier).price*count-total
+
+func trade_error(action: String,item: String,count := 1) -> String:
 	if current.is_empty() or action not in ["sale","gift","swap"]:
 		return "진행 중인 거래가 없어."
-	if not catalog.has(item) or inventory.get(item, 0) <= visit.received.get(item, 0):
+	if count<1 or count>tradeable(item):
 		return "보유 수량 부족 또는 이번 방문에서 받은 물품이야."
-	var request := pending_request(current,item)
-	var required := not request.is_empty()
-	var price := 0
-	var take := ""
-	var after := inventory.duplicate()
-	after[item] -= 1
-	if after[item] == 0:
-		after.erase(item)
-	if action == "sale":
-		var improving := economy.upgrade(current,item)
-		var equipped := economy.equipment(current)
-		var weapon: bool = item in economy.rules.weapon_value
-		var armor: bool = item in economy.rules.armor
-		if (weapon and item not in economy.rules.weapons.get(current.id,[])) or (armor and current.path!="martial"):
-			return "사용할 수 없는 장비야."
-		if not improving and ((weapon and equipped.weapon!="") or (armor and equipped.armor!="")):
-			return "이미 충분한 장비를 갖추고 있어."
-		if not required and not improving and not weapon and (item not in profiles[current.id].useful or current.stock.get(item, 0) > 0):
-			return "구매할 의사가 없어."
-		price = visitor_price(item)
-		if current.silver < price:
-			return "방문객의 은자가 부족해."
-	elif action == "swap":
+	if action=="swap":
+		if count!=1:
+			return "교환은 제안한 한 쌍만 가능해."
 		if visit.offer.get("give", "") != item:
 			return "교환 제안과 맞지 않아."
-		take = visit.offer.take
+		var take: String = visit.offer.take
 		if not economy.can_release(current,take,item):
 			return "사용 중인 장비는 교환할 수 없어."
 		if take == "century_herb" and (visit.received.has(take) or not _spare_herb(current,visit.sent)):
 			return "지금은 백년영초를 교환할 수 없어."
 		if current.stock.get(take, 0) <= visit.sent.get(take, 0):
 			return "교환할 소지품이 부족해."
+		var after := inventory.duplicate()
+		after[item] -= 1
 		after[take] = int(after.get(take, 0)) + 1
 		if slots_used(after) > capacity():
 			return "창고에 빈 칸이 부족해."
+	if action!="sale":
+		return ""
+	if current.silver<visitor_price(item)*count:
+		return "방문객의 은자가 부족해."
+	# Only stock affects the next unit's equipment and outstanding requests.
+	var buyer := current.duplicate() if count>1 else current
+	if count>1:
+		buyer.stock = current.stock.duplicate()
+	for index in count:
+		var improving := economy.upgrade(buyer,item)
+		var equipped := economy.equipment(buyer)
+		var weapon: bool = item in economy.rules.weapon_value
+		var armor: bool = item in economy.rules.armor
+		if (weapon and item not in economy.rules.weapons.get(buyer.id,[])) or (armor and buyer.path!="martial"):
+			return "사용할 수 없는 장비야."
+		if not improving and ((weapon and equipped.weapon!="") or (armor and equipped.armor!="")):
+			return "이미 충분한 장비를 갖추고 있어."
+		if pending_request(buyer,item).is_empty() and not improving and not weapon and (item not in profiles[buyer.id].useful or buyer.stock.get(item, 0) > 0):
+			return "구매할 의사가 없어."
+		if index+1<count and not (index==0 and activities.joint.can_aid(self,current,item)):
+			buyer.stock[item] = int(buyer.stock.get(item,0))+1
+	return ""
+
+func trade(action: String,item: String,count := 1) -> String:
+	var error := trade_error(action,item,count)
+	if error!="":
+		return error
+	for i in count:
+		_transfer(action,item)
+	return ""
+
+func _transfer(action: String,item: String) -> void:
+	var request := pending_request(current,item)
+	var price := visitor_price(item) if action=="sale" else 0
+	var take: String = visit.offer.take if action=="swap" else ""
+	var after := inventory.duplicate()
+	after[item] -= 1
+	if after[item]==0:
+		after.erase(item)
+	if take!="":
+		after[take] = int(after.get(take,0))+1
 	var old := economy.equipment(current)
 	_issue_units(item,1)
 	if take != "":
@@ -516,7 +555,6 @@ func trade(action: String, item: String) -> String:
 	if solved:
 		story.reaction(self,request)
 	_propose()
-	return ""
 
 func pending_request(p: Dictionary,item: String) -> Dictionary:
 	var request := {}

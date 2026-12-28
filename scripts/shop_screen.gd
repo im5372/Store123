@@ -45,6 +45,17 @@ var actions: HBoxContainer
 var exchange: HBoxContainer
 var toggle: Button
 var selected := ""
+const GROUPS := {"전체":[],"무기":["무기"],"방어구":["방어구"],"약재":["치료약","약재"],"영약":["영약"],"비급":["비급"],"기타":["기타","특수"]}
+var category := "전체"
+var filters: HBoxContainer
+var quantity := 1
+var quantity_row: HBoxContainer
+var less: Button
+var more: Button
+var amount_label: Label
+var profit: Label
+var restriction: Label
+var market_button: Button
 var shopping := false
 
 func _test_seed() -> int:
@@ -65,6 +76,10 @@ func _ready() -> void:
 	reading = saved.get("reading",false)
 	page = saved.get("page","")
 	selected = saved.get("selected","")
+	if GROUPS.has(saved.get("category")):
+		category = saved.category
+	if saved.get("quantity") is int:
+		quantity = saved.quantity
 	shopping = saved.get("shopping",false)
 	interest_select.select(state.supplier_ids().find(state.interest_id)+1)
 	_refresh(saved.get("message","공급상인과 물품을 사고팔 수 있어."))
@@ -85,7 +100,7 @@ func _save() -> bool:
 		return true
 	journey.ui = {"reading":prior_reading if from_lobby else reading,
 		"page":prior_page if from_lobby else page,"shopping":shopping,
-		"selected":selected,"message":status_label.text}
+		"selected":selected,"category":category,"quantity":quantity,"message":status_label.text}
 	if not journey.save() or journey.error != "":
 		save_warning.dialog_text = journey.error
 		save_warning.popup_centered()
@@ -279,6 +294,14 @@ func _panel() -> PanelContainer:
 	return p
 
 func _build_ui() -> void:
+	filters = HBoxContainer.new()
+	quantity_row = HBoxContainer.new()
+	less = _button("−")
+	more = _button("+")
+	amount_label = _label("",19)
+	profit = _label("",17)
+	restriction = _label("",17,MUTED)
+	market_button = _button("시세첩")
 	var font := SystemFont.new()
 	font.font_names = PackedStringArray(["Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", "Arial"])
 	var shared_theme := Theme.new()
@@ -329,14 +352,29 @@ func _build_ui() -> void:
 	guest_panel = _panel()
 	body.add_child(guest_panel)
 	guest = VBoxContainer.new()
-	guest.add_theme_constant_override("separation", 7)
+	guest.add_theme_constant_override("separation", 5)
 	guest_panel.add_child(guest)
 	var left := _panel()
 	body.add_child(left)
 	var left_col := VBoxContainer.new()
-	left_col.add_theme_constant_override("separation", 10)
+	left_col.add_theme_constant_override("separation", 7)
 	left.add_child(left_col)
-	left_col.add_child(_label("내 창고", 24))
+	var warehouse_bar := HBoxContainer.new()
+	left_col.add_child(warehouse_bar)
+	var title := _label("내 창고",23,WOOD)
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	warehouse_bar.add_child(title)
+	expand_button = _button("")
+	expand_button.custom_minimum_size.y = 40
+	expand_button.add_theme_font_size_override("font_size",17)
+	expand_button.pressed.connect(_on_expand)
+	warehouse_bar.add_child(expand_button)
+	left_col.add_child(filters)
+	for group in GROUPS:
+		var tab := _button(group)
+		tab.size_flags_horizontal = SIZE_EXPAND_FILL
+		tab.pressed.connect(_filter.bind(group))
+		filters.add_child(tab)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -344,7 +382,7 @@ func _build_ui() -> void:
 	warehouse_grid = GridContainer.new()
 	warehouse_grid.columns = 4
 	warehouse_grid.add_theme_constant_override("h_separation", 8)
-	warehouse_grid.add_theme_constant_override("v_separation", 8)
+	warehouse_grid.add_theme_constant_override("v_separation", 6)
 	warehouse_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(warehouse_grid)
 	selected_label = _label("물품을 선택하면 용도를 확인할 수 있어.", 17, MUTED)
@@ -361,9 +399,23 @@ func _build_ui() -> void:
 	sell_supplier = _button("공급상인에게 판매",true)
 	sell_supplier.pressed.connect(_sell_supplier)
 	left_col.add_child(sell_supplier)
-	expand_button = _button("")
-	expand_button.pressed.connect(_on_expand)
-	left_col.add_child(expand_button)
+	left_col.add_child(quantity_row)
+	quantity_row.add_theme_constant_override("separation",8)
+	quantity_row.add_child(_label("판매 · 선물",17,MUTED))
+	for b in [less,more]:
+		b.custom_minimum_size = Vector2(48,42)
+	quantity_row.add_child(less)
+	amount_label.custom_minimum_size.x = 55
+	amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	quantity_row.add_child(amount_label)
+	quantity_row.add_child(more)
+	less.pressed.connect(_adjust.bind(-1))
+	more.pressed.connect(_adjust.bind(1))
+	profit.size_flags_horizontal = SIZE_EXPAND_FILL
+	profit.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	quantity_row.add_child(profit)
+	restriction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left_col.add_child(restriction)
 
 	actions = HBoxContainer.new()
 	left_col.add_child(actions)
@@ -423,6 +475,8 @@ func _build_ui() -> void:
 	toggle = _button("공급상인")
 	toggle.pressed.connect(_toggle)
 	footer.add_child(toggle)
+	market_button.pressed.connect(_market)
+	footer.add_child(market_button)
 	book_button = _button("강호인연록")
 	book_button.pressed.connect(_toggle_book)
 	footer.add_child(book_button)
@@ -449,8 +503,10 @@ func _refresh(message: String,change := 0,gain := 0.0) -> void:
 	if selected != "":
 		_show_item(selected,false)
 	else:
+		selected_label.text = "창고의 물품을 선택해 설명과 거래 조건을 확인하세요."
 		cost_label.text = ""
 		margin_label.text = ""
+		_controls()
 	_refresh_inventory()
 	_refresh_supplier()
 	var cost := state.next_upgrade_cost()
@@ -471,12 +527,32 @@ class InventorySlot extends Button:
 		label.add_theme_stylebox_override("normal",panel)
 		return label
 
+func _filter(group: String) -> void:
+	category = group
+	selected = ""
+	quantity = 1
+	warehouse_grid.get_parent().scroll_vertical = 0
+	_refresh(status_label.text)
+	_save()
+
+func _group(item: String) -> String:
+	for group in GROUPS:
+		if state.catalog[item].category in GROUPS[group]:
+			return group
+	return "기타"
+
 func _refresh_inventory() -> void:
+	for tab in filters.get_children():
+		_style_button(tab,tab.text,tab.text==category)
+		tab.custom_minimum_size = Vector2(50,40)
+		tab.add_theme_font_size_override("font_size",17)
 	_clear(warehouse_grid)
 	for slot in state.warehouse_slots():
+		if category!="전체" and (slot.is_empty() or _group(slot.item_id)!=category):
+			continue
 		var b := InventorySlot.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(110, 74)
+		b.custom_minimum_size = Vector2(110, 56)
 		b.add_theme_font_size_override("font_size", 16)
 		b.add_theme_color_override("font_color", INK)
 		b.add_theme_color_override("font_hover_color", INK)
@@ -502,6 +578,8 @@ func _refresh_inventory() -> void:
 			b.add_theme_color_override("font_hover_pressed_color",INK)
 			b.pressed.connect(_show_item.bind(str(slot.item_id)))
 		warehouse_grid.add_child(b)
+	if not warehouse_grid.get_child_count():
+		warehouse_grid.add_child(_label("이 분류에 보유한 물품이 없습니다.",17,MUTED))
 
 func _refresh_supplier() -> void:
 	_clear(supplier_list)
@@ -548,7 +626,12 @@ func _refresh_supplier() -> void:
 
 func _show_item(item_id: String, persist := true) -> void:
 	var item: Dictionary = state.catalog[item_id]
+	if selected!=item_id:
+		quantity = 1
 	selected = item_id
+	if category!="전체" and category!=_group(item_id):
+		category = "전체"
+		_refresh_inventory()
 	for slot in warehouse_grid.get_children():
 		if slot.toggle_mode:
 			slot.set_pressed_no_signal(slot.get_meta("item") == selected)
@@ -564,12 +647,64 @@ func _show_item(item_id: String, persist := true) -> void:
 	if info.paid:
 		var scope := "구매분 %d개 " % info.paid if info.paid<qty else ""
 		cost_label.text = scope+"평균 매입가 "+_amount(info.average)
-		margin_label.text = "개당 예상 차익 "+("+" if info.margin>0 else "")+_amount(info.margin)
+		margin_label.text = "평균 기준 개당 차익 "+("+" if info.margin>0 else "")+_amount(info.margin)
 		var color := GREEN if info.margin>0 else (Color("#ad421c") if info.margin<0 else INK)
 		margin_label.add_theme_color_override("font_color",color)
 
+	_controls()
 	if persist:
 		_save()
+
+func _adjust(delta: int) -> void:
+	quantity += delta
+	_controls()
+	_save()
+
+func _controls() -> void:
+	quantity_row.visible = actions.visible
+	restriction.visible = actions.visible
+	if not actions.visible:
+		return
+	var limit := state.tradeable(selected)
+	quantity = clampi(quantity,1,maxi(1,limit))
+	less.disabled = quantity<=1
+	more.disabled = quantity>=limit
+	amount_label.text = "%d개"%quantity
+	var sale: Button = actions.get_child(0)
+	var gift: Button = actions.get_child(1)
+	var reason := "물품을 선택하세요." if selected=="" else state.trade_error("sale",selected,quantity)
+	sale.disabled = reason!=""
+	sale.text = "판매" if selected=="" else "판매  %d은자"%(state.visitor_price(selected)*quantity)
+	gift.disabled = limit==0
+	gift.text = "선물" if not limit else "%d개 선물"%quantity
+	var offer: Dictionary = state.visit.offer
+	var swap := "교환 제안 없음" if offer.is_empty() else state.trade_error("swap",offer.give)
+	exchange.get_child(0).disabled = swap!=""
+	exchange.get_child(1).disabled = offer.is_empty()
+	if not offer.is_empty() and state.tradeable(offer.give)==0:
+		swap = "교환 불가 · "+state.catalog[offer.give].name+" 부족"
+	elif swap!="" and not offer.is_empty():
+		swap = "교환 불가 · "+swap
+	if reason=="구매할 의사가 없어." and state.current.resolved.any(func(r): return r.request.options.has(selected)):
+		reason = "이미 충족된 요청입니다."
+	if selected!="" and not limit:
+		reason = "보유 수량 부족" if not state.inventory.get(selected,0) else "이번 방문에서 받은 물품입니다."
+	var reasons := []
+	if reason!="":
+		reasons.append(reason if not limit else "판매 불가 · "+reason)
+	if swap!="":
+		reasons.append(swap)
+	restriction.text = "   /   ".join(reasons)
+	restriction.visible = not reasons.is_empty()
+	profit.text = ""
+	if limit:
+		var delta = state.sale_margin(selected,quantity,false)
+		if delta==null:
+			profit.text = "출고분 원가 미상 · 차익 미확인"
+			profit.add_theme_color_override("font_color",MUTED)
+		else:
+			profit.text = "출고분 예상 차익 "+("+" if delta>0 else "")+_amount(delta)
+			profit.add_theme_color_override("font_color",GREEN if delta>0 else (Color("#ad421c") if delta<0 else INK))
 
 func _sell_supplier() -> void:
 	if supplier.visible and state.sell_to_supplier(selected):
@@ -636,28 +771,44 @@ func _toggle() -> void:
 	_save()
 
 func _trade(action: String) -> void:
-	var item: String = state.visit.offer.give if action == "swap" else selected
-	if item == "":
-		status_label.text = "먼저 창고에서 물품을 선택해."
+	if state.current.is_empty():
 		return
-	var error := state.trade(action, item)
-	if error != "":
+	var item: String = state.visit.offer.get("give","") if action=="swap" else selected
+	var count := 1 if action=="swap" else quantity
+	var before: int = state.current.favor
+	var rank: String = state.current.rank
+	var error := state.trade(action,item,count)
+	if error!="":
 		status_label.text = error
+		_controls()
 		return
-	var change: int = state.visit.trades.back().favor
-	var message := "%s · %s 완료" % [state.catalog[item].name, {"sale":"판매","swap":"교환","gift":"선물"}[action]]
-	if state.tier(state.current.favor) > state.tier(state.current.favor-change):
-		message += "    %s과의 관계가 '%s'로 발전했습니다." % [state.profiles[state.current.id].name,state.relationship()]
-	var record: Dictionary = state.visit.trades.back()
-	if record.has("equipped"):
-		var name_text: String = state.profiles[state.current.id].name
-		if record.equipped=="요청 약재 확보":
-			message += "    화진이 필요한 약재를 확보했습니다."
-		elif record.equipped=="비급 활용":
-			message += "    %s이 비급을 펼쳐 봅니다." % name_text
-		else:
-			message += "    %s이 %s 장착을 마쳤습니다." % [name_text,state.catalog[item].name]
-	_refresh(message,change,record.get("progress_gain",0.0))
+	var change: int = state.current.favor-before
+	var gain := 0.0
+	var results := ["%s ×%d %s"%[state.catalog[item].name,count,{"sale":"판매","gift":"선물","swap":"교환"}[action]]]
+	var income := 0
+	for record in state.visit.trades.slice(-count):
+		income += record.price
+		gain += record.get("progress_gain",0.0)
+		if record.taken!="":
+			results.append(state.catalog[record.taken].name+" 수령")
+		if record.has("equipped") and record.equipped not in results:
+			results.append(record.equipped)
+		if record.solved:
+			results.append("물품 확보" if record.acquired else "요청 해결")
+		if record.get("consumed",false):
+			results.append(_health(state.current) if state.current.injury in ["","위독"] else "회복 기간 단축")
+	if income:
+		results.append("+%d은자"%income)
+	if change:
+		results.append("호감도 %d → %d"%[before,state.current.favor])
+	if state.tier(before)!=state.tier(state.current.favor):
+		results.append(state.relationship())
+	if state.current.rank!=rank:
+		results.append(rank+" → "+state.current.rank)
+	elif gain>0:
+		results.append("성장 진척")
+	quantity = 1
+	_refresh(" · ".join(results),change,gain)
 	_save()
 
 func _decline() -> void:
@@ -705,14 +856,14 @@ func _gauges(parent: Control,id: String,info: Dictionary,change := 0,gain := 0.0
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation",8)
 	parent.add_child(row)
-	var title := "의술 진척도" if path=="medical" else "수련 진척도"
+	var title: String = state.activities.rules.paths[path].get("meter","성장")
 	var hint := "활동을 통해 기량을 쌓으면 다음 돌파에 도움이 됩니다.\n바가 가득 차도 돌파가 보장되지는 않습니다."
 	var stage := ""
 	for pair in state.activities.growth.stages:
 		if amount >= pair[0]:
 			stage = pair[1]
 			break
-	row.add_child(_label(title+"   "+info.rank,17,GREEN))
+	row.add_child(_label(title+"   "+info.rank+"  →",18,GREEN))
 	var meter := _meter(row,amount-gain if next < ranks.size() else 100.0)
 	if gain>0 and next < ranks.size():
 		meter.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(meter,"value",amount,0.35)
@@ -742,18 +893,17 @@ func _equipment_slots(parent: Control,gear: Dictionary) -> void:
 	row.name = "Equipment"
 	row.add_theme_constant_override("separation",6)
 	parent.add_child(row)
-	if gear.has("medicine"):
-		row.add_child(_label("약재",17,WOOD))
-		for item in gear.medicine:
-			_slot(row,"",item," ×%d" % gear.medicine[item])
-		if gear.medicine.is_empty():
-			_slot(row,"약재","","")
-		if gear.tool!="":
-			_slot(row,"의구",gear.tool,"")
-	else:
-		_slot(row,"무기",gear.weapon,"")
-		_slot(row,"방어구",gear.armor,"")
-		_slot(row,"비급",gear.manual,"")
+	for key in gear:
+		var spec: Dictionary = state.economy.rules.display_slots.get(key,{})
+		var title: String = spec.get("label",key)
+		if gear[key] is Dictionary:
+			row.add_child(_label(title,17,WOOD))
+			for item in gear[key]:
+				_slot(row,"",item," ×%d"%gear[key][item])
+			if gear[key].is_empty():
+				_slot(row,"보유","","")
+		elif gear[key] is String and (gear[key]!="" or not spec.get("optional",false)):
+			_slot(row,title,gear[key],"")
 
 func _slot(row: Control,title: String,id: String,suffix: String) -> void:
 	var button := preload("res://scripts/help_button.gd").new()
@@ -766,7 +916,7 @@ func _slot(row: Control,title: String,id: String,suffix: String) -> void:
 		var item: Dictionary = state.catalog[id]
 		color = RARITY_COLORS[item.rarity].darkened(0.18)
 		caption = (title+" · " if title!="" else "")+item.name+suffix
-		var hint: String = item.name+" · "+item.rarity+"\n"+item.description
+		var hint: String = item.name+" · "+item.rarity+" · "+item.category+"\n"+item.description
 		button.configure(hint,func(text): _growth_info(item.name,text))
 		button.activated.connect(_growth_info.bind(item.name,hint))
 	else:
@@ -776,6 +926,15 @@ func _slot(row: Control,title: String,id: String,suffix: String) -> void:
 		button.add_theme_color_override("font_"+("" if mode=="normal" else mode+"_")+"color",color)
 		button.add_theme_stylebox_override(mode,_style(Color("#fff5de") if mode=="hover" else Color("#eee1c5"),color.lightened(0.38),6,3))
 	row.add_child(button)
+
+func _health(person: Dictionary) -> String:
+	if person.injury!="":
+		return "위독 · 안정" if person.injury=="위독" and person.has("aid") else person.injury
+	if person.injured:
+		return "옛 부상"
+	var history: Array = state.journal.announcements
+	var recovered := history.any(func(line): return line.day==state.day and line.get("actor")==person.id and line.get("status")=="회복")
+	return "회복" if recovered or person.has("aid_thanks") else "건강"
 
 func _refresh_guest(change := 0,gain := 0.0) -> void:
 	_clear(guest)
@@ -799,7 +958,12 @@ func _refresh_guest(change := 0,gain := 0.0) -> void:
 		guest.add_child(art)
 		return
 	var p: Dictionary = state.profiles[person.id]
-	guest.add_child(_label("%s    ·    %s    ·    %d은자" % [p.name, person.rank, person.silver], 24))
+	var header := HBoxContainer.new()
+	guest.add_child(header)
+	var nameplate := _label("%s   ·   %s   ·   %s   ·   %d은자" % [p.name,p.role,person.rank,person.silver],21)
+	nameplate.size_flags_horizontal = SIZE_EXPAND_FILL
+	header.add_child(nameplate)
+	header.add_child(_label(_health(person),19,GREEN))
 	guest.add_child(art)
 	_equipment_slots(guest,state.economy.equipment(person))
 	_gauges(guest,person.id,person,change,gain)
@@ -809,15 +973,29 @@ func _refresh_guest(change := 0,gain := 0.0) -> void:
 		speech.append(state.visit.ask)
 	var line := _label("\n".join(speech) if not speech.is_empty() else state.story.words.facts.done, 18)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_theme_stylebox_override("normal",_style(Color("#fff4df"),Color("#dac39f"),6,6))
 	guest.add_child(line)
 	var names: Array[String] = []
 	for item in missing:
-		names.append("%s ×%d" % [state.catalog[item].name, missing[item]])
-	guest.add_child(_label("필요 물품    " + ("없음" if names.is_empty() else " 또는 ".join(names)), 18, GREEN))
+		var wanted := int(person.requests.front().options[item])
+		var text: String = state.catalog[item].name+" ×"+str(missing[item])
+		if wanted>1:
+			var supplied := 0
+			for lot in person.sources.get(item,[]):
+				if lot.get("method") in ["sale","gift","swap","delivery"]:
+					supplied += 1
+			var held: int = wanted-missing[item]
+			var scope := "지원" if held>0 and supplied>=held else "확보"
+			text = "%s (%s %d / 남은 %d)"%[state.catalog[item].name,scope,held,missing[item]]
+		names.append(text)
+	var need := _label(("택 1    " if names.size()>1 else "필요 물품    ")+("없음" if names.is_empty() else " 또는 ".join(names)),18,GREEN)
+	need.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guest.add_child(need)
 	var offer: Dictionary = state.visit.offer
-	exchange.visible = not offer.is_empty()
-	if exchange.visible:
-		guest.add_child(_label("교환 제안    내 %s  ↔  손님의 %s" % [state.catalog[offer.give].name, state.catalog[offer.take].name], 18))
+	if not offer.is_empty():
+		var proposal := _label("교환    내 %s ×1  ↔  손님의 %s ×1"%[state.catalog[offer.give].name,state.catalog[offer.take].name],18,WOOD)
+		proposal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		guest.add_child(proposal)
 
 func _toggle_book() -> void:
 	if not route_return.is_empty():
@@ -849,6 +1027,7 @@ func _refresh_records() -> void:
 	menu_button.visible = not from_lobby and route_return.is_empty()
 	next_button.visible = not reading
 	toggle.visible = not reading and not state.current.is_empty()
+	market_button.visible = not reading and not closed
 	_clear(records)
 	if not records.visible:
 		return

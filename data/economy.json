@@ -1,4 +1,8 @@
 {
+  "display_slots": {
+    "weapon":{"label":"장착 무기"}, "armor":{"label":"방어구"}, "manual":{"label":"비급"},
+    "medicine":{"label":"보유 약재"}, "tool":{"label":"의구","optional":true}
+  },
   "weapons":{"baek":["clear_sword","steel_sword","iron_sword"],"jang":["saber"]},
   "armor":["protective_armor","cotton_armor"],
   "manuals":{"baek":["basic_sword_manual"],"jang":["basic_sword_manual"]},

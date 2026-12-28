@@ -1,7 +1,7 @@
 {
   "paths": {
-    "martial":{"ranks":["삼류","이류","일류","절정","초절정","화경"],"multipliers":[1.2,1,0.8,0.6,0.4]},
-    "medical":{"ranks":["초급 의원","숙련 의원","명의","신의"],"multipliers":[1.2,0.8,0.5]}
+    "martial":{"meter":"무공","ranks":["삼류","이류","일류","절정","초절정","화경"],"multipliers":[1.2,1,0.8,0.6,0.4]},
+    "medical":{"meter":"의술","ranks":["초급 의원","숙련 의원","명의","신의"],"multipliers":[1.2,0.8,0.5]}
   },
   "growth_limit":95,
   "old_wound_penalty":15,

@@ -16,17 +16,19 @@ func injure(p: Dictionary, day: int, severity: String = "") -> void:
 	p.hurt_until = -1 if span == null else day + rng.randi_range(span[0], span[1])
 
 # One effective dose per injury. The end date is inclusive.
-func aid(s,p: Dictionary,item: String,method: String) -> int:
+func can_aid(s,p: Dictionary,item: String) -> bool:
 	if not p.alive or p.injury=="" or p.has("aid") or p.activity.get("id","")=="care":
+		return false
+	if p.injury=="위독":
+		return item==rules.aid.stabilizer
+	return p.hurt_until>=s.day and rules.aid.days.get(p.injury,{}).get(item,0)>0
+
+func aid(s,p: Dictionary,item: String,method: String) -> int:
+	if not can_aid(s,p,item):
 		return 0
 	var spec: Dictionary = rules.aid
 	var critical: bool = p.injury=="위독"
 	var days: int = spec.days.get(p.injury,{}).get(item,0)
-	if critical:
-		if item!=spec.stabilizer:
-			return 0
-	elif days<=0 or p.hurt_until<s.day:
-		return 0
 	var name: String = s.profiles[p.id].name
 	var drug: String = s.catalog[item].name
 	var message := "%s의 위중한 상태가 %s 덕분에 안정됐다. 아직 의원의 치료가 필요하다."%[name,drug]
