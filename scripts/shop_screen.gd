@@ -59,6 +59,39 @@ var profit: Label
 var restriction: Label
 var market_button: Button
 var shopping := false
+var showing_discovery := false
+
+func _notify_discovery() -> void:
+	if showing_discovery or journey==null or journey.item_notices.is_empty():
+		return
+	showing_discovery = true
+	var info: Dictionary = journey.item_notices.pop_front()
+	var notice := PanelContainer.new()
+	notice.mouse_filter = MOUSE_FILTER_IGNORE
+	notice.z_index = 40
+	notice.add_theme_stylebox_override("panel",_style(GREEN,WOOD))
+	var text := _label("새로운 발견   ·   %s   ·   %s   |   강호열전에 기록했습니다.\n%s"%[state.profiles[info.owner].name,info.name,info.text],17,PAPER)
+	text.mouse_filter = MOUSE_FILTER_IGNORE
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice.add_child(text)
+	add_child(notice)
+	notice.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
+	notice.offset_left = -325
+	notice.offset_right = 325
+	notice.offset_top = 8
+	await get_tree().create_timer(3.5).timeout
+	notice.queue_free()
+	showing_discovery = false
+	_notify_discovery()
+
+func _book_discoveries(owner: String) -> void:
+	var viewer := preload("res://scripts/archive_screen.gd").new()
+	shop_margin.hide()
+	add_child(viewer)
+	viewer.setup(self)
+	viewer.closed.connect(shop_margin.show)
+	viewer.open(viewer.discoveries.bind(owner,true))
 
 func _test_seed() -> int:
 	for arg in OS.get_cmdline_user_args():
@@ -90,6 +123,7 @@ func _ready() -> void:
 	_refresh(saved.get("message","공급상인과 물품을 사고팔 수 있어."))
 	if journey != null:
 		_show_lobby(false)
+		_notify_discovery()
 		if journey.error != "":
 			save_warning.dialog_text = journey.error
 			save_warning.popup_centered()
@@ -111,6 +145,7 @@ func _save() -> bool:
 		save_warning.dialog_text = journey.error
 		save_warning.popup_centered()
 		return false
+	_notify_discovery()
 	return true
 
 func _main() -> void:
@@ -1106,6 +1141,10 @@ func _refresh_records() -> void:
 		var detail := HBoxContainer.new()
 		col.add_child(detail)
 		var met := state.journal.entries.has(page)
+		if met and journey!=null:
+			var button := _button("발견 기록",true)
+			button.pressed.connect(_book_discoveries.bind(page))
+			heading.add_child(button)
 		if met:
 			detail.add_child(visuals.thumbnail(page,76))
 		var facts := VBoxContainer.new()

@@ -23,7 +23,7 @@ func can_aid(s,p: Dictionary,item: String) -> bool:
 		return item==rules.aid.stabilizer
 	return p.hurt_until>=s.day and rules.aid.days.get(p.injury,{}).get(item,0)>0
 
-func aid(s,p: Dictionary,item: String,method: String) -> int:
+func aid(s,p: Dictionary,item: String,method: String,receipt := "") -> int:
 	if not can_aid(s,p,item):
 		return 0
 	var spec: Dictionary = rules.aid
@@ -32,7 +32,7 @@ func aid(s,p: Dictionary,item: String,method: String) -> int:
 	var name: String = s.profiles[p.id].name
 	var drug: String = s.catalog[item].name
 	var message := "%s의 위중한 상태가 %s 덕분에 안정됐다. 아직 의원의 치료가 필요하다."%[name,drug]
-	p.aid = {"day":s.day,"item":item,"method":method,"before":p.hurt_until,"critical":critical}
+	p.aid = {"receipt":receipt,"day":s.day,"item":item,"method":method,"before":p.hurt_until,"critical":critical}
 	if not critical:
 		p.hurt_until = maxi(s.day-1,p.hurt_until-days)
 		message = "%s의 상처가 %s 덕분에 빠르게 아물고 있다."%[name,drug]

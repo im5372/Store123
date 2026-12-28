@@ -16,6 +16,7 @@ var reports: Array[String] = []
 
 func setup(shop) -> void:
 	economy = shop.economy
+	effects.bind_public_records(shop)
 	joint.rng.seed = hash([shop.rng.seed, "interactions"])
 	rng.seed = shop.rng.seed
 	# Keep the draw independent of the number of activity and inventory rolls.

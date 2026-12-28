@@ -1,6 +1,7 @@
 extends "res://scripts/ui_base.gd"
 ## Read-only viewer shared by the finale, collection and completed journeys.
 signal closed
+const Discovery = preload("res://scripts/discovery.gd")
 var ui
 var profile := {}
 var endings := {}
@@ -137,7 +138,7 @@ func gallery() -> void:
 		else:
 			var portraits := _box(col,true)
 			for owner in groups:
-				if owner != "":
+				if owner != "" and _known(owner):
 					var portrait: TextureRect = ui.visuals._layer(ui.visuals.character(owner,"portrait"))
 					portrait.size_flags_horizontal = SIZE_EXPAND_FILL
 					portraits.add_child(portrait)
@@ -187,6 +188,13 @@ func overall_grid() -> void:
 		_tile(row,id,open.bind(detail.bind(id)))
 		i += 1
 
+func _known(owner: String) -> bool:
+	if ui.state.journal.entries.has(owner):
+		return true
+	if groups[owner].any(func(id): return profile.chronicles.has(id)):
+		return true
+	return profile.get("item_discoveries",{}).values().any(func(d):return d.owner==owner)
+
 func actors() -> void:
 	_begin("인물 열전")
 	var grid := GridContainer.new()
@@ -200,6 +208,10 @@ func actors() -> void:
 			continue
 		var actor: Dictionary = ui.state.profiles[owner]
 		var col := _box(_card(grid))
+		if not _known(owner):
+			col.alignment = BoxContainer.ALIGNMENT_CENTER
+			_line(col,"아직 만나지 못한 인물",20,MUTED)
+			continue
 		var portrait: TextureRect = ui.visuals._layer(ui.visuals.character(owner,"portrait"))
 		portrait.size_flags_vertical = SIZE_EXPAND_FILL
 		col.add_child(portrait)
@@ -214,7 +226,60 @@ func actors() -> void:
 		col.add_child(bar)
 		_link(col,actor.name,open.bind(person.bind(owner)),true)
 
+func discoveries(owner: String,local := false) -> void:
+	if not pages.is_empty():
+		pages[-1] = discoveries.bind(owner,local)
+	_begin("발견 기록   ·   "+ui.state.profiles[owner].name)
+	var row := _box(page,true)
+	var actors_list := _box(row,false,2)
+	for id in ui.state.profiles:
+		if ui.state.journal.entries.has(id) or (not local and groups.has(id) and _known(id)):
+			_link(actors_list,ui.state.profiles[id].name,discoveries.bind(id,local),id==owner)
+	var right := _box(row,false,7)
+	if not local:
+		var tabs := _box(right,true,0)
+		_link(tabs,"인물 결말",person.bind(owner))
+		_link(tabs,"발견 기록",discoveries.bind(owner),true)
+	_line(right,"처음 확인한 당시의 기록입니다. 현재 소지품은 강호인연록에서 확인하세요.",17,MUTED)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
+	var col := _box(scroll,false,0)
+	var grouped := {}
+	for d in profile.get("item_discoveries",{}).values():
+		if d.owner==owner:
+			grouped.get_or_add(d.item,[]).append(d)
+	if grouped.is_empty():
+		_line(col,"아직 기록된 활용 사례 없음",20,MUTED)
+	for item in grouped:
+		var examples: Array = grouped[item]
+		var panel := _card(col)
+		panel.size_flags_vertical = SIZE_SHRINK_BEGIN
+		var box := _box(panel,false,0)
+		_line(box,examples.front().name,23,GREEN)
+		for d in examples:
+			var line := _box(box,true,0)
+			var details := _box(line,false,0)
+			var when := "이번 여정에서 첫 발견" if d.run==ui.state.run_id else "이전 여정의 발견"
+			_line(details,"%s  ·  제%d대 점주 제%d일  ·  %d회"%[when,d.generation,d.day,d.count],17,MUTED)
+			_line(details,d.activity+"   ·   "+d.text,19)
+			_link(line,"당시 기록",open.bind(example.bind(d)))
+
+func example(d: Dictionary) -> void:
+	_begin("최초 발견   ·   "+d.name)
+	var box := _box(_card(page))
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_line(box,"제%d대 점주   ·   제%d일   ·   %s"%[d.generation,d.day,ui.state.profiles[d.owner].name],26,GREEN)
+	_line(box,"%s   ·   상태 %s%s"%[d.rank,d.status," (제%d일 확인)"%d.checked if d.checked else ""])
+	if d.delivered!=null and Discovery.ACTIONS.has(d.method):
+		_line(box,"제%d일   ·   %s"%[d.delivered,Discovery.ACTIONS[d.method]])
+	_line(box,"제%d일 활용   ·   %s"%[d.used,d.activity])
+	_line(box,d.text,23,GREEN)
+
 func person(owner: String,selected := "") -> void:
+	if not pages.is_empty():
+		pages[-1] = person.bind(owner,selected)
 	_begin(ui.state.profiles[owner].name+"     ·     "+_progress(groups[owner]))
 	var row := _box(page,true)
 	var list := _box(row,false,3)
@@ -223,6 +288,10 @@ func person(owner: String,selected := "") -> void:
 		if selected == "" and profile.chronicles.has(id):
 			selected = id
 	var panel := _box(row,false,7)
+	var tabs := _box(panel,true,0)
+	_link(tabs,"인물 결말",person.bind(owner),true)
+	var available := _known(owner)
+	_link(tabs,"발견 기록",discoveries.bind(owner)).disabled = not available
 	if selected == "":
 		panel.alignment = BoxContainer.ALIGNMENT_CENTER
 		_line(panel,"아직 발견한 결말이 없습니다.",22,MUTED)
@@ -356,6 +425,22 @@ func timeline(r: Dictionary) -> Array:
 		for step in order.steps:
 			var text := "천하표국 · %s · %s · %s"%[order.name,order.summary,step.text]
 			days.get_or_add(step.day,[]).append({"order":-0.5 if step.day>order.start else 99999,"text":text})
+	for person in r.roster.values():
+		for i in person.get("item_effects",[]).size():
+			var effect: Dictionary = person.item_effects[i]
+			if not effect.has("public_use"):
+				continue
+			var info: Dictionary = effect.public_use
+			var token := [effect.finished,info.id,effect.key]
+			if effect.phase=="instant":
+				token.append(i)
+			if seen.has(token):
+				continue
+			seen[token] = true
+			var caption := "%s · %s · %s · %s"%[person.name,info.name,info.activity,info.text]
+			if effect.day!=effect.finished:
+				caption += " (제%d일 사용)"%effect.day
+			days.get_or_add(effect.finished,[]).append({"order":info.get("sequence",99996)+0.1,"text":caption})
 	var trades: Array = r.get("supplier_trades",[])
 	for i in trades.size():
 		var trade: Dictionary = trades[i]

@@ -170,7 +170,7 @@ func _arrive(s,p: Dictionary,o: Dictionary,allowance: Dictionary) -> void:
 		s.notebook.record(s,"delivery",o.target,item,o.items[item],"arrival")
 		for i in o.items[item]:
 			var request: Dictionary = s.pending_request(p,item)
-			var record: Dictionary = s.receive_item(p,item,"delivery",request,s.economy.equipment(p),allowance)
+			var record: Dictionary = s.receive_item(p,item,"delivery",request,s.economy.equipment(p),allowance,"",0,o.id)
 			o.effects.append(record)
 	s.journal.delivery(s,p,o)
 

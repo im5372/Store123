@@ -1,6 +1,8 @@
 extends RefCounted
 ## One active run. Static catalog and rule tables come from the current game files.
 const Shop = preload("res://scripts/shop_state.gd")
+const Discovery = preload("res://scripts/discovery.gd")
+var item_notices := []
 const VERSION := 1
 const FIELDS := {
 	"shop":["run_id","medical_contribution","day","silver","warehouse_level","inventory",
@@ -130,6 +132,9 @@ func _profile() -> Dictionary:
 		if profile.get("generation") is int and profile.generation >= 0 and profile.get("history") is Array and profile.get("chronicles") is Dictionary:
 			var upgrading: bool = profile.get("legacy_version",0) < 1
 			legacy.migrate(profile)
+			if not profile.has("item_discoveries"):
+				Discovery.migrate(profile,Shop.new().catalog)
+				upgrading = true
 			if upgrading and not _write("profile.dat",profile):
 				return {}
 			return profile
@@ -137,7 +142,7 @@ func _profile() -> Dictionary:
 		if FileAccess.file_exists(directory.path_join("profile.dat"+suffix)):
 			error = "영구 기록을 읽지 못했습니다. 파일을 확인해 주세요."
 			return {}
-	var defaults := {"generation":0,"chronicles":{},"history":[],"backgrounds":["basic"],"titles":[],"perks":[]}
+	var defaults := {"item_discoveries":{},"generation":0,"chronicles":{},"history":[],"backgrounds":["basic"],"titles":[],"perks":[]}
 	legacy.migrate(defaults)
 	return defaults
 
@@ -169,6 +174,7 @@ func start(seed_value: int,choice := "none") -> bool:
 		ui = previous[2]
 		perk = previous[3]
 		return false
+	item_notices.clear()
 	unlocks.clear()
 	discoveries.clear()
 	profile.generation = generation
@@ -183,7 +189,22 @@ func save() -> bool:
 	var data := _pack(snapshot(),{"count":0}) as Dictionary
 	if not _write("active_run.dat",data):
 		return false
+	if not _collect_items():
+		return false
 	return state.defense.result.is_empty() or _record(state.defense.result,snapshot().systems.shop)
+
+func _collect_items() -> bool:
+	if not state.people.values().any(func(p): return p.item_effects.any(func(e): return e.has("public_use"))):
+		return true
+	var profile := _profile()
+	if profile.is_empty():
+		return false
+	var notices := []
+	if Discovery.collect(profile,state.people,state.run_id,generation,notices):
+		if not _write("profile.dat",profile):
+			return false
+		item_notices.append_array(notices)
+	return true
 
 # History and its discovery index are committed together. The completed slot
 # (or last_defense with a matching preparation) is the replay log on restart.
@@ -197,6 +218,7 @@ func _record(report: Dictionary, shop: Dictionary) -> bool:
 		if row.run_id == report.run_id:
 			pending_record = false
 			return true
+	Discovery.collect(profile,report.roster,report.run_id,generation,[])
 	var ids := [report.ending]
 	for person in report.roster.values():
 		ids.append(person.ending)
@@ -236,6 +258,7 @@ func _restore(data: Dictionary) -> bool:
 	s.story = Shop.Story.new()
 	s.world = Shop.World.new()
 	s.journal = Shop.Journal.new()
+	s.activities.effects.bind_public_records(s)
 	s.defense = Shop.Defense.new()
 	var migrate: bool = data.systems.get("journal") is Dictionary and not data.systems.journal.has("announcements")
 	data.systems.get_or_add("delivery",{"orders":[]})
@@ -357,12 +380,14 @@ func _restore(data: Dictionary) -> bool:
 		s.journal.migrate_notices(s)
 	if s.guild.offer_day==0:
 		s.guild.refresh(s)
+	Discovery.restore_evidence(s.people,s.journal.entries,s.catalog)
 	state = s
 	ui = data.ui
 	generation = data.generation
 	return true
 
 func resume() -> bool:
+	item_notices.clear()
 	state = null
 	error = ""
 	recovered = false
@@ -396,7 +421,7 @@ func resume() -> bool:
 			if generation > profile.generation:
 				profile.generation = generation
 				_write("profile.dat",profile)
-			return true
+			return _collect_items()
 	if FileAccess.file_exists(path):
 		error = "저장된 여정을 읽을 수 없습니다."
 	return false

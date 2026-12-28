@@ -631,12 +631,14 @@ func pending_request(p: Dictionary,item: String) -> Dictionary:
 	return request
 
 # Shared receipt after validation. Transport has no visit, payment or barter.
-func receive_item(p: Dictionary,item: String,action: String,request: Dictionary,old: Dictionary,allowance: Dictionary,take := "",price := 0) -> Dictionary:
+func receive_item(p: Dictionary,item: String,action: String,request: Dictionary,old: Dictionary,allowance: Dictionary,take := "",price := 0,receipt := "") -> Dictionary:
 	notebook.record(self,"support",p.id,item)
 	var required := not request.is_empty()
 	var useful: bool = item in profiles[p.id].useful
 	var before: int = p.favor
-	var reward: int = activities.joint.aid(self,p,item,action)
+	if allowance.has("trades"):
+		receipt = "%s/visits/%d/trades/%d"%[p.id,p.visits.size()-1,allowance.trades.size()]
+	var reward: int = activities.joint.aid(self,p,item,action,receipt)
 	if reward>0:
 		if action in ["gift","delivery"]:
 			_favor(p,reward)
@@ -660,7 +662,7 @@ func receive_item(p: Dictionary,item: String,action: String,request: Dictionary,
 		_favor(p,2)
 	var record := {"action":action, "given":item, "taken":take, "price":price, "favor":p.favor - before,"solved":solved}
 	record.event = request.get("event","")
-	p.sources.get_or_add(item,[]).append({"day":day,"method":action,"item":item,"recipient":p.id,"event":record.event})
+	p.sources.get_or_add(item,[]).append({"day":day,"method":action,"item":item,"recipient":p.id,"event":record.event,"receipt":receipt})
 	if p.id == "hwa":
 		story.care.receive(self,record)
 		if take != "" and take != "century_herb":
