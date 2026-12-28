@@ -1043,6 +1043,11 @@ func _refresh_guest(change := 0,gain := 0.0) -> void:
 	portrait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	portrait.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var art := visuals.stage(person.get("id",""),portrait)
+	if person.get("path")=="gathering" and not art.get_node("Visitor").visible:
+		portrait.text = "소연   ·   산골 약초꾼"
+		portrait.visible = true
+		portrait.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		portrait.position = -portrait.get_combined_minimum_size()/2
 	if not active:
 		guest.add_child(art)
 		return
@@ -1173,6 +1178,8 @@ func _refresh_records() -> void:
 		facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		detail.add_child(facts)
 		facts.add_child(_label("%s   ·   %s" % [entry.name,entry.role],22))
+		if met and page=="soyeon":
+			facts.add_child(_label("21세 · 작은 약재상을 여는 것이 꿈이다.    최근 활동  "+entry.get("last_work","미확인"),17,MUTED))
 		if met:
 			_equipment_slots(facts,entry.get("equipment",{}))
 			_gauges(facts,page,entry)

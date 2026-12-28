@@ -9,11 +9,13 @@ func _best(p: Dictionary,order: Array) -> String:
 	return ""
 
 func equipment(p: Dictionary) -> Dictionary:
-	if p.path == "medical":
+	if p.path in ["gathering","medical"]:
 		var medicines := {}
 		for item in rules.medicine_value:
 			if p.stock.get(item,0)>0:
 				medicines[item] = p.stock[item]
+		if p.path=="gathering":
+			return {"weapon":"","armor":_best(p,rules.armor),"medicine":medicines}
 		return {"medicine":medicines,"tool":_best(p,rules.medical_tools)}
 	return {"weapon":_best(p,rules.weapons[p.id]),"armor":_best(p,rules.armor),
 		"manual":_best(p,rules.manuals.get(p.id,[]))}
@@ -141,7 +143,7 @@ func treatment(s,event: Dictionary) -> void:
 	_pay(s,doctor,event,"지역 의원회 치료 지원금",amount)
 
 func commission(s,p: Dictionary,event: Dictionary) -> void:
-	if p.last_job>=s.day or s.activities.busy(p,s.day) or s.invasion_reached():
+	if p.path=="gathering" or p.last_job>=s.day or s.activities.busy(p,s.day) or s.invasion_reached():
 		return
 	p.last_job = s.day
 	var spec: Dictionary = rules.commission

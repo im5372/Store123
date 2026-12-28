@@ -2,7 +2,9 @@
 
 오리지널 무협 경영 로그라이트. 플레이어는 만물상 점주로 강호의 인물들을 후원한다.
 
-## 현재 단계: 프로토타입 7-4 · 공급상인 매매와 일일 시세
+## 현재 단계 · 3인 기본 모드와 소연 개발 모드
+
+소연 포함 4인 테스트는 `godot --path . -- --soyeon`으로 실행한 뒤 새 여정을 시작한다. 이어하기는 기존 여정의 인원을 유지한다. [소연 설정과 검증](docs/soyeon.md)
 
 - [공급상인과 거래 장부](docs/supplier.md)에서 수량별 거래 미리보기와 오늘·누적 실현 손익 확인
 - [손님 거래 화면](docs/guest-trade.md)에서 직업별 정보와 요청을 보고 판매·선물 수량 및 예상 차익 확인
@@ -63,6 +65,7 @@ godot --headless --path . --script res://tests/test_recovery.gd
 godot --headless --path . --script res://tests/test_readiness.gd
 godot --headless --path . --script res://tests/test_interactions.gd
 godot --headless --path . --script res://tests/test_story.gd
+godot --headless --path . --script res://tests/test_soyeon.gd
 godot --headless --path . --script res://tests/test_visit_stories.gd
 godot --headless --path . --script res://tests/test_world.gd
 godot --headless --path . --script res://tests/test_quality.gd

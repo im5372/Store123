@@ -5,6 +5,7 @@ const Discovery = preload("res://scripts/discovery.gd")
 var ui
 var profile := {}
 var endings := {}
+var profiles := {}
 var groups := {"":[]}
 var pages: Array[Callable] = []
 var page: VBoxContainer
@@ -16,8 +17,15 @@ func setup(shop) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	profile = shop.journey._profile() if shop.journey else {}
 	profile.merge({"history":[],"chronicles":{}})
-	endings = shop.state.defense.endings
+	endings = shop.state.defense.endings.duplicate()
+	profiles = shop.state.profiles.duplicate()
+	if endings.has("herb_open") or profile.history.any(func(row):return row.get("report",{}).get("roster",{}).has("soyeon")) or profile.get("item_discoveries",{}).values().any(func(d):return d.owner=="soyeon"):
+		var extension := preload("res://scripts/herbalist.gd").new()
+		profiles.soyeon = extension.data.profile
+		endings.merge(extension.endings())
 	for id in endings:
+		if id=="herb_open":
+			continue
 		groups.get_or_add(endings[id].owner,[]).append(id)
 
 func open(draw_page: Callable) -> void:
@@ -84,12 +92,12 @@ func _card(parent: Control, locked := false) -> PanelContainer:
 func _art(parent: Control,id: String, zoom := true) -> TextureRect:
 	var spec: Dictionary = endings[id]
 	var texture: Texture2D
-	if ResourceLoader.exists(spec.image,"Texture2D"):
+	if spec.image!="" and ResourceLoader.exists(spec.image,"Texture2D"):
 		texture = load(spec.image)
 	if not texture:
 		if spec.owner != "":
 			texture = ui.visuals.character(spec.owner,"portrait")
-		else:
+		if not texture:
 			var fallback: TextureRect = ui.visuals.background_layer()
 			texture = fallback.texture
 			fallback.free()
@@ -121,6 +129,7 @@ func _zoom(id: String) -> void:
 	dismiss.grab_focus()
 
 func _progress(ids: Array) -> String:
+	ids = ids.filter(func(id):return id!="herb_open")
 	var n := ids.filter(func(id): return profile.chronicles.has(id)).size()
 	return "%d / %d" % [n,ids.size()]
 
@@ -189,7 +198,7 @@ func overall_grid() -> void:
 		i += 1
 
 func _known(owner: String) -> bool:
-	if ui.state.journal.entries.has(owner):
+	if ui.state.journal.entries.has(owner) or profile.history.any(func(row):return row.get("visits",{}).get(owner,[]).size()>0):
 		return true
 	if groups[owner].any(func(id): return profile.chronicles.has(id)):
 		return true
@@ -206,7 +215,7 @@ func actors() -> void:
 	for owner in groups:
 		if owner == "":
 			continue
-		var actor: Dictionary = ui.state.profiles[owner]
+		var actor: Dictionary = profiles[owner]
 		var col := _box(_card(grid))
 		if not _known(owner):
 			col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -229,12 +238,12 @@ func actors() -> void:
 func discoveries(owner: String,local := false) -> void:
 	if not pages.is_empty():
 		pages[-1] = discoveries.bind(owner,local)
-	_begin("발견 기록   ·   "+ui.state.profiles[owner].name)
+	_begin("발견 기록   ·   "+profiles[owner].name)
 	var row := _box(page,true)
 	var actors_list := _box(row,false,2)
-	for id in ui.state.profiles:
+	for id in profiles:
 		if ui.state.journal.entries.has(id) or (not local and groups.has(id) and _known(id)):
-			_link(actors_list,ui.state.profiles[id].name,discoveries.bind(id,local),id==owner)
+			_link(actors_list,profiles[id].name,discoveries.bind(id,local),id==owner)
 	var right := _box(row,false,7)
 	if not local:
 		var tabs := _box(right,true,0)
@@ -250,6 +259,11 @@ func discoveries(owner: String,local := false) -> void:
 		for line in ui.state.journal.entries[owner].lines:
 			if line.source=="이야기":
 				_line(col,"제%d일 · %s"%[line.day,line.text],18)
+	if owner=="soyeon":
+		for past in profile.history:
+			for line in past.report.get("journal",{}).get(owner,{}).get("lines",[]):
+				if line.source=="이야기":
+					_line(col,"제%d대 · 제%d일 · %s"%[past.generation,line.day,line.text],18)
 	var grouped := {}
 	for d in profile.get("item_discoveries",{}).values():
 		if d.owner==owner:
@@ -274,7 +288,7 @@ func example(d: Dictionary) -> void:
 	_begin("최초 발견   ·   "+d.name)
 	var box := _box(_card(page))
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_line(box,"제%d대 점주   ·   제%d일   ·   %s"%[d.generation,d.day,ui.state.profiles[d.owner].name],26,GREEN)
+	_line(box,"제%d대 점주   ·   제%d일   ·   %s"%[d.generation,d.day,profiles[d.owner].name],26,GREEN)
 	_line(box,"%s   ·   상태 %s%s"%[d.rank,d.status," (제%d일 확인)"%d.checked if d.checked else ""])
 	if d.delivered!=null and Discovery.ACTIONS.has(d.method):
 		_line(box,"제%d일   ·   %s"%[d.delivered,Discovery.ACTIONS[d.method]])
@@ -284,7 +298,7 @@ func example(d: Dictionary) -> void:
 func person(owner: String,selected := "") -> void:
 	if not pages.is_empty():
 		pages[-1] = person.bind(owner,selected)
-	_begin(ui.state.profiles[owner].name+"     ·     "+_progress(groups[owner]))
+	_begin(profiles[owner].name+"     ·     "+_progress(groups[owner]))
 	var row := _box(page,true)
 	var list := _box(row,false,3)
 	for id in groups[owner]:
@@ -364,7 +378,7 @@ func record(row: Dictionary) -> void:
 	for id in r.roster:
 		var p: Dictionary = r.roster[id]
 		var strip := _box(right,true)
-		strip.add_child(ui.visuals.thumbnail(id,108))
+		strip.add_child(ui.visuals.thumbnail(id,74 if r.roster.size()>3 else 108))
 		var col := _box(strip)
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		_line(col,_status(p),19)
@@ -483,7 +497,7 @@ func finale(index := -1) -> void:
 		if ui.journey and not ui.journey.discoveries.is_empty():
 			_begin("새로운 열전 발견")
 			var grid := GridContainer.new()
-			grid.columns = 2 if ui.journey.discoveries.size() == 4 else ui.journey.discoveries.size()
+			grid.columns = 2 if ui.journey.discoveries.size()==4 else mini(3,ui.journey.discoveries.size())
 			grid.size_flags_vertical = SIZE_EXPAND_FILL
 			page.add_child(grid)
 			for key in ui.journey.discoveries:

@@ -40,9 +40,11 @@ func valid(d) -> bool:
 	if req.has("activity") and req.activity not in ["daily","independent"]:
 		return false
 	for k in req:
+		if k=="successful_followup" and req[k] is bool:
+			continue
 		if k=="favor" and typeof(req[k]) in [TYPE_INT,TYPE_FLOAT]:
 			continue
-		if k not in ["previous","choice","activity","rank","weapon","item","used","consumed","chain","received","method"] or not req[k] is String:
+		if k not in ["previous","choice","activity","rank","collaboration","weapon","item","used","consumed","chain","received","method"] or not req[k] is String:
 			return false
 	for k in d:
 		if k not in ["actor","major","title","scene","window","lines","reserve","defer","requires","choices"]:
@@ -89,8 +91,13 @@ func eligible(s,id: String) -> bool:
 		return false
 	if req.has("choice") and prior.get("choice")!=req.choice:
 		return false
+	if req.get("successful_followup",false) and not prior.get("results",[]).any(func(e):return e.day<s.day and e.success):
+		return false
 	if p.favor<req.get("favor",0) or req.get("rank",p.rank)!=p.rank:
 		return false
+	if req.has("collaboration"):
+		if not p.visits.any(func(v):return v.day<s.day) or not s.journal.entries.has("hwa") or not p.history.any(func(e):return e.id==req.collaboration and e.get("ok",false) and e.end<s.day):
+			return false
 	if req.has("weapon") and s.economy.equipment(p).get("weapon")!=req.weapon:
 		return false
 	if req.has("item") and p.stock.get(req.item,0)<1:

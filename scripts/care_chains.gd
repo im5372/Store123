@@ -107,7 +107,9 @@ func sync(s) -> void:
 			_cancel(s,c,"치료 준비 기한이 지났다.")
 	if not h.alive or s.day >= s.config.invasion_day:
 		return
-	for id in ["baek","jang"]:
+	for id in s.people:
+		if id=="hwa":
+			continue
 		var patient: Dictionary = s.people[id]
 		if not patient.alive:
 			continue
@@ -145,4 +147,4 @@ func finish(s,event: Dictionary,ok: bool) -> void:
 	elif event.target == "baek":
 		s.story.notify("baek",c.id,"care_ok" if ok else "care_fail",{"target":"hwa","result":event.result},c.id)
 	else:
-		s.story.notify("jang",c.id,"care_ok" if ok else "care_fail",{"event":"부상 치료","target":"hwa"},c.id)
+		s.story.notify(event.target,c.id,"care_ok" if ok else "care_fail",{"event":"부상 치료","target":"hwa"},c.id)

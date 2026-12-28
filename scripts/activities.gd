@@ -256,7 +256,7 @@ func practice(p: Dictionary) -> Dictionary:
 	return {"id":"daily","title":title,"points":points,"items":items}
 
 func daily(shop,p: Dictionary) -> void:
-	if busy(p,shop.day) or shop.invasion_reached() or p.last_practice >= shop.day:
+	if p.path=="gathering" or busy(p,shop.day) or shop.invasion_reached() or p.last_practice >= shop.day:
 		return
 	p.last_practice = shop.day
 	var event := practice(p)
@@ -297,7 +297,7 @@ func _growth(shop,p: Dictionary,base: float,event: Dictionary,key := "",failed :
 	var advanced := attempt and grow(p,base,stream)
 	if advanced:
 		shop.story.notify(p.id,"rank"+p.rank,"growth",{"rank":p.rank},key)
-		var message := "의술이 한층 깊어졌습니다." if p.path == "medical" else "새로운 경지에 도달했습니다."
+		var message := "의술이 한층 깊어졌습니다." if p.path == "medical" else ("채집 솜씨가 늘었습니다." if p.path=="gathering" else "새로운 경지에 도달했습니다.")
 		_report(shop,p,"%s   %s → %s" % [message,prior,p.rank],"",key)
 	elif attempt:
 		_gain(p,growth.miss.get(kind,0))
@@ -331,7 +331,7 @@ func _contest(shop, p: Dictionary) -> void:
 func injury_roll(shop,p: Dictionary,a: Dictionary,roll: int) -> bool:
 	var armor: String = economy.equipment(p).get("armor","")
 	var risk := int(rules.injury_chance)
-	if a.id == "escort" and shop.world.active("road",shop.day):
+	if a.id in ["escort","harvest"] and shop.world.active("road",shop.day):
 		risk += int(shop.world.events.road.effect.escort_injury_points)
 	if rules.protection.has(armor):
 		var unarmored := risk
@@ -367,8 +367,15 @@ func _finish(shop, p: Dictionary) -> void:
 		text = "오래된 상처에서 회복했다."
 		status = "옛 부상 회복"
 	elif ok:
+		if a.id=="stall":
+			a.from_harvest = true
+			p.picked.mountain_herb -= 1
+			use_items(p,a,a.cost)
 		if e.has("silver"):
 			shop.economy.special(shop,p,a,rng.randi_range(e.silver[0],e.silver[1]))
+		if a.id=="harvest":
+			shop.herbalist.loot(shop,p,a)
+			text += " · %s ×%d"%[shop.catalog[a.loot].name,a.quantity]
 		if a.id == "gather":
 			var loot: Dictionary = e.loot.duplicate()
 			if shop.world.active("herbs",shop.day):
@@ -384,6 +391,7 @@ func _finish(shop, p: Dictionary) -> void:
 	elif e.get("risk", false):
 		if injury_roll(shop,p,a,rng.randi_range(1,10000)):
 			joint.injure(p, shop.day)
+			a.injury = p.injury
 			status = p.injury + " · 휴식 중"
 			text += " · " + status
 	if a.has("saved_by_armor"):
@@ -400,6 +408,7 @@ func _finish(shop, p: Dictionary) -> void:
 		shop.world.activity_result(shop,"road",p,text)
 	if a.id == "gather" and shop.world.active("herbs",shop.day):
 		shop.world.activity_result(shop,"herbs",p,text + (" · " + shop.catalog[a.loot].name if ok else ""))
+	a.ok = ok
 	a.result = text
 	p.history.append(a)
 	p.activity = {}
@@ -408,6 +417,8 @@ func _finish(shop, p: Dictionary) -> void:
 	if a.growth > 0:
 		_growth(shop,p,a.growth,a,"",not ok)
 	effects.finish(p,a,shop.day,text)
+	if p.path=="gathering":
+		shop.herbalist.observe(shop,p,a)
 
 func _sync_requests(shop, p: Dictionary, id: String, ok: bool) -> void:
 	if id not in ["break", "heal", "gather"]:
@@ -438,6 +449,8 @@ func close_day(shop) -> void:
 		reports.append("제%d일 무림대회가 열렸다."%shop.day)
 		_contest(shop, shop.people.baek)
 	var reserved := joint.process_day(shop)
+	if shop.herbalist:
+		shop.herbalist.appraise(shop,reserved)
 	for p in shop.people.values():
 		if p.id in reserved or not p.alive:
 			continue
@@ -449,13 +462,16 @@ func close_day(shop) -> void:
 		if p.id == "baek" and shop.day == contest_day and p.activity.is_empty():
 			continue
 		if not busy(p, shop.day) and not shop.story.special.practice_first(shop,p):
-			_start(p, shop.day)
+			if p.path=="gathering":
+				shop.herbalist.fieldwork(shop,p)
+			else:
+				_start(p, shop.day)
 			if p.id == "hwa" and not p.activity.is_empty():
 				for item in p.activity.cost:
 					shop.story.care.consume(item,p.activity.cost[item])
 		if not p.activity.is_empty() and p.activity.end <= shop.day:
 			_finish(shop, p)
-		elif not busy(p,shop.day) and not (p.id=="baek" and broken_day==shop.day):
+		elif p.path!="gathering" and not busy(p,shop.day) and not (p.id=="baek" and broken_day==shop.day):
 			daily(shop,p)
 	shop.story.sync_patients(shop)
 	shop.world.major.close_day(shop)

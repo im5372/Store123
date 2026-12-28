@@ -4,6 +4,8 @@ extends RefCounted
 const Activities = preload("res://scripts/activities.gd")
 const Journal = preload("res://scripts/journal.gd")
 const Defense = preload("res://scripts/defense.gd")
+const Herbalist = preload("res://scripts/herbalist.gd")
+var herbalist: Herbalist
 var economy := preload("res://scripts/economy.gd").new()
 var defense: Defense
 var run_id: String
@@ -54,7 +56,18 @@ var opened := false
 var total := 0
 var visit := {}
 
-func new_run(seed_value: int = -1) -> void:
+func configure_cast(enabled: bool) -> void:
+	if enabled:
+		herbalist = Herbalist.new()
+		herbalist.configure(self)
+
+func new_run(seed_value: int = -1,with_soyeon := "--soyeon" in OS.get_cmdline_user_args()) -> void:
+	if herbalist:
+		profiles.erase("soyeon")
+		items.erase(catalog.mountain_herb)
+		catalog.erase("mountain_herb")
+		economy = preload("res://scripts/economy.gd").new()
+		herbalist = null
 	if seed_value < 0:
 		rng.randomize()
 	else:
@@ -74,12 +87,15 @@ func new_run(seed_value: int = -1) -> void:
 	specials = Specials.new()
 	restock()
 	medical_contribution = 0
-	_reset_people()
 	journal = Journal.new()
 	activities = Activities.new()
 	story = Story.new()
-	story.setup(self)
 	delivery = Delivery.new()
+	configure_cast(with_soyeon)
+	_reset_people()
+	if herbalist:
+		people.soyeon.picked = {}
+	story.setup(self)
 	notebook = Notebook.new()
 	guild = preload("res://scripts/guild.gd").new()
 	world = World.new()
@@ -336,6 +352,8 @@ func open_shop() -> void:
 	if opened or invasion_reached():
 		return
 	story.sync_patients(self)
+	if herbalist:
+		herbalist.request(self)
 	opened = true
 	var roll := rng.randi_range(1, 100)
 	var target := 2 if roll <= 20 else (3 if roll <= 80 else 4)
@@ -418,6 +436,8 @@ func _spare_herb(p: Dictionary, sent: Dictionary) -> bool:
 	return count > 0
 
 func offer_for(p: Dictionary, sent: Dictionary, allow_rare := true) -> Dictionary:
+	if p.path=="gathering":
+		return herbalist.offer(p,sent,allow_rare and _spare_herb(p,sent))
 	if p.requests.is_empty():
 		return economy.upgrade_offer(self,p,sent)
 	var rare := allow_rare and _spare_herb(p,sent)
@@ -547,6 +567,8 @@ func trade_error(action: String,item: String,count := 1) -> String:
 			return "사용 중인 장비는 교환할 수 없어."
 		if take == "century_herb" and (visit.received.has(take) or not _spare_herb(current,visit.sent)):
 			return "지금은 백년영초를 교환할 수 없어."
+		if current.path=="gathering" and current.picked.get(take,0)<1:
+			return "직접 채집한 약재가 부족해."
 		if current.stock.get(take, 0) <= visit.sent.get(take, 0):
 			return "교환할 소지품이 부족해."
 		var after := inventory.duplicate()
@@ -567,7 +589,7 @@ func trade_error(action: String,item: String,count := 1) -> String:
 		var equipped := economy.equipment(buyer)
 		var weapon: bool = item in economy.rules.weapon_value
 		var armor: bool = item in economy.rules.armor
-		if (weapon and item not in economy.rules.weapons.get(buyer.id,[])) or (armor and buyer.path!="martial"):
+		if (weapon and item not in economy.rules.weapons.get(buyer.id,[])) or (armor and buyer.path not in ["martial","gathering"]):
 			return "사용할 수 없는 장비야."
 		if not improving and ((weapon and equipped.weapon!="") or (armor and equipped.armor!="")):
 			return "이미 충분한 장비를 갖추고 있어."
@@ -605,7 +627,9 @@ func _transfer(action: String,item: String) -> void:
 	current.silver -= price
 	if take != "":
 		current.stock[take] -= 1
-		if take != "century_herb" and not current.sources.get(take,[]).is_empty():
+		if current.path=="gathering":
+			current.picked[take]-=1
+		elif take != "century_herb" and not current.sources.get(take,[]).is_empty():
 			current.sources[take].pop_front()
 		if take == "century_herb":
 			current.herb_loot -= 1

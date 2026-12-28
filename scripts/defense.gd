@@ -38,10 +38,12 @@ func prepare(s) -> void:
 	var roster := {}
 	var attending := []
 	var absent := {}
-	for id in rules.roles:
+	for id in s.people:
 		var p: Dictionary = s.people[id]
 		var reason := absence(s,p)
-		var role: String = rules.roles[id].role
+		var role: String = rules.roles.get(id,{}).get("role",s.profiles[id].role)
+		if id=="soyeon":
+			reason = "비전투 직업"
 		var injury: String = p.injury if p.hurt_until < 0 or p.hurt_until >= s.day else ""
 		var row := {"name":s.profiles[id].name,"role":role,"rank":p.rank,"level":ranks.find(p.rank),
 			"alive":p.alive,"injury":injury,"old_wound":p.injured,"reason":reason,
@@ -133,6 +135,8 @@ func overall(won: bool,civilians: String,survivors: int,total: int,deaths: int,w
 
 func personal(id: String,p: Dictionary,report: Dictionary) -> String:
 	match id:
+		"soyeon":
+			return preload("res://scripts/herbalist.gd").new().ending(p)
 		"baek":
 			if p.damage == "전사":
 				return "last_sword"
@@ -181,7 +185,7 @@ func resolve() -> Dictionary:
 			elif p.damage == "부상":
 				p.injury = "부상"
 				wounds += 1
-		survivors += int(p.alive)
+		survivors += int(p.alive and rules.roles.has(id))
 		p.status = ("생존" if p.injury == "" else p.injury + " · 생존") if p.alive else ("전사" if p.damage == "전사" else "사망")
 		p.ending = personal(id,p,report)
 		# The ending still comes from actual history, never from advice alone.
@@ -190,7 +194,7 @@ func resolve() -> Dictionary:
 				for event in p.history:
 					if event.id=="mentor" and event.get("key")==episode.event and event.get("student_advanced",false):
 						p.story_note = "점주의 권유로 이어진 가르침 속에서 무공의 새 경지를 열었다."
-	report.ending = overall(report.won,report.civilians,survivors,report.roster.size(),deaths,wounds)
+	report.ending = overall(report.won,report.civilians,survivors,rules.roles.size(),deaths,wounds)
 	result = report
 	return result
 
@@ -225,5 +229,7 @@ func load_result(path := SAVE_PATH) -> bool:
 	for id in rules.roles:
 		if not endings.has(data.get("roster",{}).get(id,{}).get("ending","")):
 			return false
+	if data.roster.has("soyeon"):
+		endings.merge(preload("res://scripts/herbalist.gd").new().endings())
 	result = data
 	return true

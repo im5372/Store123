@@ -108,7 +108,9 @@ func care_plan(shop) -> Dictionary:
 		return {}
 	var best := {}
 	var saved := -1
-	for id in ["baek","jang"]:
+	for id in shop.people:
+		if id=="hwa":
+			continue
 		var patient: Dictionary = shop.people[id]
 		var plan := _patient_plan(shop, patient)
 		if plan.is_empty():

@@ -1,0 +1,48 @@
+{
+  "profile":{
+    "name":"소연","age":21,"role":"약초꾼","path":"gathering","rank":"초보 약초꾼",
+    "goal":"자신만의 작은 약재상 개업","related":["hwa"],"personality":"밝고 성실하며 자립심이 강하다.",
+    "silver":[45,45],"gain":1,"loss":1,"useful":["rations","cotton_armor","protective_talisman","hemostatic_powder","wound_medicine"],
+    "requests":[{"options":{"rations":1},"line":"깊은 산에 들어갈 때 챙길 건량을 구해요."}],
+    "idle":"다음 산행에 쓸 물건을 둘러보고 있어요."
+  },
+  "herb":{"id":"mountain_herb","name":"산약초","category":"약재","rarity":"일반","buy_price":8,"sell_price":12,"stack_limit":5,"supplier_eligible":false,"description":"깊은 산과 들에서 자라는 흔한 약초. 약을 달이거나 연구하는 데 사용된다."},
+  "path":{"meter":"채집","ranks":["초보 약초꾼","숙련 약초꾼","노련한 약초꾼","약초 명인"],"multipliers":[1.2,1,0.8]},
+  "harvest":{"actor":"soyeon","title":"깊은 산속으로","chance":80,"duration":1,"weight":1,"repeat":true,"success":62,"growth":30,"rations":10,"risk":true,"major_bonus":{"tournament":3},"level_bonus":[0,6,12,18],"loot":{"mountain_herb":80,"hemostatic_powder":15,"wound_medicine":5},"amount":2,"rare_level":2,"rare_weight":1,"diversity":6},
+  "appraise":{"chance":55,"share":["hemostatic_powder","wound_medicine"],"guided":85,"success":80,"growth":35,"doctor_growth":12,"limit":3},
+  "stall":{"actor":"soyeon","title":"약재 장사 연습","chance":75,"duration":1,"weight":1,"repeat":true,"success":80,"growth":20,"silver":[10,15],"cost":{"mountain_herb":1}},
+  "miss":{"harvest":14,"appraise":18,"stall":10},
+  "thresholds":{"savings":65,"sales":2,"harvests":2,"cooperation":2,"injuries":2,"failures":3},
+  "words":{
+    "tone":["점주님, ","점주님! ","은인님, "],
+    "first":["안녕하세요! 산골에서 약초를 캐며 살아가는 소연이라고 해요."],
+    "browse":["제가 캔 약초를 팔아 언젠가 제 이름을 건 작은 약재상을 열고 싶어요."],
+    "request":["이번엔 깊은 산에 들어가려 해요. 끼니로 챙길 건량이 있을까요?"],
+    "personal":["어릴 적엔 끼니조차 빠듯했어요. 지금은 제 손으로 번 돈을 조금씩 모으고 있답니다."],
+    "growth":["이젠 {rank}이라 불러 주는 분들도 생겼어요!"],
+    "protected":["산길에서 발을 헛디뎠는데 호신부 덕분에 무사히 내려왔어요."],
+    "harvest_ok":["산에서 {item}을 찾아냈어요! 잎사귀 하나도 허투루 보지 않은 보람이 있네요."],
+    "harvest_fail":["한참을 뒤졌는데 이번 산행에선 약초를 못 찾았어요."],
+    "stall_ok":["제가 고른 약초를 장에 내다 팔았어요! 가게를 열 밑천이 조금 더 모였답니다."],
+    "stall_fail":["아무도 제 약초를 사지 않았어요. 다음엔 고르는 법부터 다시 살펴보려고요."],
+    "care_ok":["의원님이 상처를 돌봐 주셔서 기운을 되찾았어요."],
+    "care_fail":["의원님이 애써 주셨지만 치료가 쉽지 않았어요."]
+  },
+  "story":{"title":"두 갈래 산길","actor":"soyeon","major":"invasion","window":[-9,-3],"scene":"line","reserve":true,"defer":true,
+    "requires":{"collaboration":"appraise"},
+    "lines":{"text":"화진 의원님이 함께 일해 보자고 하셨어요. 더 배울 수 있겠지만 제 가게도 열고 싶어요."},
+    "choices":[
+      {"id":"learn","text":"화진에게 배우면서 경험을 쌓아 보렴.","reply":"의원님과 약초를 더 살펴볼게요. 환자에게 맞는 약재를 고르고 싶어요.","next":"apprentice"},
+      {"id":"independent","text":"네 꿈을 위해 독립을 준비해 보렴.","reply":"제가 캔 약초부터 직접 장에 내놓아 볼게요!","next":"merchant"}
+    ]},
+  "follow":{
+    "apprentice":{"title":"의원 곁에서","choice":"learn","text":"의원님과 잎맥을 짚어 가며 약초를 가려냈어요. 이제는 향만 맡아도 조금은 알 것 같아요!"},
+    "merchant":{"title":"첫 장사","choice":"independent","text":"제가 캔 산약초를 직접 팔았어요. 작은 가게를 열 꿈에 한 발 다가섰답니다!"}
+  },
+  "endings":{
+    "herb_shop":{"title":"산골의 약재상","text":"소연은 산길에서 익힌 안목과 장터에서 번 밑천으로 작은 약재상을 열었다. 첫 손님은 고향 마을에서 찾아왔다."},
+    "herb_bond":{"title":"약초로 맺은 인연","text":"화진과 여러 번 약초를 가려낸 소연은 의원 곁에서 환자에게 쓸 약재를 고르는 일을 이어 갔다."},
+    "herb_dream":{"title":"접어 버린 꿈","text":"거듭된 시련 끝에 소연은 가게를 열 계획을 내려놓았다. 당장은 몸과 살림을 돌볼 때였다."},
+    "herb_open":{"title":"아직 걷는 산길","text":"소연은 약재상 간판에 쓸 이름을 작은 종이에 적어 두었다. 그 꿈의 뒷이야기는 아직 쓰이지 않았다."}
+  }
+}

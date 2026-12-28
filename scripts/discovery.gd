@@ -2,7 +2,7 @@ extends RefCounted
 ## Public evidence is frozen on the original item-use row. The profile keeps
 ## only the first example and a replay-safe count per discovery.
 const ACTIONS := {"sale":"판매","gift":"선물","swap":"교환","delivery":"표국 배송"}
-const ACTIVITIES := {"daily":"일상 수련","escort":"호위 임무","saber":"도법 수련",
+const ACTIVITIES := {"harvest":"약초 채집","appraise":"약재 감별","stall":"약재 장사 연습","daily":"일상 수련","escort":"호위 임무","saber":"도법 수련",
 	"tournament":"무림대회","mentor":"무공 지도","care":"환자 치료","old_care":"옛 부상 치료",
 	"heal":"자가 치료","gather":"약초 채집","study":"의술 연구","retreat":"폐관수련",
 	"acquisition":"물품 확보","aid":"응급 처치"}
@@ -32,7 +32,11 @@ static func describe(e: Dictionary) -> String:
 			return "약재를 써서 치료법을 연구했다."
 		"saber":
 			return "장도를 휘두르며 도법을 연마했다."
-		"escort","gather":
+		"appraise":
+			return "의원과 함께 산약초를 살피며 약재를 감별했다." if e.result=="성공" else ""
+		"stall":
+			return "산약초를 장에 내다 팔았다." if "성공" in e.result else ""
+		"escort","gather","harvest":
 			if e.effect=="부상 방지":
 				return "호신부가 위기를 막아 다치지 않았다."
 			if e.effect=="부상 위험 감소":

@@ -85,7 +85,7 @@ func display(resolved: bool) -> void:
 		col.add_child(HSeparator.new())
 		var row := _row(col)
 		row.size_flags_vertical = SIZE_EXPAND_FILL
-		row.add_child(ui.visuals.thumbnail(id,88))
+		row.add_child(ui.visuals.thumbnail(id,66 if data.roster.size()>3 else 88))
 		_text(row,p.name,25,ui.INK,125)
 		_text(row,p.role,20,ui.MUTED,140)
 		_text(row,p.rank,21,ui.INK,145)

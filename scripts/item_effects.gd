@@ -49,7 +49,7 @@ func consume_or_use(p: Dictionary,event: Dictionary,item: String,count: int,day:
 	for n in count:
 		var source := {}
 		# Do not credit a later duplicate for pre-existing equipment.
-		if consume and not lots.is_empty():
+		if consume and not event.get("from_harvest",false) and not lots.is_empty():
 			source = lots.pop_front()
 		elif not consume and p.stock.get(item,0) == lots.size() and n < lots.size():
 			source = lots[n]
@@ -58,5 +58,7 @@ func consume_or_use(p: Dictionary,event: Dictionary,item: String,count: int,day:
 		record(p,item,source,day,event,phase,effect,consume)
 	if consume:
 		p.stock[item] -= count
+		if p.has("picked") and p.picked.has(item):
+			p.picked[item] = mini(p.picked[item],p.stock[item])
 		if item == "century_herb":
 			p.herb_loot = mini(p.herb_loot,p.stock[item])

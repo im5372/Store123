@@ -90,7 +90,7 @@ func activity_news(s,p: Dictionary,activity: Dictionary,ok: bool,result: String)
 				if source.item=="saber":
 					method = source.method
 			data.blade = words.sources.blade[method]
-		"gather":
+		"gather","harvest":
 			if ok:
 				data.item = s.catalog[activity.loot].name
 		"reunion":
@@ -219,6 +219,8 @@ func purposes(s,p: Dictionary) -> Array:
 			result.append("사건 준비")
 		if not s.offer_for(p,{}).is_empty():
 			result.append("물품 교환")
+	if p.path=="gathering" and not s.offer_for(p,{}).is_empty() and "물품 교환" not in result:
+		result.append("물품 교환")
 	if s.economy.wants_upgrade(s,p):
 		result.append("장비 개선")
 		if "물품 교환" not in result and not s.economy.upgrade_offer(s,p,{}).is_empty():
@@ -369,6 +371,10 @@ func speak(s) -> void:
 	if "인연 초청" in visit.purposes and lines.is_empty() and s.needs().is_empty():
 		lines.append(_say(s,"browse",{}))
 		_record(s,entry)
+	if p.path=="gathering" and lines.size()<limit and not s.offer_for(p,{}).is_empty():
+		var message := "산에서 직접 캔 약재를 가져왔어요. 산행에 쓸 물건과 바꿀 수 있을까요?"
+		lines.append(message)
+		s.journal._log(entry,s.day,"대화",message)
 	visit.lines = lines
 	request_line(s)
 
@@ -398,6 +404,9 @@ func request_line(s) -> void:
 		if s.current.id == "hwa" and kind == "request":
 			kind = "powder" if missing.has("hemostatic_powder") else "wound"
 		s.visit.ask = _say(s,kind,{},s.visit.lines.is_empty() and not s.visit.get("addressed",false))
+		if s.current.path=="gathering" and s.current.item_effects.any(func(e):return e.item=="rations" and e.consumed and e.has("finished") and e.method!=""):
+			s.visit.ask = "지난번 건량은 산에서 잘 먹었어요. 다음 산행 몫도 구할 수 있을까요?"
+			spoken.back().text = s.visit.ask
 		s.visit.addressed = true
 		_record(s,s.journal.entries[s.current.id],r.get("event",""),related if s.journal.entries.has(related) else "",missing)
 		if chains.has(r.get("event","")):
