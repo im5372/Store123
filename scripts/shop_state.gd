@@ -240,6 +240,7 @@ func sell_to_supplier(item_id: String,quantity := 1) -> bool:
 	if quantity<=0 or inventory.get(item_id,0)<quantity:
 		return false
 	var unit := world.resale(self,item_id)
+	var basis := fifo_cost(item_id,quantity)
 	_issue_units(item_id,quantity)
 	inventory[item_id] -= quantity
 	if inventory[item_id]==0:
@@ -248,6 +249,7 @@ func sell_to_supplier(item_id: String,quantity := 1) -> bool:
 		supplier_stock[item_id] = int(supplier_stock.get(item_id,0))+quantity
 	silver += unit*quantity
 	_supplier_trade("sell",item_id,quantity,unit)
+	supplier_trades.back().merge(basis)
 	return true
 
 func _supplier_trade(action: String,id: String,quantity: int,unit: int) -> void:
@@ -455,16 +457,76 @@ func tradeable(item: String) -> int:
 	return maxi(0,int(inventory.get(item,0))-int(visit.received.get(item,0)))
 
 # The warehouse issues the oldest units first, including unpriced units.
-func sale_margin(item: String,count: int,supplier: bool) -> Variant:
+func fifo_cost(item: String,count: int) -> Dictionary:
 	var costs: Array = unit_costs.get(item,[])
-	if count<1 or costs.size()<count:
-		return null
+	var known := 0
 	var total := 0
-	for i in count:
-		if costs[i]==null:
-			return null
-		total += costs[i]
-	return sale_info(item,supplier).price*count-total
+	for i in mini(count,costs.size()):
+		if costs[i]!=null:
+			known += 1
+			total += costs[i]
+	return {"known":known,"cost":total if known else null}
+
+func sale_margin(item: String,count: int,supplier: bool) -> Variant:
+	var basis := fifo_cost(item,count)
+	if count<1 or basis.known!=count:
+		return null
+	return sale_info(item,supplier).price*count-basis.cost
+
+func supplier_limit(item: String,selling: bool) -> int:
+	if not catalog.has(item) or invasion_reached() or (opened and current.is_empty()):
+		return 0
+	var held := int(inventory.get(item,0))
+	if selling:
+		return held
+	var stack := int(catalog[item].stack_limit)
+	var room := (capacity()-slots_used())*stack + posmod(-held,stack)
+	return maxi(0,mini(supplier_quantity(item),mini(room,floori(float(silver)/world.price(self,item)))))
+
+func supplier_preview(item: String,selling: bool,count: int) -> Dictionary:
+	var limit := supplier_limit(item,selling)
+	var unit := world.resale(self,item) if selling else world.price(self,item)
+	var total := count*unit
+	var after := inventory.duplicate()
+	after[item] = int(after.get(item,0))+(-count if selling else count)
+	var result := {"limit":limit,"unit":unit,"total":total,"balance":silver+(total if selling else -total),
+		"slots":slots_used(after),"quantity":after[item],"error":""}
+	if count<1 or count>limit:
+		result.error = "보유 수량 부족" if selling else purchase_error(item,maxi(count,1))
+	elif selling:
+		result.merge(fifo_cost(item,count))
+	return result
+
+# Sales retain the known subset of a mixed FIFO issue. Older records lack this information.
+func ledger() -> Dictionary:
+	var rows := {}
+	for source in ["supplier","visitor","all"]:
+		rows[source] = {"today":{"spent":0,"income":0,"profit":0,"known":0,"unknown":0},
+			"run":{"spent":0,"income":0,"profit":0,"known":0,"unknown":0}}
+	for trade in supplier_trades:
+		_add_entry(rows,"supplier",trade.day,trade,trade.unit,trade.quantity)
+	for p in people.values():
+		for v in p.visits:
+			for trade in v.get("trades",[]):
+				if trade.get("action")=="sale" and trade.has("price"):
+					_add_entry(rows,"visitor",v.day,trade,trade.price,1)
+	return rows
+
+func _add_entry(rows: Dictionary,source: String,date: int,trade: Dictionary,unit: int,count: int) -> void:
+	for key in [source,"all"]:
+		for period in ["today","run"]:
+			if period=="today" and date!=day:
+				continue
+			var row: Dictionary = rows[key][period]
+			if trade.action=="buy":
+				row.spent += unit*count
+				continue
+			row.income += unit*count
+			var known := int(trade.get("known",0))
+			row.unknown += count-known
+			if known:
+				row.known += known
+				row.profit += unit*known-trade.cost
 
 func trade_error(action: String,item: String,count := 1) -> String:
 	if current.is_empty() or action not in ["sale","gift","swap"]:
@@ -530,6 +592,7 @@ func _transfer(action: String,item: String) -> void:
 	if take!="":
 		after[take] = int(after.get(take,0))+1
 	var old := economy.equipment(current)
+	var basis := fifo_cost(item,1) if action=="sale" else {}
 	_issue_units(item,1)
 	if take != "":
 		_receive_units(take,1)
@@ -546,6 +609,7 @@ func _transfer(action: String,item: String) -> void:
 	# Both directions are locked by item type for the units just received.
 	visit.sent[item] = int(visit.sent.get(item, 0)) + 1
 	var record := receive_item(current,item,action,request,old,visit,take,price)
+	record.merge(basis)
 	visit.trades.append(record)
 	if take!="":
 		notebook.record(self,"acquire","",take)

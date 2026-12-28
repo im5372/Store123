@@ -307,6 +307,7 @@ func speak(s) -> void:
 			if not p.sources.get("hemostatic_powder",[]).is_empty():
 				p.sources.hemostatic_powder.pop_front()
 				care.consume("hemostatic_powder",1)
+			s._receive_units("hemostatic_powder",1)
 			s.inventory.hemostatic_powder = int(s.inventory.get("hemostatic_powder",0)) + 1
 			s.notebook.record(s,"acquire","","hemostatic_powder")
 			visit.received.hemostatic_powder = 1

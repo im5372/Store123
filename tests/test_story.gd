@@ -38,6 +38,7 @@ func supported(method: String, success: bool) -> void:
 	setup()
 	b.available = 6
 	b.stock.hemostatic_powder = 1
+	s.unit_costs.hemostatic_powder = [null,null,8]
 	j.available = 6
 	close()
 	check(s.story.waiting() and not s.activities.joint.taught,"promise before activity")
@@ -66,6 +67,7 @@ func supported(method: String, success: bool) -> void:
 	check(s.inventory.hemostatic_powder == (4 if success else 3), "reward requires success")
 	if success:
 		check(b.stock.hemostatic_powder == 0, "reward debits owned stock")
+		check(s.unit_costs.hemostatic_powder==[null,null,8,null],"reward has no purchase basis")
 	var before: int = s.story.inbox.baek.size()
 	s.story.notify("baek",chain.id+"thanks","thanks",{},chain.id)
 	check(before == s.story.inbox.baek.size(),"no requeue")

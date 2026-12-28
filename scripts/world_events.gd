@@ -113,6 +113,15 @@ func special_stock(item: String,day: int) -> int:
 func shortage_applies(s,item: String) -> bool:
 	return active("shortage",s.day) and item in events.shortage.items
 
+func historical_average(item: String,today: int,kind := "buy") -> Variant:
+	var sum := 0
+	var days := 0
+	for date in quotes:
+		if date<today and quotes[date].get(item,{}).has(kind):
+			sum += quotes[date][item][kind]
+			days += 1
+	return float(sum)/days if days else null
+
 func price(s,item: String) -> int:
 	return adjusted(s,item,int(s.catalog[item].buy_price))
 

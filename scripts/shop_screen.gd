@@ -13,6 +13,8 @@ var next_button: Button
 var expand_button: Button
 var status_label: Label
 var sell_supplier: Button
+const Counter = preload("res://scripts/supplier_counter.gd")
+var counter: Counter
 var selected_label: Label
 var cost_label: Label
 var margin_label: Label
@@ -81,6 +83,9 @@ func _ready() -> void:
 	if saved.get("quantity") is int:
 		quantity = saved.quantity
 	shopping = saved.get("shopping",false)
+	counter.selling = saved.get("selling",false)==true
+	if saved.get("supplier_count") is int:
+		counter.count = saved.supplier_count
 	interest_select.select(state.supplier_ids().find(state.interest_id)+1)
 	_refresh(saved.get("message","공급상인과 물품을 사고팔 수 있어."))
 	if journey != null:
@@ -100,6 +105,7 @@ func _save() -> bool:
 		return true
 	journey.ui = {"reading":prior_reading if from_lobby else reading,
 		"page":prior_page if from_lobby else page,"shopping":shopping,
+		"selling":counter.selling,"supplier_count":counter.count,
 		"selected":selected,"category":category,"quantity":quantity,"message":status_label.text}
 	if not journey.save() or journey.error != "":
 		save_warning.dialog_text = journey.error
@@ -396,9 +402,6 @@ func _build_ui() -> void:
 	comparison.add_child(cost_label)
 	margin_label = _label("",17)
 	comparison.add_child(margin_label)
-	sell_supplier = _button("공급상인에게 판매",true)
-	sell_supplier.pressed.connect(_sell_supplier)
-	left_col.add_child(sell_supplier)
 	left_col.add_child(quantity_row)
 	quantity_row.add_theme_constant_override("separation",8)
 	quantity_row.add_child(_label("판매 · 선물",17,MUTED))
@@ -440,7 +443,14 @@ func _build_ui() -> void:
 	var right_col := VBoxContainer.new()
 	right_col.add_theme_constant_override("separation", 10)
 	right.add_child(right_col)
-	right_col.add_child(_label("공급상인", 24))
+	counter = Counter.new()
+	add_child(counter)
+	counter.build(state,right_col)
+	counter.ledger_button.pressed.connect(counter.show_ledger.bind(self))
+	counter.tab_changed.connect(_supplier_tab)
+	counter.changed.connect(_save)
+	counter.confirmed.connect(_confirm_supplier)
+	sell_supplier = counter.confirm
 	var interest_row := HBoxContainer.new()
 	interest_row.add_child(_label("관심 물품", 18, MUTED))
 	interest_select = OptionButton.new()
@@ -461,6 +471,7 @@ func _build_ui() -> void:
 	supplier_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	supplier_list.add_theme_constant_override("separation", 6)
 	supplier_scroll.add_child(supplier_list)
+	right_col.add_child(counter.controls)
 
 	records = _panel()
 	root.add_child(records)
@@ -497,8 +508,6 @@ func _refresh(message: String,change := 0,gain := 0.0) -> void:
 	status_label.text = message
 	_refresh_guest(change,gain)
 	sell_supplier.visible = supplier.visible
-	sell_supplier.disabled = true
-	sell_supplier.text = "공급상인에게 판매할 물품을 선택하세요"
 	_refresh_records()
 	if selected != "":
 		_show_item(selected,false)
@@ -507,6 +516,7 @@ func _refresh(message: String,change := 0,gain := 0.0) -> void:
 		cost_label.text = ""
 		margin_label.text = ""
 		_controls()
+		counter.refresh("")
 	_refresh_inventory()
 	_refresh_supplier()
 	var cost := state.next_upgrade_cost()
@@ -591,43 +601,74 @@ func _refresh_supplier() -> void:
 	for item in state.items:
 		var item_id := str(item.id)
 		var special := state.world.special_stock(item_id,state.day)
-		var qty := state.supplier_quantity(item_id)
+		var event: Dictionary = state.specials.at(state.day)
+		var qty := int(state.inventory.get(item_id,0)) if counter.selling else state.supplier_quantity(item_id)
 		if qty <= 0:
 			continue
 		var row_panel := PanelContainer.new()
+		row_panel.set_meta("item",item_id)
 		row_panel.add_theme_stylebox_override("panel", _style(Color("#fff3db"), Color("#cbb38c"), 6, 7))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		row_panel.add_child(row)
 		var labels := VBoxContainer.new()
 		labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var new_tag := " · 오늘 입고" if state.new_today.has(item_id) else ""
-		var title: String = "특별 입고 · "+item.name if special else str(item.name)
+		var new_tag := ""
+		if not counter.selling:
+			if event.get("stock",{}).has(item_id):
+				new_tag = " · 장날 추가 %d개"%event.stock[item_id]
+			elif state.new_today.has(item_id):
+				new_tag = " · 일반 입고"
+		var title: String = "특별 입고 · "+item.name if special and not counter.selling else str(item.name)
 		labels.add_child(_label(title, 19, RARITY_COLORS[item.rarity]))
-		var price := state.world.price(state,item_id)
-		var delta := price - int(item.buy_price)
+		var info := state.sale_info(item_id,true)
+		var price: int = info.price if counter.selling else state.world.price(state,item_id)
+		var base: int = info.base if counter.selling else item.buy_price
+		var delta := price-base
 		var change := "▲ %d" % delta if delta>0 else ("▼ %d" % -delta if delta<0 else "기준가")
 		var color := Color("#ad421c") if delta>0 else (GREEN if delta<0 else MUTED)
 		var reason := " · 약재 품귀" if state.world.shortage_applies(state,item_id) else ""
-		labels.add_child(_label("재고 %d개 · 매입 %d은자  %s%s%s" % [qty,price,change,reason,new_tag],16,color))
+		var side := "보유 %d개 · 판매" if counter.selling else "재고 %d개 · 매입"
+		var label := _label(side%qty+" %d은자  ·  기준 %d  %s%s%s"%[price,base,change,reason,new_tag], 16, color)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		labels.add_child(label)
 		row.add_child(labels)
-		var buy_button := _button("매입")
+		var buy_button := _button("선택",selected==item_id)
 		buy_button.custom_minimum_size = Vector2(76, 48)
-		var error := state.purchase_error(item_id)
-		buy_button.disabled = error != ""
+		var error := "" if counter.selling else state.purchase_error(item_id)
+		buy_button.set_meta("item",item_id)
 		buy_button.tooltip_text = (error + "\n" if error != "" else "") + item.description
-		buy_button.pressed.connect(_on_buy.bind(item_id))
+		buy_button.pressed.connect(_show_item.bind(item_id,true,false))
 		row.add_child(buy_button)
 		supplier_list.add_child(row_panel)
-		if special:
-			supplier_list.move_child(row_panel,0)
-	if supplier_list.get_child_count() == 0:
-		supplier_list.add_child(_label("현재 매입 가능한 재고가 없어.", 19, MUTED))
+		if special and not counter.selling:
+			supplier_list.move_child(row_panel,int(notice!=""))
+	if supplier_list.get_child_count()==int(notice!=""):
+		supplier_list.add_child(_label("판매할 물품이 없습니다." if counter.selling else "매입할 재고가 없습니다.",19,MUTED))
 
-func _show_item(item_id: String, persist := true) -> void:
+func _focus_supplier() -> void:
+	# Pin the current item when switching lists, keeping the event notice above it.
+	supplier_list.get_parent().scroll_vertical = 0
+	for row in supplier_list.get_children():
+		if row.has_meta("item") and row.get_meta("item")==selected:
+			var first := 1 if supplier_list.get_child(0) is Label else 0
+			supplier_list.move_child(row,first)
+			return
+
+func _supplier_tab() -> void:
+	counter.refresh(selected)
+	_refresh_supplier()
+	_focus_supplier()
+	_save()
+
+func _show_item(item_id: String, persist := true,warehouse := true) -> void:
 	var item: Dictionary = state.catalog[item_id]
 	if selected!=item_id:
 		quantity = 1
+		if persist:
+			counter.count = 1
+	if supplier.visible and persist and warehouse:
+		counter.selling = true
 	selected = item_id
 	if category!="전체" and category!=_group(item_id):
 		category = "전체"
@@ -637,9 +678,16 @@ func _show_item(item_id: String, persist := true) -> void:
 			slot.set_pressed_no_signal(slot.get_meta("item") == selected)
 	var qty := int(state.inventory.get(item_id,0))
 	var info := state.sale_info(item_id,supplier.visible)
-	var buyer := "공급상인" if supplier.visible else "방문객"
-	sell_supplier.disabled = qty<=0 or state.invasion_reached()
-	sell_supplier.text = "공급상인에게 1개 판매  ·  %d은자" % info.price
+	var buyer := "상인에게 팔 때 ·" if supplier.visible else "방문객"
+	if supplier.visible:
+		counter.refresh(selected)
+		if persist and warehouse:
+			_refresh_supplier()
+			_focus_supplier()
+		elif persist:
+			for b in supplier_list.find_children("*","Button",true,false):
+				_style_button(b,"선택",b.get_meta("item","")==selected)
+				b.custom_minimum_size = Vector2(76,48)
 	selected_label.text = "%s · %s · 보유 %d개\n%s 기준 판매가 %d은자   ·   현재 판매가 %d은자\n%s" % [
 		item.name,item.rarity,qty,buyer,info.base,info.price,item.description]
 	cost_label.text = "매입가 기록 없음"
@@ -706,20 +754,16 @@ func _controls() -> void:
 			profit.text = "출고분 예상 차익 "+("+" if delta>0 else "")+_amount(delta)
 			profit.add_theme_color_override("font_color",GREEN if delta>0 else (Color("#ad421c") if delta<0 else INK))
 
-func _sell_supplier() -> void:
-	if supplier.visible and state.sell_to_supplier(selected):
-		var trade: Dictionary = state.supplier_trades.back()
-		_refresh("공급상인에게 %s 1개 판매 · %d은자 수령" % [trade.name,trade.total])
-		_save()
-
-func _on_buy(item_id: String) -> void:
-	var error := state.purchase_error(item_id)
-	if error != "":
-		status_label.text = error
+func _confirm_supplier() -> void:
+	if not supplier.visible or selected=="" or counter.confirm.disabled:
 		return
-	if state.buy(item_id):
-		_refresh("%s 1개 매입 완료." % state.catalog[item_id].name)
-		_show_item(item_id)
+	var success := state.sell_to_supplier(selected,counter.count) if counter.selling else state.buy(selected,counter.count)
+	if success:
+		counter.count = 1
+		_refresh(counter.receipt(state.supplier_trades.back()))
+	else:
+		_refresh("거래 조건이 달라졌습니다. 수량과 재고를 확인하세요.")
+	_save()
 
 func _on_interest(index: int) -> void:
 	var item_id := "" if index == 0 else str(interest_select.get_item_metadata(index))
@@ -748,6 +792,8 @@ func _on_next_day() -> void:
 		_save()
 
 func _advance() -> void:
+	counter.selling = false
+	counter.count = 1
 	shopping = false
 	selected = ""
 	selected_label.text = "창고에서 물품을 선택해."
@@ -777,6 +823,7 @@ func _trade(action: String) -> void:
 	var count := 1 if action=="swap" else quantity
 	var before: int = state.current.favor
 	var rank: String = state.current.rank
+	var margin = state.sale_margin(item,count,false) if action=="sale" else null
 	var error := state.trade(action,item,count)
 	if error!="":
 		status_label.text = error
@@ -799,6 +846,8 @@ func _trade(action: String) -> void:
 			results.append(_health(state.current) if state.current.injury in ["","위독"] else "회복 기간 단축")
 	if income:
 		results.append("+%d은자"%income)
+		results.append("손익 미확인" if margin==null else "손익 %+d은자"%margin)
+		results.append("보유 %d개"%state.inventory.get(item,0))
 	if change:
 		results.append("호감도 %d → %d"%[before,state.current.favor])
 	if state.tier(before)!=state.tier(state.current.favor):

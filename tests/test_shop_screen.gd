@@ -13,6 +13,11 @@ func check(condition: bool, label: String) -> void:
 func _initialize() -> void:
 	call_deferred("_run")
 
+func buy_one(scene,id: String) -> void:
+	scene.counter.change_tab(false)
+	scene._show_item(id,true,false)
+	scene.counter.confirm.pressed.emit()
+
 func descriptions(scene) -> void:
 	var s = scene.state
 	s.new_run(7)
@@ -34,12 +39,14 @@ func descriptions(scene) -> void:
 		slot.pressed.emit()
 		check(slot.tooltip_text.ends_with(item.description),"warehouse tooltip " + item.id)
 		check(scene.selected_label.text.ends_with(item.description),"selection " + item.id)
+	scene.counter.change_tab(false)
 	var buttons = scene.supplier_list.find_children("*","Button",true,false)
 	check(buttons.size() == s.items.size(),"all supplier descriptions")
 	for button in buttons:
 		var title = button.get_parent().get_child(0).get_child(0).text
 		var item = s.catalog.century_herb if title.begins_with("특별 입고") else s.items.filter(func(x): return x.name == title)[0]
-		check(button.disabled and "은자" in button.tooltip_text and button.tooltip_text.ends_with(item.description),"price error and description " + item.id)
+		button.pressed.emit()
+		check(not button.disabled and scene.counter.confirm.disabled and "은자" in button.tooltip_text and button.tooltip_text.ends_with(item.description),"price error and description " + item.id)
 	scene.selected = ""
 
 func _run() -> void:
@@ -94,7 +101,7 @@ func _run() -> void:
 	check(scene.supplier_list.get_child_count() >= 3, "supplier shows initial stock")
 	var item_id: String = scene.state.new_today.keys()[0]
 	var old_silver: int = scene.state.silver
-	scene._on_buy(item_id)
+	buy_one(scene,item_id)
 	check(scene.state.silver < old_silver and str(scene.state.silver) in scene.silver_label.text, "buy refreshes header")
 	check(str(scene.state.catalog[item_id].name) in scene.selected_label.text, "selected item description")
 	scene._on_interest(1)
@@ -117,7 +124,7 @@ func _run() -> void:
 	scene.toggle.pressed.emit()
 	check(scene.supplier.visible and not scene.guest_panel.visible, "supplier during visit")
 	scene.state.supplier_stock.rations = 1
-	scene._on_buy("rations")
+	buy_one(scene,"rations")
 	scene.toggle.pressed.emit()
 	check(scene.state.current.id == visitor and scene.guest_panel.visible and scene.state.inventory.rations == 4, "resume same visit")
 	scene.state.current.favor = 39
@@ -196,7 +203,7 @@ func _run() -> void:
 	check(scene.state.inventory.rations==2 and scene.state.supplier_trades.size()==2,"sale during visit")
 	check(scene.cost_label.text=="매입가 기록 없음" and scene.margin_label.text=="","unpriced gift stock")
 	scene.state.world.rates.rations = 100
-	scene._on_buy("rations")
+	buy_one(scene,"rations")
 	check("구매분 1개" in scene.cost_label.text and "차익 -" in scene.margin_label.text,"mixed purchase loss")
 	scene.state.world.rates.rations = 120
 	scene._show_item("rations")

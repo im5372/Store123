@@ -14,6 +14,7 @@ var cards := {}
 var heading := _label("",25,GREEN)
 var availability := _label("",18,MUTED)
 var average := _label("",18,MUTED)
+var historical := _label("",17,MUTED)
 var chart := preload("res://scripts/market_chart.gd").new()
 
 func _box(parent: Control, weight: float) -> VBoxContainer:
@@ -89,6 +90,7 @@ func build(shop, initial: String) -> void:
 	var summary := HBoxContainer.new()
 	chart.size_flags_vertical = SIZE_EXPAND_FILL
 	right.add_child(chart)
+	right.add_child(historical)
 	var legend_row := HBoxContainer.new()
 	right.add_child(legend_row)
 	average.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -135,11 +137,16 @@ func _card(key: String, base: int, price: int, margin) -> void:
 	labels[1].text = "기준 %d은자" % base
 	labels[2].text = ""
 	if margin!=null:
-		labels[2].text = "개당 예상 차익 "+("+" if margin>0 else "")+_amount(margin)
+		labels[2].text = "평균 기준 차익 "+("+" if margin>0 else "")+_amount(margin)
 		labels[2].add_theme_color_override("font_color",GREEN if margin>0 else (Color("#ad421c") if margin<0 else INK))
 
 func switch(key: String) -> void:
 	kind = key
+	var past = state.world.historical_average(selected,state.day,kind)
+	historical.text = "전일까지 평균 · "+KINDS[kind]+"   "+("기록 없음" if past==null else _amount(past))
+	var first = state.fifo_cost(selected,1)
+	if first.known:
+		historical.text += "      |      첫 출고분 원가  "+_amount(first.cost)
 	for k in tabs:
 		_style_button(tabs[k],KINDS[k],k==kind)
 	var history := {}
