@@ -246,6 +246,10 @@ func discoveries(owner: String,local := false) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(scroll)
 	var col := _box(scroll,false,0)
+	if ui.state.journal.entries.has(owner):
+		for line in ui.state.journal.entries[owner].lines:
+			if line.source=="이야기":
+				_line(col,"제%d일 · %s"%[line.day,line.text],18)
 	var grouped := {}
 	for d in profile.get("item_discoveries",{}).values():
 		if d.owner==owner:
@@ -378,6 +382,8 @@ func battle_details(report: Dictionary) -> void:
 func revisit(p: Dictionary) -> void:
 	_begin(endings[p.ending].title)
 	_line(page,_status(p))
+	if p.has("story_note"):
+		_line(page,p.story_note,18,GREEN)
 	_art(page,p.ending)
 	_line(page,endings[p.ending].text)
 
@@ -403,10 +409,10 @@ func timeline(r: Dictionary) -> Array:
 					seen[[change.day,event.id,change.text]] = true
 	for entry in r.journal.values():
 		for line in entry.lines:
-			if line.source not in ["판매","선물","교환","소식","수입","진행 중","결과","종료","취소"] and line.text != "첫 만남":
+			if line.source not in ["이야기","판매","선물","교환","소식","수입","진행 중","결과","종료","취소"] and line.text != "첫 만남":
 				continue
 			var key := [line.day,line.event,line.text]
-			var shared: bool = line.event != "" and line.source not in ["판매","선물","교환","수입"]
+			var shared: bool = line.event != "" and line.source not in ["이야기","판매","선물","교환","수입"]
 			if shared and seen.has(key):
 				continue
 			if shared:
@@ -492,6 +498,8 @@ func finale(index := -1) -> void:
 	_begin(endings[id].title)
 	if index >= 0:
 		_line(page,_status(people[index]))
+		if people[index].has("story_note"):
+			_line(page,people[index].story_note,18,GREEN)
 	_art(page,id)
 	_line(page,endings[id].text,22)
 	if index < 0:

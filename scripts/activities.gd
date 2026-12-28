@@ -448,7 +448,7 @@ func close_day(shop) -> void:
 			continue
 		if p.id == "baek" and shop.day == contest_day and p.activity.is_empty():
 			continue
-		if not busy(p, shop.day):
+		if not busy(p, shop.day) and not shop.story.special.practice_first(shop,p):
 			_start(p, shop.day)
 			if p.id == "hwa" and not p.activity.is_empty():
 				for item in p.activity.cost:
@@ -459,5 +459,6 @@ func close_day(shop) -> void:
 			daily(shop,p)
 	shop.story.sync_patients(shop)
 	shop.world.major.close_day(shop)
+	shop.story.special.close(shop)
 	for person in shop.people.values():
 		person.equipment = shop.economy.equipment(person)

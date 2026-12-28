@@ -10,7 +10,7 @@ const FIELDS := {
 		"queue","current","opened","total","visit","rng"],
 	"activities":["rng","contest_rng","tournament","last_day","last_morning","broken_day","reports","reported"],
 	"joint":["rng","pending","taught"],
-	"story":["rng","chain","chains","spoken","requests","delivered","inbox","last_choice"],
+	"story":["episodes","rng","chain","chains","spoken","requests","delivered","inbox","last_choice"],
 	"care":["plans","supplied"],
 	"major":["selected","notes","records","pending"],
 	"world":["events","alerts","rng","market_day","rates","quotes"],
@@ -284,6 +284,8 @@ func _restore(data: Dictionary) -> bool:
 			s.world.set_market(s)
 			fields.market_day = s.world.market_day
 			fields.rates = s.world.rates
+		if name=="story":
+			fields.get_or_add("episodes",{})
 		if name=="journal":
 			fields.get_or_add("announcements",[])
 		if name=="world":

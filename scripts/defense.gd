@@ -72,7 +72,7 @@ func prepare(s) -> void:
 		"provisions":supplies,"supply_grade":supply,"supply_status":rules.levels[supply],
 		"deliveries":s.delivery.orders.duplicate(true),
 		"supplier_trades":s.supplier_trades.duplicate(true),
-		"journal":s.journal.entries.duplicate(true),"chains":s.story.chains.duplicate(true),
+		"episodes":s.story.episodes.duplicate(true),"journal":s.journal.entries.duplicate(true),"chains":s.story.chains.duplicate(true),
 		"world":s.world.events.duplicate(true)}
 
 func conditions(snapshot: Dictionary) -> Array:
@@ -184,6 +184,12 @@ func resolve() -> Dictionary:
 		survivors += int(p.alive)
 		p.status = ("생존" if p.injury == "" else p.injury + " · 생존") if p.alive else ("전사" if p.damage == "전사" else "사망")
 		p.ending = personal(id,p,report)
+		# The ending still comes from actual history, never from advice alone.
+		for episode in report.get("episodes",{}).values():
+			if episode.actor==id and episode.get("choice")=="teacher" and episode.get("outcome")=="성공":
+				for event in p.history:
+					if event.id=="mentor" and event.get("key")==episode.event and event.get("student_advanced",false):
+						p.story_note = "점주의 권유로 이어진 가르침 속에서 무공의 새 경지를 열었다."
 	report.ending = overall(report.won,report.civilians,survivors,report.roster.size(),deaths,wounds)
 	result = report
 	return result

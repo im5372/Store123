@@ -346,6 +346,7 @@ func open_shop() -> void:
 		queue.append("jang")
 	priority = queue.duplicate()
 	specials.assign(self,target)
+	story.special.reserve(self,target)
 	for id in people:
 		var person: Dictionary = people[id]
 		if id in queue or person.available > day or activities.busy(person, day):
@@ -379,12 +380,15 @@ func _receive() -> void:
 	specials.visited(self,current.id)
 	current.visits.append(visit)
 	journal.meet(self)
+	story.special.begin(self)
 	story.speak(self)
 	current.equipment = economy.equipment(current)
 	journal.entries[current.id].equipment = current.equipment.duplicate(true)
 	_propose()
 
 func finish_visit() -> void:
+	if story.special.waiting(self) and not story.special.answer(self,""):
+		return
 	if not current.is_empty():
 		_receive()
 

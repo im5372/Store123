@@ -557,7 +557,7 @@ func _refresh(message: String,change := 0,gain := 0.0) -> void:
 	var cost := state.next_upgrade_cost()
 	expand_button.text = "창고 확장 · %d은자" % cost if cost >= 0 else "최대 창고 확장 완료"
 	expand_button.disabled = cost < 0 or state.silver < cost or state.invasion_reached()
-	next_button.disabled = state.invasion_reached()
+	next_button.disabled = state.invasion_reached() or (state.story.special.waiting(state) and not state.visit.defer)
 	interest_select.disabled = state.invasion_reached()
 
 class InventorySlot extends Button:
@@ -1020,6 +1020,11 @@ func _health(person: Dictionary) -> String:
 	var recovered := history.any(func(line): return line.day==state.day and line.get("actor")==person.id and line.get("status")=="회복")
 	return "회복" if recovered or person.has("aid_thanks") else "건강"
 
+func _answer_story(id: String,choice: String) -> void:
+	if state.visit.get("scene")==id and state.story.special.answer(state,choice):
+		_refresh(state.story.episodes[id].reply)
+		_save()
+
 func _refresh_guest(change := 0,gain := 0.0) -> void:
 	_clear(guest)
 	var person := state.current
@@ -1055,10 +1060,26 @@ func _refresh_guest(change := 0,gain := 0.0) -> void:
 	var speech: Array = state.visit.lines.duplicate()
 	if state.visit.get("ask","") != "":
 		speech.append(state.visit.ask)
+	var scene: Dictionary = state.story.episodes.get(state.visit.get("scene",""),{})
+	if not scene.is_empty() and (state.visit.trades.is_empty() or state.story.special.waiting(state) or scene.has("reply")):
+		if state.story.special.waiting(state):
+			speech = [speech.front()] if person.visits.size()==1 and not speech.is_empty() else []
+		speech.append(scene.get("reply",scene.text))
 	var line := _label("\n".join(speech) if not speech.is_empty() else state.story.words.facts.done, 18)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.add_theme_stylebox_override("normal",_style(Color("#fff4df"),Color("#dac39f"),6,6))
 	guest.add_child(line)
+	if state.story.special.waiting(state):
+		for option in state.visit.options:
+			var button := _button(option.text,true)
+			button.add_theme_font_size_override("font_size",18)
+			button.pressed.connect(_answer_story.bind(scene.id,option.id))
+			guest.add_child(button)
+		if state.visit.defer:
+			var later := _button("나중에 답하기" if state.day<state.visit.deadline else "답하지 않고 마치기")
+			later.pressed.connect(_answer_story.bind(scene.id,""))
+			guest.add_child(later)
+		return
 	var names: Array[String] = []
 	for item in missing:
 		var wanted := int(person.requests.front().options[item])

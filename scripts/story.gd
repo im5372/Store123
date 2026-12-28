@@ -3,6 +3,8 @@ extends RefCounted
 const BOOK := "basic_sword_manual"
 var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogues.json"))
 var rng := RandomNumberGenerator.new()
+var episodes := {}
+var special := preload("res://scripts/visit_stories.gd").new()
 var chain := {}
 var chains := {}
 var spoken := []

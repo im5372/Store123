@@ -63,6 +63,7 @@ godot --headless --path . --script res://tests/test_recovery.gd
 godot --headless --path . --script res://tests/test_readiness.gd
 godot --headless --path . --script res://tests/test_interactions.gd
 godot --headless --path . --script res://tests/test_story.gd
+godot --headless --path . --script res://tests/test_visit_stories.gd
 godot --headless --path . --script res://tests/test_world.gd
 godot --headless --path . --script res://tests/test_quality.gd
 godot --headless --path . --script res://tests/test_defense.gd

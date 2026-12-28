@@ -12,6 +12,7 @@ func injure(p: Dictionary, day: int, severity: String = "") -> void:
 	p.erase("aid")
 	p.erase("aid_thanks")
 	p.injury = severity
+	p.injury_source = {"day":day,"activity":p.activity.get("id","")}
 	var span = rules.recovery_days[severity]
 	p.hurt_until = -1 if span == null else day + rng.randi_range(span[0], span[1])
 
@@ -83,7 +84,7 @@ func _patient_plan(shop, patient: Dictionary) -> Dictionary:
 		var rate: int = spec.success[level] if critical else spec.success + spec.bonus[level]
 		if critical and patient.get("aid",{}).get("critical",false):
 			rate += int(rules.aid.bonus)
-		return {"id":"care","target":patient.id,"condition":patient.injury,
+		return {"id":"care","cause":patient.get("injury_source",{}).duplicate(),"target":patient.id,"condition":patient.injury,
 			"cost":{item:int(options[item])},"success":mini(rate,rules.care.limit),
 			"duration":int(spec.duration),"growth":spec.growth}
 	return {}
@@ -240,6 +241,7 @@ func recover(patient: Dictionary,shop = null) -> void:
 		shop.journal.health(shop,patient,"%s의 상처가 아물었다. %s 지원 덕에 다시 활동할 수 있게 됐다."%[name,drug],"회복")
 		patient.aid_thanks = patient.aid.item
 	patient.erase("aid")
+	patient.erase("injury_source")
 	patient.injury = ""
 	patient.hurt_until = 0
 
