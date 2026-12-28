@@ -47,6 +47,7 @@ godot --headless --path . --script res://tests/test_trade_ui.gd
 godot --headless --path . --script res://tests/test_visitors.gd
 godot --headless --path . --script res://tests/test_activities.gd
 godot --headless --path . --script res://tests/test_growth.gd
+godot --headless --path . --script res://tests/test_item_effects.gd
 godot --headless --path . --script res://tests/test_economy.gd
 godot --headless --path . --script res://tests/test_market.gd
 godot --headless --path . --script res://tests/test_supplier.gd

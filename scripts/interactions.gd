@@ -40,6 +40,10 @@ func aid(s,p: Dictionary,item: String,method: String) -> int:
 		if not plan.is_empty():
 			plan.deadline = mini(plan.deadline,p.hurt_until)
 	p.aid.until = p.hurt_until
+	var event := {"id":"aid"}
+	var entry: Dictionary = s.activities.effects.record(p,item,p.aid,s.day,event,"instant","응급 처치",true)
+	entry.recovery = p.aid.duplicate()
+	s.activities.effects.finish(p,event,s.day,"위독 안정" if critical else "회복 기간 단축")
 	if critical or p.hurt_until>=s.day:
 		s.journal.health(s,p,message,"안정 · 치료 필요" if critical else "제%d일까지 휴양"%p.hurt_until)
 	if not critical and p.hurt_until<s.day:
@@ -119,7 +123,7 @@ func care_plan(shop) -> Dictionary:
 	var old := _old_plan(shop)
 	return best if old.is_empty() else old
 
-func mentor_block(shop) -> Dictionary:
+func mentor_block(shop,active := false) -> Dictionary:
 	var ranks: Array = shop.activities.rules.paths.martial.ranks
 	var last := mini(int(rules.mentor.window[1]),int(shop.config.invasion_day)-1)
 	var block := {}
@@ -128,7 +132,7 @@ func mentor_block(shop) -> Dictionary:
 		var name: String = shop.profiles[id].name if shop.journal.entries.has(id) else ("스승" if id == "jang" else "제자")
 		if not p.alive:
 			return {"reason":name+"의 사망으로 함께할 수 없어","terminal":true}
-		if not p.activity.is_empty():
+		if not p.activity.is_empty() and not (active and is_same(p.activity,pending)):
 			var action: String = shop.activities.rules.events.get(p.activity.id,{}).get("title","부상 치료")
 			block = {"reason":name+"의 "+action+" 일정이 겹쳐","terminal":p.activity.end >= last}
 		elif p.hurt_until == -1 or p.hurt_until >= shop.day:
@@ -180,11 +184,6 @@ func _start(shop) -> void:
 	else:
 		shop.story.care.begin(shop,plan)
 	shop.activities.use_items(shop.people[plan.actor],plan,{"basic_sword_manual":1} if mentor else plan.cost)
-	for item in plan.cost:
-		var doctor: Dictionary = shop.people.hwa
-		doctor.stock[item] -= plan.cost[item]
-		if item == "century_herb":
-			doctor.herb_loot = mini(doctor.herb_loot,doctor.stock[item])
 	pending = plan
 	shop.people[plan.actor].activity = plan
 	shop.people[plan.target].activity = plan
@@ -196,9 +195,27 @@ func process_day(shop) -> Array:
 		_start(shop)
 	var story = shop.story
 	var chain: Dictionary = story.chain
+	if pending.get("id") == "mentor":
+		var reason: String = mentor_block(shop,true).get("reason","")
+		if shop.people.jang.stock.get(story.BOOK,0) < 1:
+			reason = "지도에 필요한 기초검법 비급이 없어"
+		if reason != "":
+			var interrupted := [pending.actor,pending.target]
+			story.cancel(shop,false,reason)
+			pending.result = "취소 · " + reason
+			shop.activities.effects.finish(shop.people[pending.actor],pending,shop.day,pending.result)
+			for id in interrupted:
+				var person: Dictionary = shop.people[id]
+				if is_same(person.activity,pending):
+					person.activity = {}
+				person.history.append(pending)
+			pending = {}
+			return interrupted
 	if chain.get("state","") in ["물품 준비 중","준비 완료","연기"]:
 		var block := mentor_block(shop)
-		if block.get("terminal",false):
+		if not story.waiting() and shop.people.jang.stock.get(story.BOOK,0) < 1:
+			story.cancel(shop,false,"지도에 필요한 기초검법 비급이 없어")
+		elif block.get("terminal",false):
 			story.cancel(shop,false,block.reason)
 		elif shop.day >= chain.deadline:
 			story.cancel(shop,true,block.get("reason","기초검법 비급을 구하지 못해"))
@@ -275,3 +292,4 @@ func _finish(shop) -> void:
 	engine._growth(shop,target if mentor else actor,event.growth,event,event.key,not ok)
 	if mentor:
 		event.student_advanced = prior != target.rank
+	engine.effects.finish(actor,event,shop.day,event.result)

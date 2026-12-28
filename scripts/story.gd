@@ -77,7 +77,7 @@ func activity_news(s,p: Dictionary,activity: Dictionary,ok: bool,result: String)
 		"saber":
 			var method := "own"
 			# A retained saber is attributable only when there is a single blade.
-			if p.stock.get("saber",0) == 1:
+			if not activity.has("supporters") and p.stock.get("saber",0) == 1:
 				for visit in p.visits:
 					if visit.day > activity.start:
 						break
@@ -85,8 +85,8 @@ func activity_news(s,p: Dictionary,activity: Dictionary,ok: bool,result: String)
 						if trade.given == "saber":
 							method = trade.action
 			for source in activity.get("supporters",[]):
-				if source.item=="saber" and source.method=="delivery":
-					method = "delivery"
+				if source.item=="saber":
+					method = source.method
 			data.blade = words.sources.blade[method]
 		"gather":
 			if ok:
@@ -94,6 +94,8 @@ func activity_news(s,p: Dictionary,activity: Dictionary,ok: bool,result: String)
 		"reunion":
 			if ok and activity.get("loot","") == "century_herb":
 				kind = "reunion_herb"
+	if activity.has("protected"):
+		kind = "protected"
 	notify(p.id,key,kind,data,key)
 
 func _stage(s,state: String,fact := "",reason := "") -> void:
@@ -164,6 +166,12 @@ func cancel(s,expired: bool,reason: String) -> void:
 		s.journal._request(s,s.journal.entries.jang,j)
 
 func started(s,plan: Dictionary) -> void:
+	var j: Dictionary = s.people.jang
+	var lots: Array = j.sources.get(BOOK,[])
+	if not lots.is_empty() and j.stock[BOOK] == lots.size():
+		chain.support = {"by":"점주","to":"jang","item":BOOK,"method":lots.front().method,"day":lots.front().day}
+	else:
+		chain.support = {}
 	chain.start = plan.start
 	chain.end = plan.end
 	plan.key = chain.id

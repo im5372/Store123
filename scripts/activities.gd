@@ -2,6 +2,8 @@ extends RefCounted
 ## One journey. Only confirmed reports cross into the journal.
 var growth: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/growth.json"))
 var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/activities_test.json"))
+var effects := preload("res://scripts/item_effects.gd").new()
+var economy
 var joint := preload("res://scripts/interactions.gd").new()
 var rng := RandomNumberGenerator.new()
 var contest_rng := RandomNumberGenerator.new()
@@ -13,6 +15,7 @@ var broken_day := 0
 var reports: Array[String] = []
 
 func setup(shop) -> void:
+	economy = shop.economy
 	joint.rng.seed = hash([shop.rng.seed, "interactions"])
 	rng.seed = shop.rng.seed
 	# Keep the draw independent of the number of activity and inventory rolls.
@@ -26,7 +29,8 @@ func busy(p: Dictionary, day: int) -> bool:
 	return not p.alive or not p.activity.is_empty() or p.hurt_until == -1 or p.hurt_until >= day
 
 func best_sword(p: Dictionary) -> String:
-	return _first(p.stock, rules.tournament.priority)
+	var weapon: String = economy.equipment(p).get("weapon","")
+	return weapon if weapon in rules.tournament.priority else ""
 
 func needs_priority_visit(p: Dictionary, day: int) -> bool:
 	if day >= contest_day or busy(p, day) or best_sword(p) != "":
@@ -96,11 +100,11 @@ func grow(p: Dictionary, base: float, stream: RandomNumberGenerator = null) -> b
 # Build a plan without spending anything until the weighted selection is final.
 func plan(p: Dictionary, id: String, day: int) -> Dictionary:
 	var e: Dictionary = rules.events[id]
-	if p.id != e.actor or day < e.window[0] or day > e.window[1] or busy(p, day):
+	if (p.id != e.actor and p.id not in e.get("fallback_actors",[])) or day < e.window[0] or day > e.window[1] or busy(p, day):
 		return {}
 	if p.attempted.has(id) and not e.get("repeat", false):
 		return {}
-	if e.has("requires") and p.stock.get(e.requires, 0) < 1:
+	if e.has("requires") and economy.equipment(p).get("weapon","") != e.requires:
 		return {}
 	var cost: Dictionary = e.get("cost", {}).duplicate()
 	var duration := int(e.duration)
@@ -129,8 +133,8 @@ func plan(p: Dictionary, id: String, day: int) -> Dictionary:
 			return {}
 		cost[item] = e.amount
 	elif id == "escort":
-		var weapon := _first(p.stock, e.weapons.keys())
-		if weapon == "":
+		var weapon: String = economy.equipment(p).get("weapon","")
+		if not e.weapons.has(weapon):
 			return {}
 		success += int(e.weapons[weapon])
 	if e.has("rations") and p.stock.get("rations", 0) > 0:
@@ -147,13 +151,18 @@ func plan(p: Dictionary, id: String, day: int) -> Dictionary:
 func _start(p: Dictionary, day: int, before_open: bool = false) -> void:
 	var plans := {}
 	var weights := {}
-	for id in rules.events:
-		if rules.events[id].get("morning", false) != before_open:
-			continue
-		var candidate := plan(p, id, day)
-		if not candidate.is_empty() and _roll(rules.events[id].chance):
-			plans[id] = candidate
-			weights[id] = rules.events[id].weight
+	# A secondary occupation never displaces a selected personal activity.
+	for fallback in [false,true]:
+		for id in rules.events:
+			var spec: Dictionary = rules.events[id]
+			if (p.id != spec.actor) != fallback or spec.get("morning",false) != before_open:
+				continue
+			var candidate := plan(p,id,day)
+			if not candidate.is_empty() and _roll(spec.chance):
+				plans[id] = candidate
+				weights[id] = spec.weight
+		if not weights.is_empty():
+			break
 	if weights.is_empty():
 		return
 	var id := _weighted(weights)
@@ -161,14 +170,10 @@ func _start(p: Dictionary, day: int, before_open: bool = false) -> void:
 	p.attempted[id] = true
 	var used: Dictionary = p.activity.cost.duplicate()
 	if id == "escort":
-		used[_first(p.stock,rules.events.escort.weapons.keys())] = 1
+		used[economy.equipment(p).weapon] = 1
 	if rules.events[id].has("requires"):
 		used[rules.events[id].requires] = 1
 	use_items(p,p.activity,used)
-	for item in p.activity.cost:
-		p.stock[item] -= int(p.activity.cost[item])
-		if item == "century_herb":
-			p.herb_loot = mini(p.herb_loot,p.stock[item])
 
 func tournament_result(weapon: String, roll: int) -> String:
 	if weapon == "":
@@ -201,19 +206,19 @@ func shared(shop,key: String,stage: String,message: String,people: Array,target_
 func initialize_growth(p: Dictionary) -> void:
 	var prior := float(p.get("bonus",0))
 	p.merge({"progress":clampf(prior / growth.bonus_rate,0,growth.limit),"practice_days":0,
-		"last_practice":0,"training":[],"sources":{}})
+		"last_practice":0,"item_effects":[],"training":[],"sources":{}})
 	p.erase("bonus")
 
 # Use donated/sold units first, matching the treatment ledger. Reusable
 # equipment retains its origin. Unknown pre-migration stock stays unattributed.
 func use_items(p: Dictionary,event: Dictionary,items: Dictionary) -> void:
-	event.used = items.duplicate()
+	if event.has("used"):
+		return
+	event.used = {}
 	event.supporters = []
 	for item in items:
-		var lots: Array = p.sources.get(item,[])
-		event.supporters.append_array(lots.slice(0,int(items[item])))
-		for n in mini(lots.size(),int(event.get("cost",{}).get(item,0))):
-			lots.pop_front()
+		var effect: String = event.get("title",rules.events.get(event.id,{}).get("title",event.id))
+		effects.consume_or_use(p,event,item,int(items[item]),event.start,effect,event.get("cost",{}).has(item))
 
 func _gain(p: Dictionary,amount: float) -> void:
 	if p.rank != rules.paths[p.path].ranks.back():
@@ -231,19 +236,19 @@ func practice(p: Dictionary) -> Dictionary:
 			points = spec.weapons.get(weapon,spec.unarmed)
 			if weapon != "":
 				items[weapon] = 1
-			if p.stock.get("basic_sword_manual",0)>0:
+			if economy.equipment(p).manual == "basic_sword_manual":
 				items.basic_sword_manual = 1
 				points += spec.manual
 				title += " · 무공 비급 학습"
 		"jang":
-			var armed: bool = p.stock.get("saber",0)>0
+			var armed: bool = economy.equipment(p).weapon == "saber"
 			title = "도법 연마" if armed else "기본 내공 수련"
 			if armed:
 				items.saber = 1
 			points = (spec.saber if armed else spec.unarmed) * (spec.wounded if p.injured else 1.0)
 		"hwa":
 			var medicine := _first(p.stock,rules.events.study.materials)
-			title = "의서 탐독" if medicine == "" else "약재 연구"
+			title = "의서 탐독" if medicine == "" else "약재 관찰"
 			points = spec.reading if medicine == "" else spec.research
 			if medicine != "":
 				items[medicine] = 1
@@ -254,6 +259,7 @@ func daily(shop,p: Dictionary) -> void:
 		return
 	p.last_practice = shop.day
 	var event := practice(p)
+	event.start = shop.day
 	shop.economy.commission(shop,p,event)
 	use_items(p,event,event.items)
 	p.practice_days += 1
@@ -264,6 +270,13 @@ func daily(shop,p: Dictionary) -> void:
 	var stream := RandomNumberGenerator.new()
 	stream.seed = hash([shop.rng.seed,"practice",p.id,shop.day])
 	_growth(shop,p,growth.daily.chance if attempt else 0,event,"",false,stream)
+	effects.finish(p,event,shop.day,event.title)
+	if not event.supporters.is_empty() and event.training.before != event.training.after:
+		var names := PackedStringArray()
+		for source in event.supporters:
+			names.append(shop.catalog[source.item].name)
+		_report(shop,p,"만물상에서 마련한 %s 덕에 %s."%[", ".join(names),
+			"약재의 성질을 더 깊이 익혔다" if p.path=="medical" else "수련에 진전이 있었다"])
 
 func _growth(shop,p: Dictionary,base: float,event: Dictionary,key := "",failed := false,stream: RandomNumberGenerator = null) -> void:
 	if not p.alive or shop.invasion_reached() or event.has("training"):
@@ -311,6 +324,29 @@ func _contest(shop, p: Dictionary) -> void:
 		shop.economy.contest(shop,p,event)
 		use_items(p,event,{tournament.weapon:1})
 		_growth(shop,p,rules.tournament.growth.get(result,0),event,"tournament",result=="탈락")
+		effects.finish(p,event,shop.day,result)
+
+# One roll partitions the original injury range. No second random draw.
+func injury_roll(shop,p: Dictionary,a: Dictionary,roll: int) -> bool:
+	var armor: String = economy.equipment(p).get("armor","")
+	var risk := int(rules.injury_chance)
+	if a.id == "escort" and shop.world.active("road",shop.day):
+		risk += int(shop.world.events.road.effect.escort_injury_points)
+	if rules.protection.has(armor):
+		var unarmored := risk
+		risk = maxi(int(rules.guard.minimum),risk-int(rules.protection[armor]))
+		if roll > risk * 100 and roll <= unarmored * 100:
+			a.saved_by_armor = armor
+		effects.consume_or_use(p,a,armor,1,shop.day,"부상 위험 감소",false)
+	a.risk = risk
+	if roll > risk * 100:
+		return false
+	var guard: Dictionary = rules.guard
+	if p.stock.get(guard.item,0)>0 and roll > maxi(guard.minimum,risk-int(guard.reduction))*100:
+		effects.consume_or_use(p,a,guard.item,1,shop.day,"부상 방지",true)
+		a.protected = guard.item
+		return false
+	return true
 
 func _finish(shop, p: Dictionary) -> void:
 	var a: Dictionary = p.activity
@@ -345,18 +381,16 @@ func _finish(shop, p: Dictionary) -> void:
 		if a.get("loot","") == "century_herb":
 			p.herb_loot += int(e.get("amount",1))
 	elif e.get("risk", false):
-		var armor := _first(p.stock, rules.protection.keys())
-		if armor != "" and a.has("used"):
-			a.used[armor] = 1
-			a.supporters.append_array(p.sources.get(armor,[]).slice(0,1))
-		var risk := int(rules.injury_chance) - int(rules.protection.get(armor, 0))
-		if a.id == "escort" and shop.world.active("road",shop.day):
-			risk += int(shop.world.events.road.effect.escort_injury_points)
-		a.risk = risk
-		if _roll(risk):
+		if injury_roll(shop,p,a,rng.randi_range(1,10000)):
 			joint.injure(p, shop.day)
 			status = p.injury + " · 휴식 중"
 			text += " · " + status
+	if a.has("saved_by_armor"):
+		text += " · %s 덕에 부상을 피했다." % shop.catalog[a.saved_by_armor].name
+	if a.has("protected"):
+		text += " · 호신부 덕에 위기를 넘겼다."
+	if a.id == "retreat" and a.has("used"):
+		text += " · %s 복용" % shop.catalog[a.cost.keys()[0]].name
 	if a.id == "heal":
 		shop.story.resolve(p,"old","해결" if ok else "종료")
 	if a.id != "break":
@@ -372,6 +406,7 @@ func _finish(shop, p: Dictionary) -> void:
 	_sync_requests(shop, p, a.id, ok)
 	if a.growth > 0:
 		_growth(shop,p,a.growth,a,"",not ok)
+	effects.finish(p,a,shop.day,text)
 
 func _sync_requests(shop, p: Dictionary, id: String, ok: bool) -> void:
 	if id not in ["break", "heal", "gather"]:

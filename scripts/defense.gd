@@ -47,6 +47,7 @@ func prepare(s) -> void:
 			"alive":p.alive,"injury":injury,"old_wound":p.injured,"reason":reason,
 			"participates":reason.is_empty(),"activity":p.activity.duplicate(true),
 			"equipment":s.economy.equipment(p),"income":p.income.duplicate(true),"silver":p.silver,
+			"item_effects":p.get("item_effects",[]).duplicate(true),
 			"training":p.training.duplicate(true),"progress":p.progress,
 			"history":p.history.duplicate(true),"favor":p.favor,"stock":p.stock.duplicate()}
 		if role=="의료 지원":

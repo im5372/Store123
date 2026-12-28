@@ -90,8 +90,6 @@ func received(s,p: Dictionary,record: Dictionary,required: bool,old: Dictionary)
 			reason = "무기 장착"
 		elif p.equipment.armor==item and old.armor!=item:
 			reason = "방어구 장착"
-		elif p.equipment.manual==item and old.manual!=item:
-			reason = "비급 활용"
 	if reason=="":
 		return
 	record.equipped = reason
@@ -100,6 +98,12 @@ func received(s,p: Dictionary,record: Dictionary,required: bool,old: Dictionary)
 	s.activities._gain(p,points)
 	record.progress_gain = p.progress-before
 	var source: Dictionary = p.sources[item].back()
+	var event := {"id":"acquisition","key":record.event}
+	var entry: Dictionary = s.activities.effects.record(p,item,source,s.day,event,"instant",reason,false)
+	entry.replaced = (item == p.equipment.get("weapon","") and old.weapon != "") or (item == p.equipment.get("armor","") and old.armor != "")
+	entry.previous = old.duplicate(true)
+	entry.progress_gain = record.progress_gain
+	s.activities.effects.finish(p,event,s.day,reason)
 	p.training.append({"day":s.day,"actor":p.id,"event":"acquisition","activity":reason,
 		"support":[source],"before":before,"after":p.progress,"from":p.rank,"to":p.rank,
 		"attempt":false,"used":{item:1},"key":record.event})

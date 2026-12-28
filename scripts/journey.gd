@@ -232,6 +232,7 @@ func _restore(data: Dictionary) -> bool:
 			return false
 	var s := Shop.new()
 	s.activities = Shop.Activities.new()
+	s.activities.economy = s.economy
 	s.story = Shop.Story.new()
 	s.world = Shop.World.new()
 	s.journal = Shop.Journal.new()
