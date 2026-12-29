@@ -61,7 +61,7 @@ func compare(seed_value: int) -> void:
 func links() -> void:
 	var slot := make_slot()
 	slot.resume()
-	slot.start(3)
+	slot.start(3,"none",false)
 	var s = slot.state
 	s.open_shop()
 	check(s.current.id=="jang" and s.needs().wound_medicine == 2,"initial request")

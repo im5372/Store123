@@ -159,7 +159,7 @@ func _run() -> void:
 	check(not j.start(1,"fortune") and not j.select("titles","merchant"),"locked")
 	check(j.start(1),"fresh")
 	j.state.silver = 900
-	check(j.start(2) and j._profile().titles==["novice"],"abandoned excluded")
+	check(j.start(2,"none",false) and j._profile().titles==["novice"],"abandoned excluded")
 	complete(j,false)
 	var profile := j._profile()
 	var row: Dictionary = profile.history[0].duplicate(true)
@@ -173,7 +173,7 @@ func _run() -> void:
 	j.legacy.visuals.config.backgrounds.gold.path = "res://absent-gold.png"
 	check("gold" in profile.backgrounds and not j.select("backgrounds","gold"),"unavailable texture")
 	check(not j.unlocks.is_empty() and j.save() and j._profile()==profile,"one announcement")
-	check(j.start(3,"fortune") and j.unlocks.is_empty(),"next journey")
+	check(j.start(3,"fortune",false) and j.unlocks.is_empty(),"next journey")
 	complete(j,true)
 	check(j._profile().history[1].perk=="fortune","record perk")
 	migration(j)

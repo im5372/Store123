@@ -12,7 +12,7 @@ func check(ok: bool, label: String) -> void:
 		push_error(label)
 
 func fixture(day: int, event: String = "") -> void:
-	shop.new_run(7)
+	shop.new_run(7,false)
 	shop.day = day
 	shop.activities.joint.rules.care.chance = 0
 	shop.activities.joint.rules.mentor.chance = 0
@@ -169,7 +169,7 @@ func journal() -> void:
 	close()
 	check(entry.lines.back().day == 2 and entry.lines.back().source == "소식", "dated activity")
 	h.progress = 30
-	shop.new_run(7)
+	shop.new_run(7,false)
 	check(shop.journal.entries.is_empty() and shop.people.hwa.progress == 0 and shop.activities.last_day == 0, "restart")
 
 func candidates() -> void:

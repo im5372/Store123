@@ -71,7 +71,7 @@ func display(resolved: bool) -> void:
 	var panel: PanelContainer = ui._panel()
 	page.add_child(panel)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation",12)
+	col.add_theme_constant_override("separation",7 if data.roster.size()>=5 else 12)
 	panel.add_child(col)
 	var headline := _row(col)
 	var title := "마교 침공"

@@ -77,7 +77,7 @@ func run() -> void:
 	limits()
 	DirAccess.make_dir_recursive_absolute(folder)
 	var j := slot()
-	check(j.start(3),"start")
+	check(j.start(3,"none",false),"start")
 	s = j.state
 	s.supplier_stock.wound_medicine = 4
 	var ui = preload("res://scenes/main.tscn").instantiate()

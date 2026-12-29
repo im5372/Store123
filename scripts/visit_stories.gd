@@ -1,7 +1,7 @@
 extends RefCounted
 ## Runtime state lives in story.episodes. Candidate checks never roll or spend.
 var specs := {}
-const LINES := {"challenge":["own","none","supported"],"direction":["우승","입상","탈락","불참","taught","started"],
+const LINES := {"rival":["ahead","equal","behind"],"challenge":["own","none","supported"],"direction":["우승","입상","탈락","불참","taught","started"],
 	"lesson":["ready","book","blocked","active","성공","실패"],"supplies":["text"],"line":["text"],"follow":["text"],"care":["ready","short","성공","실패"]}
 
 func _init() -> void:
@@ -21,6 +21,8 @@ func valid(d) -> bool:
 		if not d.lines.get(line) is String:
 			return false
 	if not d.get("window") is Array or d.window.size()!=2 or not d.window.all(func(n):return typeof(n) in [TYPE_INT,TYPE_FLOAT] and int(n)==n):
+		return false
+	if d.scene=="rival" and d.actor!="hayeon":
 		return false
 	if d.scene=="lesson" and d.actor!="jang" or d.scene in ["care","supplies"] and d.actor!="hwa":
 		return false
@@ -116,6 +118,8 @@ func eligible(s,id: String) -> bool:
 	if req.has("activity") and prior.get("activity")!=req.activity:
 		return false
 	match d.scene:
+		"rival":
+			return s.swordsman!=null and s.swordsman.comparison(s)!="" and s.journal.entries.has("baek")
 		"supplies":
 			return medicine(s)!=""
 		"direction":
@@ -233,6 +237,9 @@ func begin(s) -> void:
 		var chain: Dictionary = s.story.chain
 		var link := ""
 		match d.scene:
+			"rival":
+				key = s.swordsman.comparison(s)
+				link = "tournament"
 			"supplies":
 				values.item = medicine(s)
 			"challenge":

@@ -19,7 +19,7 @@ func advance(s) -> bool:
 func _initialize() -> void:
 	var s := ShopState.new()
 	s.new_run(12345)
-	check(s.catalog.size() == 21, "21 core items")
+	check(s.catalog.size() == 22, "22 items including mountain herb")
 	check(s.day == 1 and s.silver == 300, "initial date and silver")
 	check(s.capacity() == 12 and s.slots_used() == 5, "initial warehouse")
 	check(s.inventory == s.config.initial_inventory, "initial items")

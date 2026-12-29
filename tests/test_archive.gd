@@ -17,7 +17,7 @@ func slot() -> Journey:
 	return j
 
 func prepare(j: Journey, win: bool) -> void:
-	check(j.start(3),"new journey")
+	check(j.start(3,"none",false),"new journey")
 	var s := j.state
 	s.open_shop()
 	var guest: String = s.current.id
@@ -41,7 +41,7 @@ func prepare(j: Journey, win: bool) -> void:
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var j := slot()
-	check(j.start(2),"abandon")
+	check(j.start(2,"none",false),"abandon")
 	prepare(j,false)
 	check(j._profile().history.is_empty(),"no abandoned record")
 	var first := j.state.run_id
@@ -54,7 +54,7 @@ func _initialize() -> void:
 	prepare(j,false)
 	var tmp := folder.path_join("profile.dat.tmp")
 	DirAccess.make_dir_absolute(tmp)
-	check(not j.save() and j.pending_record and not j.start(2),"failed profile write blocks replacement")
+	check(not j.save() and j.pending_record and not j.start(2,"none",false),"failed profile write blocks replacement")
 	DirAccess.remove_absolute(tmp)
 	j = slot()
 	check(not j.resume() and not j.resume(),"recover completed slot twice")
@@ -65,7 +65,7 @@ func _initialize() -> void:
 	prepare(j,true)
 	check(j.save() and j.save() and j.discoveries.has(j.state.defense.result.ending),"new victory")
 	check(j._profile().history.size()==3 and j._profile().history[2].report.won,"victory and defeat")
-	check(j.start(44) and j._profile().history[0]==before,"new run preserves history")
+	check(j.start(44,"none",false) and j._profile().history[0]==before,"new run preserves history")
 	var ui := preload("res://scenes/main.tscn").instantiate()
 	ui.journey = j
 	ui.state = j.state

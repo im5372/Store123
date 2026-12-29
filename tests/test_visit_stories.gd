@@ -20,7 +20,7 @@ func meet(id: String) -> void:
 	s._receive()
 
 func setup() -> void:
-	check(j.start(3),"fresh")
+	check(j.start(3,"none",false),"fresh")
 	s=j.state
 	s.world.events.clear()
 	s.people.baek.stock.clear()
@@ -141,7 +141,7 @@ func treatment() -> void:
 	var spec: Dictionary = s.story.special.specs.challenge.duplicate(true)
 	spec.effect="unknown"
 	check(not s.story.special.valid(spec),"unknown effect")
-	check(j.start(4),"unarmed journey")
+	check(j.start(4,"none",false),"unarmed journey")
 	s=j.state
 	s.people.baek.stock.clear()
 	s.day=5

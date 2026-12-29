@@ -70,7 +70,7 @@ func run() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	batch()
 	var j := slot()
-	check(j.start(3),"start")
+	check(j.start(3,"none",false),"start")
 	s = j.state
 	s.supplier_stock.wound_medicine = 3
 	check(s.buy("wound_medicine",2),"buy")

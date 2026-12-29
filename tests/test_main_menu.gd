@@ -49,7 +49,7 @@ func _run() -> void:
 	check(current_scene.scene_file_path == "res://scenes/main.tscn","shop scene")
 	check(shop.day == 1 and shop.silver == 300 and not shop.opened,"first morning")
 	check(shop.capacity() == 12 and shop.inventory == shop.config.initial_inventory,"initial warehouse")
-	check(shop.people.size() == 3 and shop.journal.entries.is_empty(),"new cast")
+	check(shop.people.size() == 5 and shop.people.has_all(["baek","jang","hwa","soyeon","hayeon"]) and shop.journal.entries.is_empty(),"new cast")
 	check(shop.defense.result.is_empty() and not current_scene.finale.visible,"not reviewing old result")
 	check(before == report_bytes(),"completed report preserved")
 	check(current_scene.lobby.visible and not current_scene.shop_margin.visible,"lobby first")
@@ -121,7 +121,7 @@ func _run() -> void:
 	overlay.get_child(-1).pressed.emit()
 	await process_frame
 	check(viewer.get_child_count()==1,"dismiss enlarged art")
-	for step in 6:
+	for step in finished.roster.size()+3:
 		viewer.action.pressed.emit()
 	check(viewer.home.visible and viewer.profile.history.size()==1,"journey end")
 	viewer._current(viewer.profile.history[0])

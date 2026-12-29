@@ -135,6 +135,8 @@ func overall(won: bool,civilians: String,survivors: int,total: int,deaths: int,w
 
 func personal(id: String,p: Dictionary,report: Dictionary) -> String:
 	match id:
+		"hayeon":
+			return preload("res://scripts/swordsman.gd").new().ending(p,report)
 		"soyeon":
 			return preload("res://scripts/herbalist.gd").new().ending(p)
 		"baek":
@@ -226,7 +228,9 @@ func load_result(path := SAVE_PATH) -> bool:
 	var data = file.get_var(false)
 	if not data is Dictionary or data.get("version") != 1 or not endings.has(data.get("ending","")):
 		return false
-	for id in rules.roles:
+	if data.get("roster",{}).has("hayeon"):
+		endings.merge(preload("res://scripts/swordsman.gd").new().endings())
+	for id in ["baek","jang","hwa"]:
 		if not endings.has(data.get("roster",{}).get(id,{}).get("ending","")):
 			return false
 	if data.roster.has("soyeon"):

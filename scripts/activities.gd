@@ -53,19 +53,25 @@ func morning(shop) -> void:
 		return
 	if shop.day != contest_day or not tournament.is_empty():
 		return
+	tournament = qualify(p,shop.day)
+	if shop.swordsman:
+		shop.people.hayeon.contest = qualify(shop.people.hayeon,shop.day)
+
+func qualify(p: Dictionary,day: int) -> Dictionary:
 	var weapon := best_sword(p)
 	var reasons: Array[String] = []
 	if weapon == "":
 		reasons.append("적합한 검 부족")
 	if not p.alive:
 		reasons.append("사망")
-	if p.hurt_until == -1 or p.hurt_until >= shop.day:
+	if p.hurt_until == -1 or p.hurt_until >= day:
 		reasons.append("부상")
 	if not p.activity.is_empty():
 		reasons.append("다른 활동 중")
-	tournament = {"weapon":weapon if reasons.is_empty() else "", "result":"", "reason":", ".join(reasons)}
+	var entry := {"weapon":weapon if reasons.is_empty() else "", "result":"", "reason":", ".join(reasons)}
 	if reasons.is_empty():
-		p.activity = {"id":"tournament","start":shop.day,"end":shop.day,"duration":1}
+		p.activity = {"id":"tournament","start":day,"end":day,"duration":1}
+	return entry
 
 func _first(stock: Dictionary, options: Array, amount: int = 1) -> String:
 	for item in options:
@@ -231,7 +237,7 @@ func practice(p: Dictionary) -> Dictionary:
 	var title := ""
 	var points := 0.0
 	match p.id:
-		"baek":
+		"baek","hayeon":
 			var weapon := best_sword(p)
 			title = "기본 검술 수련"
 			points = spec.weapons.get(weapon,spec.unarmed)
@@ -318,18 +324,23 @@ func _growth(shop,p: Dictionary,base: float,event: Dictionary,key := "",failed :
 		shop.journal.entries[p.id].progress = p.progress
 
 func _contest(shop, p: Dictionary) -> void:
-	var result := tournament_result(tournament.weapon, contest_rng.randi_range(1, 100))
-	tournament.result = result
+	var entry: Dictionary = tournament if p.id=="baek" else p.contest
+	if entry.result!="":
+		return
+	var result := tournament_result(entry.weapon, contest_rng.randi_range(1, 100))
+	if p.id=="hayeon" and result=="우승" and tournament.result=="우승":
+		result = "입상"
+	entry.result = result
 	var kind: String = {"탈락":"lost","불참":"absent"}.get(result,"placed")
-	shop.story.notify("baek","contest",kind,{"result":result},"tournament")
-	p.history.append({"id":"tournament","start":shop.day,"duration":1,"end":shop.day,"result":result,"weapon":tournament.weapon,"reason":tournament.reason})
+	shop.story.notify(p.id,"contest",kind,{"result":result},"tournament")
+	p.history.append({"id":"tournament","start":shop.day,"duration":1,"end":shop.day,"result":result,"weapon":entry.weapon,"reason":entry.reason})
 	if p.activity.get("id") == "tournament":
 		p.activity = {}
-	_report(shop, p, "무림대회 " + result + (" · " + tournament.reason if result == "불참" else ""),"","tournament")
+	_report(shop, p, "무림대회 " + result + (" · " + entry.reason if result == "불참" else ""),"","tournament")
 	if result != "불참":
 		var event: Dictionary = p.history.back()
 		shop.economy.contest(shop,p,event)
-		use_items(p,event,{tournament.weapon:1})
+		use_items(p,event,{entry.weapon:1})
 		_growth(shop,p,rules.tournament.growth.get(result,0),event,"tournament",result=="탈락")
 		effects.finish(p,event,shop.day,result)
 
@@ -457,9 +468,13 @@ func close_day(shop) -> void:
 	if shop.day == contest_day and tournament.get("result","-") == "":
 		reports.append("제%d일 무림대회가 열렸다."%shop.day)
 		_contest(shop, shop.people.baek)
+		if shop.swordsman and shop.people.hayeon.has("contest"):
+			_contest(shop,shop.people.hayeon)
 	var reserved := joint.process_day(shop)
 	if shop.herbalist:
 		shop.herbalist.appraise(shop,reserved)
+	if shop.swordsman:
+		shop.swordsman.evening(shop,reserved)
 	for p in shop.people.values():
 		if p.id in reserved or not p.alive:
 			continue
@@ -468,7 +483,7 @@ func close_day(shop) -> void:
 				_report(shop, p, "부상에서 회복했다.", "회복")
 			joint.recover(p,shop)
 			continue
-		if p.id == "baek" and shop.day == contest_day and p.activity.is_empty():
+		if p.id in ["baek","hayeon"] and shop.day == contest_day and p.activity.is_empty():
 			continue
 		if not busy(p, shop.day) and not shop.story.special.practice_first(shop,p):
 			if p.path=="gathering":

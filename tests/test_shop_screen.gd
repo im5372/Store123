@@ -20,7 +20,7 @@ func buy_one(scene,id: String) -> void:
 
 func descriptions(scene) -> void:
 	var s = scene.state
-	s.new_run(7)
+	s.new_run(7,false)
 	s.silver = 0
 	s.supplier_stock.clear()
 	s.inventory.clear()
@@ -56,7 +56,7 @@ func _run() -> void:
 	var art = scene.guest.get_node("ShopArt")
 	check(art.get_node("Background").texture != null and not art.get_node("Visitor").visible,"empty counter")
 	var paths := {"baek":"baekun.png","jang":"jang_mujin.png","hwa":"hwajin.png"}
-	scene.state.new_run(3)
+	scene.state.new_run(3,false)
 	scene._advance()
 	var seen := []
 	while not scene.state.current.is_empty():
@@ -85,7 +85,7 @@ func _run() -> void:
 	art.free()
 	scene.visuals.config.background = "basic"
 	descriptions(scene)
-	scene.state.new_run(7)
+	scene.state.new_run(7,false)
 	scene._refresh("test")
 	await process_frame
 	var iron = scene.warehouse_grid.get_child(0)
@@ -134,7 +134,7 @@ func _run() -> void:
 	await create_timer(0.45).timeout
 	check(scene.guest.find_children("*","ProgressBar",true,false)[0].value==scene.state.current.favor,"animated favor")
 	check(scene.state.inventory.rations == 3 and scene.state.visit.trades.size() == 1, "gift button")
-	scene.state.new_run(1)
+	scene.state.new_run(1,false)
 	scene.state.people.baek.stock = {"iron_sword":1,"protective_armor":1,"basic_sword_manual":1}
 	scene.state.people.baek.requests = []
 	scene.state.people.baek.weapon_peak = 8
@@ -169,7 +169,7 @@ func _run() -> void:
 		check(prior == scene.state.activities.rng.state and scene.records.visible, "book cannot reroll")
 		scene.next_button.pressed.emit()
 	check(scene.state.day == 10 and scene.next_button.disabled and scene.interest_select.disabled, "day ten operation lock")
-	check(scene.finale.find_children("*","TextureRect",true,false).size() == 3,"prepare portraits")
+	check(scene.finale.find_children("*","TextureRect",true,false).size() == 5,"prepare portraits")
 	check(scene.finale.visible and scene.finale.screen == "prepare","defense ready")
 	var report = scene.state.start_defense().duplicate(true)
 	scene.finale.action.pressed.emit()

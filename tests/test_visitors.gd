@@ -30,7 +30,7 @@ func blocked(action: String, item: String) -> void:
 
 func _initialize() -> void:
 	for seed_value in range(20):
-		s.new_run(seed_value)
+		s.new_run(seed_value,false)
 		while not s.invasion_reached():
 			check(not s.next_day(), "must open")
 			s.open_shop()

@@ -23,8 +23,12 @@ func setup(shop) -> void:
 		var extension := preload("res://scripts/herbalist.gd").new()
 		profiles.soyeon = extension.data.profile
 		endings.merge(extension.endings())
+	if not profiles.has("hayeon") and (profile.history.any(func(row):return row.get("report",{}).get("roster",{}).has("hayeon")) or profile.get("item_discoveries",{}).values().any(func(d):return d.owner=="hayeon")):
+		var blade := preload("res://scripts/swordsman.gd").new()
+		profiles.hayeon = blade.data.profile
+		endings.merge(blade.endings())
 	for id in endings:
-		if id=="herb_open":
+		if id in ["herb_open","blade_open"]:
 			continue
 		groups.get_or_add(endings[id].owner,[]).append(id)
 
@@ -129,7 +133,7 @@ func _zoom(id: String) -> void:
 	dismiss.grab_focus()
 
 func _progress(ids: Array) -> String:
-	ids = ids.filter(func(id):return id!="herb_open")
+	ids = ids.filter(func(id):return id not in ["herb_open","blade_open"])
 	var n := ids.filter(func(id): return profile.chronicles.has(id)).size()
 	return "%d / %d" % [n,ids.size()]
 
@@ -378,7 +382,7 @@ func record(row: Dictionary) -> void:
 	for id in r.roster:
 		var p: Dictionary = r.roster[id]
 		var strip := _box(right,true)
-		strip.add_child(ui.visuals.thumbnail(id,74 if r.roster.size()>3 else 108))
+		strip.add_child(ui.visuals.thumbnail(id,60 if r.roster.size()>4 else (74 if r.roster.size()>3 else 108)))
 		var col := _box(strip)
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		_line(col,_status(p),19)

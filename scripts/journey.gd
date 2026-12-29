@@ -156,7 +156,7 @@ func select(group: String,id: String) -> bool:
 	error = ""
 	return _write("profile.dat",profile)
 
-func start(seed_value: int,choice := "none",with_soyeon := "--soyeon" in OS.get_cmdline_user_args()) -> bool:
+func start(seed_value: int,choice := "none",with_soyeon = null) -> bool:
 	var profile := _profile()
 	if pending_record or profile.is_empty() or choice not in profile.perks or not legacy.rules.perks.has(choice):
 		return false
@@ -221,7 +221,7 @@ func _record(report: Dictionary, shop: Dictionary) -> bool:
 	Discovery.collect(profile,report.roster,report.run_id,generation,[])
 	var ids := [report.ending]
 	for person in report.roster.values():
-		if person.ending!="herb_open":
+		if person.ending not in ["herb_open","blade_open"]:
 			ids.append(person.ending)
 	var found := []
 	for id in ids:
@@ -263,7 +263,7 @@ func _restore(data: Dictionary) -> bool:
 	s.defense = Shop.Defense.new()
 	if not data.systems.get("shop") is Dictionary or not data.systems.shop.get("people") is Dictionary:
 		return false
-	s.configure_cast(data.systems.shop.people.has("soyeon"))
+	s.configure_cast(data.systems.shop.people.has("soyeon"),data.systems.shop.people.has("hayeon"))
 	var migrate: bool = data.systems.get("journal") is Dictionary and not data.systems.journal.has("announcements")
 	data.systems.get_or_add("delivery",{"orders":[]})
 	data.systems.get_or_add("notebook",{"plans":[],"serial":0})

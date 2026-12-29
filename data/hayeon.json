@@ -1,0 +1,55 @@
+{
+  "profile":{
+    "name":"하연","age":18,"role":"검객","origin":"명문 무가","path":"martial","rank":"이류",
+    "goal":"자신의 실력으로 강호에 이름을 떨치는 것","related":["baek","jang"],
+    "personality":"자신감과 자존심이 강하나 가문의 기대에 부담을 느낀다.",
+    "silver":[150,150],"gain":1,"loss":1,"stock":{"iron_sword":[1,1],"cotton_armor":[1,1]},
+    "useful":["basic_sword_manual","rations","protective_talisman","small_elixir","great_elixir","millennium_ginseng"],
+    "requests":[{"options":{"basic_sword_manual":1},"line":"집안의 검법과 기본 초식을 비교해 보고 싶소."}],
+    "work":{"steel_sword":{"weapon":true,"line":"철검보다 묵직한 검으로 초식을 다듬어 보고 싶소. 강철검이 있겠소?"}},
+    "idle":"내 이름으로 기억될 만한 검을 찾고 있소."
+  },
+  "words":{
+    "tone":["점주, ","점주 양반, ","은인, "],
+    "first":["검을 쓰는 하연이오. 집안 이름은 묻지 마시오. 내 검으로 먼저 인사하고 싶으니."],
+    "browse":["아버지는 늘 가문의 명예를 말씀하시지. 가끔은 검보다 그 말이 더 무겁소."],
+    "request":["가문의 초식도 결국 기본에서 나왔겠지. 기초검법 비급을 구할 수 있겠소?"],
+    "upgrade":["손에 더 잘 맞는 장비가 있으면 살펴보고 싶소."],
+    "personal":["누구의 자식이라는 말보다 하연의 검이 매섭다는 말이 듣고 싶소."],
+    "growth":["드디어 {rank}에 올랐소. 내 힘으로 이룬 경지라 더 기쁘군."],
+    "placed":["무림대회에서 {result}했소. 관중석에서 내 이름을 부르는 소리가 들리더군."],
+    "lost":["무림대회에서 탈락했소. 마지막 일격에 너무 힘이 들어갔지."],
+    "absent":["이번 무림대회엔 나서지 못했소. 다음 기회를 기다려야겠군."],
+    "retreat_ok":["폐관을 마쳤소. 흐트러지던 호흡이 한결 편안해졌지."],
+    "retreat_fail":["폐관을 마쳤는데도 검 끝이 흔들리더군. 마음이 급했던 모양이오."],
+    "care_ok":["의원이 상처를 돌봐 준 덕에 다시 검을 잡았소."],
+    "care_fail":["약을 써도 그때는 상처가 쉬이 아물지 않더군."],
+    "guidance":["한 선배가 내 어깨를 툭 치며 힘을 빼 보라셨소. 집안 어른들과는 가르침이 사뭇 다르더군."]
+  },
+  "lessons":{"chance":35,"success":70,"growth":25},
+  "practice":{"success":75,"growth":35},
+  "stories":{
+    "heir":{"title":"가문의 이름","actor":"hayeon","major":"tournament","window":[-4,-1],"scene":"line",
+      "lines":{"text":"이번 무림대회에선 가문의 문양을 가리고 나설 생각이오. 사람들이 내 검을 먼저 보게 말이오."}},
+    "rival":{"title":"나의 검은 어디에","actor":"hayeon","major":"tournament","window":[1,4],"scene":"rival","reserve":true,"defer":true,
+      "lines":{"ahead":"성적은 내가 앞섰지만 백운의 검에는 거침이 없더군. 내 검에는 무엇이 부족한 걸까?",
+        "behind":"백운의 성적이 더 좋았소. 자꾸 그 검을 떠올리게 되는군. 이대로 뒤만 쫓아야 할까?",
+        "equal":"백운과 같은 성적을 거뒀소. 서로 검이 이리 다른데, 이제 어디로 나아가야 할지 모르겠군."},
+      "choices":[
+        {"id":"together","text":"백운과 함께 수련해 보는 건 어떻겠나?","reply":"겨루는 대신 서로의 빈틈을 짚어 보라… 백운에게 청해 보겠소.","next":"companions"},
+        {"id":"alone","text":"남과 비교하지 말고 자신만의 검을 찾아보게.","reply":"나만의 검이라… 혼자 첫 초식부터 다시 짚어 보겠소.","next":"own_blade"}
+      ]},
+    "companions":{"title":"두 자루의 검","actor":"hayeon","major":"tournament","window":[2,4],"scene":"line","reserve":true,
+      "requires":{"previous":"rival","choice":"together","successful_followup":true},
+      "lines":{"text":"백운과 번갈아 검을 받아 주었소. 나 혼자서는 끝내 보지 못할 빈틈이었지."}},
+    "own_blade":{"title":"나만의 초식","actor":"hayeon","major":"tournament","window":[2,4],"scene":"line","reserve":true,
+      "requires":{"previous":"rival","choice":"alone","successful_followup":true},
+      "lines":{"text":"홀로 검을 휘두르다 내 보폭에 맞는 초식을 찾았소. 이게 내 검의 시작인가 보오."}}
+  },
+  "endings":{
+    "rising_blade":{"title":"천하의 신성","text":"그의 검을 본 이들은 더 이상 어느 집안 출신인지 묻지 않았다. 강호가 기억한 이름은 하연이었다."},
+    "sword_friend":{"title":"검우","text":"백운이 검을 내밀면 하연은 웃으며 맞섰다. 서로의 빈틈을 가르쳐 주는 두 사람은 평생의 검우가 되었다."},
+    "family_shadow":{"title":"가문의 그늘","text":"거듭 길을 잃은 하연은 끝내 자신만의 초식을 찾지 못했다. 그는 가문의 검을 다시 배우러 고향으로 돌아갔다."},
+    "blade_open":{"title":"미완의 검로","text":"가문의 검과 자신의 검 사이에서 하연이 남긴 물음은 아직 답을 얻지 못했다."}
+  }
+}

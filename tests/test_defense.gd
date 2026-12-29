@@ -15,7 +15,7 @@ func check(ok: bool, label: String) -> void:
 		push_error(label)
 
 func setup(day: int = 6) -> void:
-	shop.new_run(77)
+	shop.new_run(77,false)
 	shop.day = day
 	b = shop.people.baek
 	j = shop.people.jang
@@ -74,7 +74,7 @@ func _initialize() -> void:
 	check(shop.start_defense() == frozen and shop.defense.rng.state == state,"no reroll")
 	var path := "user://test_defense.dat"
 	check(shop.defense.save_result(path),"save")
-	shop.new_run(77)
+	shop.new_run(77,false)
 	check(shop.defense.result.is_empty() and shop.run_id != r.run_id and shop.people.baek.rank == "삼류","reset")
 	check(shop.defense.load_result(path) and shop.defense.resolve() == frozen,"reload")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

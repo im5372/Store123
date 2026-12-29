@@ -76,9 +76,9 @@ func prices() -> void:
 	check(s.world.quotes[5][id]==r.quotes[5],"cancellation reflected")
 
 func people() -> void:
-	s.new_run(3)
+	s.new_run(3,false)
 	var control := preload("res://scripts/shop_state.gd").new()
-	control.new_run(3)
+	control.new_run(3,false)
 	var prior := var_to_bytes(s.people)
 	var receipt := s.guild.buy(s,"person","jang")
 	check(s.silver==280 and receipt.source=="개방" and "오래된 상처" in receipt.report.text,"status")

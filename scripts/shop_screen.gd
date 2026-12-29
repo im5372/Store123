@@ -72,6 +72,7 @@ func _notify_discovery() -> void:
 	notice.add_theme_stylebox_override("panel",_style(GREEN,WOOD))
 	var text := _label("새로운 발견   ·   %s   ·   %s   |   강호열전에 기록했습니다.\n%s"%[state.profiles[info.owner].name,info.name,info.text],17,PAPER)
 	text.mouse_filter = MOUSE_FILTER_IGNORE
+	text.custom_minimum_size.x = 610
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice.add_child(text)
@@ -80,6 +81,8 @@ func _notify_discovery() -> void:
 	notice.offset_left = -325
 	notice.offset_right = 325
 	notice.offset_top = 8
+	notice.offset_bottom = 86
+	notice.size = Vector2(650,78)
 	await get_tree().create_timer(3.5).timeout
 	notice.queue_free()
 	showing_discovery = false

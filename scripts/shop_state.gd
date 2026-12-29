@@ -6,6 +6,8 @@ const Journal = preload("res://scripts/journal.gd")
 const Defense = preload("res://scripts/defense.gd")
 const Herbalist = preload("res://scripts/herbalist.gd")
 var herbalist: Herbalist
+const Swordsman = preload("res://scripts/swordsman.gd")
+var swordsman: Swordsman
 var economy := preload("res://scripts/economy.gd").new()
 var defense: Defense
 var run_id: String
@@ -56,12 +58,20 @@ var opened := false
 var total := 0
 var visit := {}
 
-func configure_cast(enabled: bool) -> void:
+func configure_cast(enabled: bool,five := false) -> void:
+	if five:
+		swordsman = Swordsman.new()
+		swordsman.configure(self)
 	if enabled:
 		herbalist = Herbalist.new()
 		herbalist.configure(self)
 
-func new_run(seed_value: int = -1,with_soyeon := "--soyeon" in OS.get_cmdline_user_args()) -> void:
+func new_run(seed_value: int = -1,with_soyeon = null) -> void:
+	# Legacy explicit booleans select the original three or the Soyeon four.
+	var five := with_soyeon==null and "--soyeon" not in OS.get_cmdline_user_args()
+	if swordsman:
+		profiles.erase("hayeon")
+		swordsman = null
 	if herbalist:
 		profiles.erase("soyeon")
 		items.erase(catalog.mountain_herb)
@@ -91,7 +101,7 @@ func new_run(seed_value: int = -1,with_soyeon := "--soyeon" in OS.get_cmdline_us
 	activities = Activities.new()
 	story = Story.new()
 	delivery = Delivery.new()
-	configure_cast(with_soyeon)
+	configure_cast(with_soyeon!=false,five)
 	_reset_people()
 	if herbalist:
 		people.soyeon.picked = {}

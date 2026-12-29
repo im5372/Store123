@@ -229,7 +229,7 @@ func process_day(shop) -> Array:
 		story.lesson_notice(shop,chain.result,"제%d일까지 수련해야 하지만 항전 전까지 남은 기간이 부족해" % chain.end)
 	if pending.is_empty():
 		if chain.get("state","") == "물품 준비 중" and not chain.get("asked",false):
-			return shop.story.chain.participants
+			return shop.story.chain.participants.duplicate()
 		return []
 	var reserved := [pending.actor, pending.target]
 	if pending.end <= shop.day:
