@@ -126,6 +126,28 @@ func fork(choice: String) -> void:
 	visit("soyeon")
 	check(s.visit.get("scene")==("apprentice" if choice=="learn" else "merchant"),"follow-up after success")
 
+func character_art() -> void:
+	check(j.start(0,"none",true),"development cast")
+	s=j.state
+	s.open_shop()
+	while not s.current.is_empty() and s.current.id!="soyeon":
+		s.finish_visit()
+	check(s.current.get("id")=="soyeon" and j.save() and j.resume(),"resume natural visit")
+	s=j.state
+	check(s.current.get("id")=="soyeon","same visitor")
+	var visuals := preload("res://scripts/visuals.gd").new()
+	for id in ["soyeon","hayeon"]:
+		var stage := visuals.stage(id,Label.new())
+		var actor: TextureRect = stage.get_node("Visitor")
+		var face := visuals.character(id,"portrait")
+		check(actor.visible and face!=null and face.atlas==actor.texture.atlas,"shared image "+id)
+		if face!=null:
+			var bounds := Rect2(Vector2.ZERO,face.atlas.get_size())
+			check(bounds.encloses(face.region) and face.region.size.x==face.region.size.y,"portrait bounds "+id)
+			check(bounds.encloses(actor.texture.region) and is_equal_approx(actor.anchor_bottom,0.95),"body bounds "+id)
+			check(face.atlas.resource_path=="res://assets/characters/"+id+".png","path "+id)
+		stage.free()
+
 func check_ui() -> void:
 	setup()
 	p.stock={"hemostatic_powder":1,"wound_medicine":1,"mountain_herb":2,"century_herb":1,"cotton_armor":1}
@@ -136,10 +158,17 @@ func check_ui() -> void:
 	await process_frame
 	await process_frame
 	check(ui.guest_panel.get_global_rect().end.y<=720 and ui.shop_margin.get_global_rect().end.x<=1280,"trade bounds")
+	var actor = ui.guest.get_node("ShopArt/Visitor")
+	check(actor.visible and actor.texture.atlas.resource_path.ends_with("/soyeon.png"),"visitor art")
 	ui._lobby_book("soyeon")
 	await process_frame
+	check(has_soyeon(ui.records),"journal art")
 	check(ui.records.get_global_rect().end.x<=1280,"journal layout")
 	ui.free()
+
+func has_soyeon(panel: Control) -> bool:
+	return panel.find_children("*","TextureRect",true,false).any(func(node):
+		return node.texture is AtlasTexture and node.texture.atlas.resource_path.ends_with("/soyeon.png"))
 
 func risk() -> void:
 	setup()
@@ -179,11 +208,16 @@ func finale() -> void:
 	viewer.open(viewer.person.bind("soyeon"))
 	await process_frame
 	check(viewer.page.get_global_rect().end.y<=720,"archive layout")
+	check(has_soyeon(viewer.page),"chronicle ending fallback")
+	viewer.open(viewer.record.bind(j._profile().history.back()))
+	await process_frame
+	check(has_soyeon(viewer.page),"past journey portrait")
 	ui.free()
 
 func run() -> void:
 	j.directory="user://herbalist-%d"%Time.get_ticks_usec()
 	DirAccess.make_dir_recursive_absolute(j.directory)
+	character_art()
 	trade()
 	fork("learn")
 	fork("independent")

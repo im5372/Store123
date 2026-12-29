@@ -73,6 +73,40 @@
       ],
       "height": 0.87,
       "floor": 0.95
+    },
+    "soyeon": {
+      "path": "res://assets/characters/soyeon.png",
+      "body": [
+        408,
+        16,
+        452,
+        1172
+      ],
+      "portrait": [
+        397,
+        16,
+        480,
+        480
+      ],
+      "height": 0.86,
+      "floor": 0.95
+    },
+    "hayeon": {
+      "path": "res://assets/characters/hayeon.png",
+      "body": [
+        406,
+        0,
+        465,
+        1234
+      ],
+      "portrait": [
+        366,
+        0,
+        490,
+        490
+      ],
+      "height": 0.88,
+      "floor": 0.95
     }
   }
 }
