@@ -36,7 +36,7 @@ func play(seed_value: int,action: String) -> void:
 				check(s.trade(action,"iron_sword")=="","weapon")
 				supplied = true
 				var live := prose(s,d)
-				check(("선물했다" if action=="gift" else "팔아") in live,"actual action")
+				check(("선물했다" if action=="gift" else "사 갔다") in live,"actual action")
 				print(action," ",live)
 				check(j.save() and j.resume(),"live resume")
 				s=j.state
