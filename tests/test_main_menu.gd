@@ -54,7 +54,7 @@ func _run() -> void:
 	check(before == report_bytes(),"completed report preserved")
 	check(current_scene.lobby.visible and not current_scene.shop_margin.visible,"lobby first")
 	check("300" in current_scene.lobby.stats.text and "5 / 12" in current_scene.lobby.stats.text,"real summary")
-	check("무림대회" in current_scene.lobby.upcoming and current_scene.lobby.requests.is_empty(),"public schedule")
+	check(shop.world.major.records[shop.world.major.selected[1]].title in current_scene.lobby.upcoming and current_scene.lobby.requests.is_empty(),"public schedule")
 	var run_id = shop.run_id
 	current_scene.lobby.enter.pressed.emit()
 	current_scene._advance()
@@ -95,7 +95,7 @@ func _run() -> void:
 	check(current_scene.state.run_id != run_id and current_scene.journey.generation == 2,"confirmed replacement")
 	check(current_scene.state.day == 1 and current_scene.state.journal.entries.is_empty() and report_bytes() == before,"clean restart")
 	current_scene.lobby.enter.pressed.emit()
-	for day in 9:
+	while not current_scene.state.invasion_reached():
 		current_scene._advance()
 		while not current_scene.state.current.is_empty():
 			current_scene._advance()

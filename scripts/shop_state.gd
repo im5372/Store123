@@ -29,6 +29,7 @@ var journal: Journal
 var items: Array = []
 var catalog: Dictionary = {}
 var config: Dictionary = {}
+var default_days: int
 var day: int = 1
 var silver: int = 0
 var warehouse_level: int = 0
@@ -45,6 +46,7 @@ var rng := RandomNumberGenerator.new()
 func _init() -> void:
 	items = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://data/prototype.json"))
+	default_days = int(config.invasion_day)
 	for item in items:
 		catalog[item.id] = item
 
@@ -59,16 +61,29 @@ var total := 0
 var visit := {}
 
 func configure_cast(enabled: bool,five := false) -> void:
+	if config.invasion_day==15:
+		for spec in activities.rules.events.values():
+			if spec.window[1]==9:
+				spec.window[1] = int(config.invasion_day)-1
+		activities.joint.rules.mentor.window[1] = int(config.invasion_day)-1
+		for spec in story.special.specs.values():
+			if spec.major=="invasion":
+				spec.window[0] = 1-int(config.invasion_day)
+		story.words.rules.field_report = story.words.rules.growth.duplicate(true)
 	if five:
 		swordsman = Swordsman.new()
 		swordsman.configure(self)
 	if enabled:
 		herbalist = Herbalist.new()
 		herbalist.configure(self)
+	if config.invasion_day==15:
+		for actor in profiles:
+			story.words[actor].field_report = ["{account}"]
 
-func new_run(seed_value: int = -1,with_soyeon = null) -> void:
+func new_run(seed_value: int = -1,with_soyeon = null,days := 0) -> void:
 	# Legacy explicit booleans select the original three or the Soyeon four.
 	var five := with_soyeon==null and "--soyeon" not in OS.get_cmdline_user_args()
+	config.invasion_day = days if days>0 else (10 if not five or "--classic" in OS.get_cmdline_user_args() else default_days)
 	if swordsman:
 		profiles.erase("hayeon")
 		swordsman = null
@@ -111,6 +126,7 @@ func new_run(seed_value: int = -1,with_soyeon = null) -> void:
 	world = World.new()
 	activities.setup(self)
 	world.setup(self)
+	world.major.season.bind_story(self)
 	for person in people.values():
 		economy.initialize(person)
 	activities.morning(self)
@@ -128,17 +144,22 @@ func slots_used(stock: Dictionary = inventory) -> int:
 	return count
 
 func invasion_reached() -> bool:
-	return day >= int(config.invasion_day)
+	return day >= int(config.invasion_day) and (config.invasion_day!=15 or world.major.records.get("invasion",{}).get("actual",0)>0)
 
 func next_day() -> bool:
 	if invasion_reached() or not opened or not current.is_empty():
 		return false
+	if day==config.invasion_day:
+		world.major.morning(self)
+		defense.prepare(self)
+		medical_contribution = defense.preparation.medicine
+		return true
 	day += 1
+	opened = false
 	world.morning(self)
 	activities.reports.clear()
 	delivery.morning(self)
 	activities.morning(self)
-	opened = false
 	total = 0
 	if not invasion_reached():
 		restock()
@@ -369,6 +390,7 @@ func open_shop() -> void:
 	story.sync_patients(self)
 	if herbalist:
 		herbalist.request(self)
+	world.major.season.requests(self)
 	story.prepare_work(self)
 	opened = true
 	var roll := rng.randi_range(1, 100)

@@ -172,6 +172,9 @@ func _start(p: Dictionary, day: int, before_open: bool = false) -> void:
 		return
 	var id := _weighted(weights)
 	p.activity = plans[id]
+	begin_plan(p,id)
+
+func begin_plan(p: Dictionary,id: String) -> void:
 	p.attempted[id] = true
 	var used: Dictionary = p.activity.cost.duplicate()
 	if rules.events[id].has("weapons"):
@@ -327,7 +330,12 @@ func _contest(shop, p: Dictionary) -> void:
 	var entry: Dictionary = tournament if p.id=="baek" else p.contest
 	if entry.result!="":
 		return
-	var result := tournament_result(entry.weapon, contest_rng.randi_range(1, 100))
+	var roll := contest_rng.randi_range(1,100)
+	if shop.config.invasion_day==15 and entry.weapon!="":
+		var kit: Dictionary = economy.equipment(p)
+		var bonus := mini(6,2*rules.paths.martial.ranks.find(p.rank)+int(p.progress/40)+int(kit.armor!=""))
+		roll = maxi(1,roll-bonus)
+	var result := tournament_result(entry.weapon,roll)
 	if p.id=="hayeon" and result=="우승" and tournament.result=="우승":
 		result = "입상"
 	entry.result = result
@@ -465,12 +473,17 @@ func close_day(shop) -> void:
 	if shop.day <= last_day or shop.invasion_reached() or not shop.opened or not shop.current.is_empty():
 		return
 	last_day = shop.day
+	# On the last morning the shop closes straight into battle, without a free night.
+	if shop.day==shop.config.invasion_day:
+		shop.story.special.close(shop)
+		return
 	if shop.day == contest_day and tournament.get("result","-") == "":
 		reports.append("제%d일 무림대회가 열렸다."%shop.day)
 		_contest(shop, shop.people.baek)
 		if shop.swordsman and shop.people.hayeon.has("contest"):
 			_contest(shop,shop.people.hayeon)
 	var reserved := joint.process_day(shop)
+	shop.world.major.season.resolve(shop,reserved)
 	if shop.herbalist:
 		shop.herbalist.appraise(shop,reserved)
 	if shop.swordsman:
@@ -498,6 +511,7 @@ func close_day(shop) -> void:
 		elif p.path!="gathering" and not busy(p,shop.day) and not (p.id=="baek" and broken_day==shop.day):
 			daily(shop,p)
 	shop.story.sync_patients(shop)
+	shop.world.major.season.record(shop)
 	shop.world.major.close_day(shop)
 	shop.story.special.close(shop)
 	for person in shop.people.values():

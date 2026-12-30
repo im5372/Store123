@@ -126,18 +126,19 @@ func price(s,item: String) -> int:
 	return adjusted(s,item,int(s.catalog[item].buy_price))
 
 func adjusted(s,item: String,base: int) -> int:
-	return _price(base,rates[item],shortage_applies(s,item))
+	return _price(base,rates[item],shortage_applies(s,item),major.season.factor(s,item,s.day))
 
-func _price(base: int,rate: int,shortage: bool) -> int:
+func _price(base: int,rate: int,shortage: bool,factor := 1.0) -> int:
 	var multiplier := float(events.shortage.effect.purchase_multiplier) if shortage else 1.0
-	return maxi(1,roundi(base * rate * multiplier / 100.0))
+	return maxi(1,roundi(base * rate * multiplier * factor / 100.0))
 
 func predict(s,id: String,day: int) -> Dictionary:
 	var event: Dictionary = events.get("shortage",{})
 	var shortage: bool = not event.is_empty() and not event.resolved and event.start<=day and day<=event.end and id in event.items
 	var rate := _rate(s,id,day)
-	var cost := _price(s.catalog[id].buy_price,rate,shortage)
-	return {"buy":cost,"merchant":resale_from(cost),"visitor":_price(s.catalog[id].sell_price,rate,shortage)}
+	var factor := major.season.factor(s,id,day)
+	var cost := _price(s.catalog[id].buy_price,rate,shortage,factor)
+	return {"buy":cost,"merchant":resale_from(cost),"visitor":_price(s.catalog[id].sell_price,rate,shortage,factor)}
 
 func resale(s,item: String) -> int:
 	var cost := price(s,item)

@@ -1037,7 +1037,7 @@ func _refresh_guest(change := 0,gain := 0.0) -> void:
 	supplier.visible = not active or shopping
 	guest_panel.visible = not supplier.visible
 	actions.visible = guest_panel.visible
-	next_button.text = "거래 종료" if active else ("다음 날" if state.opened else "영업 시작")
+	next_button.text = "거래 종료" if active else (("항전 준비" if state.day==state.config.invasion_day else "다음 날") if state.opened else "영업 시작")
 	progress.text = "방문객 %d / %d  ·  남은 손님 %d명" % [state.total - state.queue.size(), state.total, state.queue.size()] if state.opened else "영업 준비"
 	if state.invasion_reached():
 		progress.text = "영업 종료"

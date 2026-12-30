@@ -13,7 +13,7 @@ func verify(ok: bool, n: int, message: String) -> void:
 func simulate(weapon: String) -> void:
 	var counts := {"참가":0,"우승":0,"입상":0,"탈락":0,"불참":0,"성장":0,"지원":0,"정상 보유":0,"오불참":0}
 	for n in range(RUNS):
-		shop.new_run(n)
+		shop.new_run(n,null,10)
 		var p: Dictionary = shop.people.baek
 		var supported := false
 		var request_day := 0

@@ -11,7 +11,7 @@ func check(ok: bool,label: String) -> void:
 		push_error(label)
 
 func meet(id: String,stock: Dictionary,requests := []) -> Dictionary:
-	s.new_run(77)
+	s.new_run(77,null,10)
 	var p: Dictionary = s.people[id]
 	p.stock = stock.duplicate()
 	p.requests = requests
@@ -123,7 +123,7 @@ func save() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var slot := Journey.new()
 	slot.directory = folder
-	slot.start(3)
+	slot.start(3,"none",null,10)
 	s = slot.state
 	var b := meet("baek",{})
 	s.inventory.steel_sword = 1

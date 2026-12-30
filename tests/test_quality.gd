@@ -17,7 +17,7 @@ var h: Dictionary
 var joint
 
 func setup(day := 6) -> void:
-	s.new_run(77)
+	s.new_run(77,null,10)
 	s.day = day
 	s.world.events.clear()
 	b = s.people.baek

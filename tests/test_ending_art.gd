@@ -34,7 +34,7 @@ func _initialize() -> void:
 	for i in 4:
 		var j := Journey.new()
 		j.directory = folder
-		check(j.start(i),"new journey")
+		check(j.start(i,"none",null,10),"new journey")
 		var s := j.state
 		s.day = 9
 		s.open_shop()

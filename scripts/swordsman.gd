@@ -29,6 +29,11 @@ func configure(s) -> void:
 	s.defense.endings.merge(endings())
 
 func comparison(s) -> String:
+	if not s.world.major.records.has("tournament"):
+		var first: String = s.world.major.selected.get(1,"")
+		if first in ["plum","forge"] and ["baek","hayeon"].all(func(id):return s.people[id].history.any(func(e):return e.id==first and e.ok)):
+			return "equal"
+		return ""
 	var order := ["탈락","입상","우승"]
 	var a: int = order.find(s.activities.tournament.get("result",""))
 	var b: int = order.find(s.people.hayeon.get("contest",{}).get("result",""))

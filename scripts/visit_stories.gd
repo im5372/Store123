@@ -239,7 +239,7 @@ func begin(s) -> void:
 		match d.scene:
 			"rival":
 				key = s.swordsman.comparison(s)
-				link = "tournament"
+				link = major.id
 			"supplies":
 				values.item = medicine(s)
 			"challenge":
@@ -334,7 +334,7 @@ func answer(s,choice: String) -> bool:
 
 func close(s) -> void:
 	# No more business days. A signed report is not a visit or a second treatment.
-	if s.day==s.config.invasion_day-1 and s.journal.entries.has("hwa") and s.people.hwa.alive:
+	if s.day==int(s.config.invasion_day)-(0 if s.config.invasion_day==15 else 1) and s.journal.entries.has("hwa") and s.people.hwa.alive:
 		var result := pending(s,true)
 		while not result.is_empty() and result.event.id!="study":
 			var e: Dictionary = result.event

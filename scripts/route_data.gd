@@ -53,7 +53,7 @@ func build(s) -> void:
 		sections.append({"first":first,"last":last,"title":" · ".join(titles) if titles else "미공개",
 			"illustration":art,"status":status,"theme":theme})
 	for event in events:
-		schedule(event.day,event.last,event.title,event.source,event.description,event.status)
+		schedule(event.day,event.last,event.title,event.source,event.description+(" "+s.world.major.records[event.id].get("summary","") if event.status=="완료" else ""),event.status)
 	for e in s.specials.records:
 		schedule(e.day,e.day,e.title,"특별 일정",e.reason if e.reason!="" else e.result,e.status)
 	for p in s.notebook.plans:

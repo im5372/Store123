@@ -23,7 +23,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func setup() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	s.world.events.clear()
 	for p in s.people.values():
 		p.stock.clear()
@@ -133,7 +133,7 @@ func lesson() -> void:
 
 func shipment() -> void:
 	var j := slot()
-	check(j.start(3),"start")
+	check(j.start(3,"none",null,10),"start")
 	s = j.state
 	s.world.events.clear()
 	s.guild.buy(s,"person","baek")

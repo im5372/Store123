@@ -11,7 +11,7 @@ func check(ok: bool, label: String) -> void:
 		push_error(label)
 
 func practice() -> void:
-	s.new_run(5)
+	s.new_run(5,null,10)
 	var b: Dictionary = s.people.baek
 	var h: Dictionary = s.people.hwa
 	var j: Dictionary = s.people.jang
@@ -67,7 +67,7 @@ func practice() -> void:
 	check(b.last_practice==2,"invasion lock")
 
 func special() -> void:
-	s.new_run(9)
+	s.new_run(9,null,10)
 	var a := s.activities
 	a.rules.growth_limit = 0.001
 	var b: Dictionary = s.people.baek
@@ -93,7 +93,7 @@ func special() -> void:
 
 func support() -> void:
 	for method in ["sale","gift","swap"]:
-		s.new_run(1)
+		s.new_run(1,null,10)
 		var b: Dictionary = s.people.baek
 		b.stock = {"rations":1}
 		b.weapon_peak = 0
@@ -118,7 +118,7 @@ func migration() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var slot := Journey.new()
 	slot.directory = folder
-	slot.start(89)
+	slot.start(89,"none",null,10)
 	var b: Dictionary = slot.state.people.baek
 	for key in ["progress","last_practice","practice_days","sources","training"]:
 		b.erase(key)

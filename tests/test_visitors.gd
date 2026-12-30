@@ -12,7 +12,7 @@ func check(ok: bool, label: String) -> void:
 
 func meet(id: String, need: String) -> void:
 	for n in range(100):
-		s.new_run(n)
+		s.new_run(n,null,10)
 		s.open_shop()
 		while not s.current.is_empty():
 			if s.current.id == id and s.needs().has(need):

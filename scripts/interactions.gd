@@ -237,6 +237,11 @@ func process_day(shop) -> Array:
 	return reserved
 
 func recover(patient: Dictionary,shop = null) -> void:
+	if shop!=null and patient.get("injury_source",{}).get("activity")=="bandits":
+		var incident: Dictionary = shop.world.major.records.get("bandits",{})
+		if incident.has("facts"):
+			incident.facts.append({"actor":patient.id,"day":shop.day,"activity":"recovery","result":"회복",
+				"known":shop.journal.entries.has(patient.id),"support":patient.get("aid",{}).duplicate()})
 	if patient.has("aid") and shop!=null:
 		var name: String = shop.profiles[patient.id].name
 		var drug: String = shop.catalog[patient.aid.item].name

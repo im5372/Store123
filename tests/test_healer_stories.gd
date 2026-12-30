@@ -16,7 +16,7 @@ func meet() -> void:
 	s._receive()
 
 func fresh() -> void:
-	check(j.start(3),"new run")
+	check(j.start(3,"none",null,10),"new run")
 	s=j.state
 	s.people.hwa.stock.clear()
 	s.people.jang.injured=true

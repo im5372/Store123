@@ -44,7 +44,7 @@ func play_to(target: int) -> void:
 		s.next_day()
 
 func prices() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	play_to(4)
 	var id := "wound_medicine"
 	var sources := [s.rng,s.world.rng,s.activities.rng,s.activities.contest_rng,s.activities.joint.rng,s.story.rng]
@@ -66,7 +66,7 @@ func prices() -> void:
 	check(s.guild.buy(s,"market","saber").is_empty(),"no day ten")
 	play_to(10)
 	check(s.guild.buy(s,"person","baek").is_empty(),"no sales during defense")
-	s.new_run(3)
+	s.new_run(3,null,10)
 	play_to(4)
 	r = s.guild.buy(s,"market",id)
 	var original: Dictionary = r.original.duplicate(true)
@@ -100,7 +100,7 @@ func people() -> void:
 	check(s.guild.buy(s,"person","invalid").is_empty(),"invalid")
 
 func events() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	check(s.guild.buy(s,"rare","road").is_empty() and s.silver==300,"wrong offer")
 	var before := s.guild.offers.duplicate()
 	s.guild.refresh(s)
@@ -114,11 +114,11 @@ func events() -> void:
 	check(r.status=="진행 중" and read_route().days[5].filter(func(row):return row.title=="약재 품귀").size()==1,"merge rumor")
 	play_to(8)
 	check(r.status=="종료","ended")
-	s.new_run(3)
+	s.new_run(3,null,10)
 	s.guild.buy(s,"world","shortage")
 	s.world.cancel(s,"shortage","수급 회복")
 	check(s.guild.records[0].status=="취소" and not read_route().days.has(6),"cancel")
-	s.new_run(3)
+	s.new_run(3,null,10)
 	s.world.events.clear()
 	s.guild.offer_day = 0
 	s.guild.refresh(s)
@@ -131,7 +131,7 @@ func events() -> void:
 	var seen := false
 	var hidden := false
 	for seed_value in 150:
-		s.new_run(seed_value)
+		s.new_run(seed_value,null,10)
 		if not s.world.events.has("herbs"):
 			check(not "herbs" in s.guild.offers,"no fake event")
 		elif "herbs" in s.guild.offers:
@@ -151,7 +151,7 @@ func run() -> void:
 	events()
 	DirAccess.make_dir_recursive_absolute(folder)
 	var j := slot()
-	check(j.start(3),"start")
+	check(j.start(3,"none",null,10),"start")
 	s = j.state
 	var old := j.snapshot()
 	old.systems.erase("guild")
@@ -215,7 +215,7 @@ func run() -> void:
 		check(before==var_to_bytes(j.snapshot()),"unchanged "+mode)
 	ui.queue_free()
 	await process_frame
-	check(j.start(33) and j.state.guild.records.is_empty(),"reset")
+	check(j.start(33,"none",null,10) and j.state.guild.records.is_empty(),"reset")
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)

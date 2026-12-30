@@ -23,7 +23,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func patient(severity: String,end: int) -> Dictionary:
-	s.new_run(4)
+	s.new_run(4,null,10)
 	s.world.events.clear()
 	s.day = 6
 	var p: Dictionary = s.people.baek
@@ -68,7 +68,7 @@ func direct() -> void:
 
 func shipping() -> void:
 	var j := slot()
-	check(j.start(3),"start")
+	check(j.start(3,"none",null,10),"start")
 	s = j.state
 	s.world.events.clear()
 	s.day = 6
@@ -104,7 +104,7 @@ func shipping() -> void:
 	check(screen.timeline(r).any(func(t):return "아물었다" in t),"review")
 	screen.free()
 	for delayed in [true,false]:
-		s.new_run(4)
+		s.new_run(4,null,10)
 		s.world.events.clear()
 		s.guild.buy(s,"person","baek")
 		p = s.people.baek
@@ -128,7 +128,7 @@ func shipping() -> void:
 			check(p.stock.wound_medicine==1 and not p.has("aid") and s.journal.announcements.is_empty(),"already healed")
 
 func readiness() -> void:
-	s.new_run(7)
+	s.new_run(7,null,10)
 	s.people.hwa.stock = {"century_herb":9,"rations":17}
 	s.people.hwa.rank = "신의"
 	for stage in ["unknown","guild","met","outdated"]:
@@ -160,7 +160,7 @@ func run() -> void:
 	readiness()
 	direct()
 	shipping()
-	s.new_run(3)
+	s.new_run(3,null,10)
 	s.day = int(s.config.invasion_day)-1
 	for p in s.people.values():
 		p.stock.clear()

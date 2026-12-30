@@ -12,7 +12,7 @@ func support(item: String) -> void:
 		s.trade("gift",item)
 
 func run_seed(n: int) -> void:
-	s.new_run(n)
+	s.new_run(n,null,10)
 	while not s.invasion_reached():
 		s.open_shop()
 		while not s.current.is_empty():

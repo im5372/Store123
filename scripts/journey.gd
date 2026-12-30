@@ -156,12 +156,12 @@ func select(group: String,id: String) -> bool:
 	error = ""
 	return _write("profile.dat",profile)
 
-func start(seed_value: int,choice := "none",with_soyeon = null) -> bool:
+func start(seed_value: int,choice := "none",with_soyeon = null,days := 0) -> bool:
 	var profile := _profile()
 	if pending_record or profile.is_empty() or choice not in profile.perks or not legacy.rules.perks.has(choice):
 		return false
 	var fresh := Shop.new()
-	fresh.new_run(seed_value,with_soyeon)
+	fresh.new_run(seed_value,with_soyeon,days)
 	legacy.apply(fresh,choice)
 	var previous := [state,generation,ui,perk]
 	perk = choice
@@ -263,6 +263,13 @@ func _restore(data: Dictionary) -> bool:
 	s.defense = Shop.Defense.new()
 	if not data.systems.get("shop") is Dictionary or not data.systems.shop.get("people") is Dictionary:
 		return false
+	var calendar = data.systems.get("major",{})
+	if not calendar is Dictionary or not calendar.get("records",{}) is Dictionary:
+		return false
+	var final_event = calendar.get("records",{}).get("invasion",{})
+	if not final_event is Dictionary or final_event.get("day",10) not in [10,15,20,30]:
+		return false
+	s.config.invasion_day = int(final_event.get("day",10))
 	s.configure_cast(data.systems.shop.people.has("soyeon"),data.systems.shop.people.has("hayeon"))
 	var migrate: bool = data.systems.get("journal") is Dictionary and not data.systems.journal.has("announcements")
 	data.systems.get_or_add("delivery",{"orders":[]})
@@ -331,6 +338,7 @@ func _restore(data: Dictionary) -> bool:
 	if not s.world.major.valid_save(s):
 		return false
 	s.world.major.draw_seed = s.rng.seed
+	s.world.major.season.bind_story(s)
 	var contest: Dictionary = s.world.major.records.get("tournament",{})
 	s.activities.contest_day = 0 if contest.get("status")=="취소" else contest.get("day",0)
 	if s.world.market_day!=s.day:

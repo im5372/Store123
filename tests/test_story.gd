@@ -13,7 +13,7 @@ func check(ok: bool, label: String) -> void:
 		push_error(label)
 
 func setup() -> void:
-	s.new_run(77)
+	s.new_run(77,null,10)
 	s.day = 6
 	b = s.people.baek
 	j = s.people.jang

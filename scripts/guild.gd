@@ -67,7 +67,7 @@ func latest(kind: String,id: String) -> Dictionary:
 	return {}
 
 func horizon(s) -> int:
-	return mini(s.day+int(rules.days),int(s.config.invasion_day)-1)
+	return mini(s.day+int(rules.days),int(s.config.invasion_day)-(0 if s.config.invasion_day==15 else 1))
 
 func forecast(id: String,today: int,key: String) -> Dictionary:
 	var result := {}
@@ -177,6 +177,7 @@ func buy(s,kind: String,id: String) -> Dictionary:
 		r.major_id = id.trim_prefix("major/")
 		var event: Dictionary = s.world.major.records[r.major_id]
 		s.world.major.reveal(r.major_id)
+		event.revealed = s.day
 		r.title = event.title
 		r.scope = ["강호여정도"]
 		r.first = event.day

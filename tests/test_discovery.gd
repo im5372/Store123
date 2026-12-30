@@ -26,7 +26,7 @@ func give(p: Dictionary,item: String,method := "gift") -> void:
 	s.receive_item(p,item,method,s.pending_request(p,item),s.economy.equipment(p),{"bonus":false})
 
 func exercise() -> void:
-	check(j.start(3),"new run")
+	check(j.start(3,"none",null,10),"new run")
 	var s := j.state
 	var b := meet("baek")
 	b.stock = {"iron_sword":1}
@@ -49,7 +49,7 @@ func exercise() -> void:
 	check(j.save() and j.item_notices.size()==2,"training and tournament")
 	var index: Dictionary = j._profile().item_discoveries
 	check(index.size()==3 and index["baek/steel_sword/daily"].count==2,"same item multiple uses")
-	check(j.start(5) and j._profile().history.is_empty(),"abandon")
+	check(j.start(5,"none",null,10) and j._profile().history.is_empty(),"abandon")
 	b = meet("baek")
 	b.stock = {"iron_sword":1}
 	give(b,"steel_sword","sale")
@@ -59,7 +59,7 @@ func exercise() -> void:
 
 func joint_cases() -> void:
 	for interrupted in [false,true]:
-		check(j.start(3),"mentor run")
+		check(j.start(3,"none",null,10),"mentor run")
 		var s := j.state
 		var teacher := meet("jang")
 		teacher.stock.clear()
@@ -78,7 +78,7 @@ func joint_cases() -> void:
 		check(j.save() and j.item_notices.size()==int(not interrupted),"actual lesson only")
 		if not interrupted:
 			check(j.item_notices.front().method=="swap","swap source")
-	check(j.start(3),"treatment run")
+	check(j.start(3,"none",null,10),"treatment run")
 	var s := j.state
 	var b := meet("baek")
 	s.activities.joint.injure(b,1,"중상")
@@ -92,7 +92,7 @@ func joint_cases() -> void:
 
 func paths() -> void:
 	for method in ["sale","swap","delivery"]:
-		check(j.start(3),"route run")
+		check(j.start(3,"none",null,10),"route run")
 		var s := j.state
 		s.world.events.clear()
 		var b := meet("baek")
@@ -112,7 +112,7 @@ func paths() -> void:
 		check(j.save() and j.item_notices.is_empty(),"already known "+method)
 
 func viewer_test() -> void:
-	check(j.start(3),"last run")
+	check(j.start(3,"none",null,10),"last run")
 	var s := j.state
 	var b := meet("baek")
 	b.stock.clear()

@@ -10,7 +10,7 @@ func check(ok: bool,label: String) -> void:
 		push_error(label)
 
 func trades() -> void:
-	check(j.start(0),"five")
+	check(j.start(0,"none",null,10),"five")
 	var s = j.state
 	var h: Dictionary = s.people.hayeon
 	check(s.people.size()==5 and h.rank=="이류" and h.silver==150 and h.favor==20,"initial")
@@ -43,7 +43,7 @@ func trades() -> void:
 	check(s.activities.joint._patient_plan(s,h).target=="hayeon","patient")
 
 func journey() -> void:
-	check(j.start(0),"new default")
+	check(j.start(0,"none",null,10),"new default")
 	var s = j.state
 	var answered := false
 	while not s.invasion_reached():
@@ -81,7 +81,7 @@ func journey() -> void:
 		check(not j.state.people.has("hayeon") and j._profile().history.back().report.roster.has("hayeon"),"history retained")
 
 func blocked() -> void:
-	check(j.start(7),"fixture")
+	check(j.start(7,"none",null,10),"fixture")
 	var s=j.state
 	s.day=6
 	var h: Dictionary=s.people.hayeon

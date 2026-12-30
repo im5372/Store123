@@ -3,6 +3,7 @@ extends RefCounted
 const SPAN := 5
 const NOTE_TYPES := ["personal","invitation","market_day","investigation","shipment"]
 var draw_seed: int
+var season := preload("res://scripts/season.gd").new()
 var definitions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/major_events.json"))
 var titles: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/journey_segments.json")).titles
 var selected := {}
@@ -132,6 +133,10 @@ func _pick(s,segment: int,pool: Dictionary,earliest: int) -> void:
 		return
 	var key: String = names[0] if names.size()==1 else names[stream.rand_weighted(weights)]
 	_assign(s,segment,key,pool[key],dates[key][stream.randi_range(0,dates[key].size()-1)])
+	if s.config.invasion_day==15:
+		records[key].selection_state = stream.state
+		records[key].selection_seed = stream.seed
+		records[key].people = pool[key].get("people",[]).duplicate()
 
 func choose(s,seed_override = null) -> void:
 	draw_seed = s.rng.seed if seed_override==null else seed_override
@@ -141,6 +146,9 @@ func choose(s,seed_override = null) -> void:
 	notes.clear()
 	var count := ceili(float(s.config.invasion_day)/SPAN)
 	# Normalize outgoing links into prerequisites without changing the catalog.
+	if s.config.invasion_day==15:
+		definitions.merge(season.catalog)
+		definitions.tournament.people = ["baek","hayeon"]
 	var catalog := definitions.duplicate(true)
 	for id in catalog:
 		var parent = catalog[id]
@@ -189,6 +197,15 @@ func finish(s,id: String,result: String) -> void:
 func morning(s) -> void:
 	for id in records.keys():
 		var e: Dictionary = records[id]
+		if s.config.invasion_day==15:
+			if id=="invasion" and (not s.opened or not s.current.is_empty() or s.activities.last_day!=s.day):
+				continue
+			if e.status=="예정" and not e.public and s.day==e.day-3 and e.sale:
+				reveal(id,"공식 소식")
+				e.revealed = s.day
+				var news := "제%d일에 있을 %s 소식이 전해졌다."%[e.day,e.title]
+				s.journal.announce(s.day,id,e.source,news)
+				s.world.alerts.append(news)
 		if e.status!="예정" or e.day!=s.day:
 			continue
 		if id!="invasion" and (not _eligible(s,e) or (e.world_event!="" and s.world.events.has(e.world_event))):
@@ -205,6 +222,8 @@ func morning(s) -> void:
 		if e.world_event!="":
 			s.world.schedule(s,e.world_event,s.day)
 		e.applied = true
+		if s.config.invasion_day==15 and id!="invasion":
+			s.world.alerts.append(e.title+" · "+e.description)
 
 func close_day(s) -> void:
 	for id in records.keys():
@@ -221,6 +240,8 @@ func close_day(s) -> void:
 					e.result = linked.result
 					continue
 				result = "종료"
+			if e.has("summary"):
+				result = e.summary
 			finish(s,id,result)
 	for r in s.guild.records:
 		if r.has("major_id") and records.has(r.major_id):

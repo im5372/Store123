@@ -158,7 +158,8 @@ func _run() -> void:
 	scene = MainScene.instantiate()
 	root.add_child(scene)
 	await process_frame
-	for d in range(9):
+	var last_trade := 15 if scene.state.config.invasion_day==15 else 9
+	for d in range(last_trade):
 		scene.next_button.pressed.emit()
 		while not scene.state.current.is_empty():
 			scene.next_button.pressed.emit()
@@ -168,7 +169,7 @@ func _run() -> void:
 		scene.book_button.pressed.emit()
 		check(prior == scene.state.activities.rng.state and scene.records.visible, "book cannot reroll")
 		scene.next_button.pressed.emit()
-	check(scene.state.day == 10 and scene.next_button.disabled and scene.interest_select.disabled, "day ten operation lock")
+	check(scene.state.day == scene.state.config.invasion_day and scene.next_button.disabled and scene.interest_select.disabled, "invasion operation lock")
 	check(scene.finale.find_children("*","TextureRect",true,false).size() == 5,"prepare portraits")
 	check(scene.finale.visible and scene.finale.screen == "prepare","defense ready")
 	var report = scene.state.start_defense().duplicate(true)

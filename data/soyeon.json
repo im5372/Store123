@@ -12,7 +12,7 @@
   },
   "herb":{"id":"mountain_herb","name":"산약초","category":"약재","rarity":"일반","buy_price":8,"sell_price":12,"stack_limit":5,"supplier_eligible":false,"description":"깊은 산과 들에서 자라는 흔한 약초. 약을 달이거나 연구하는 데 사용된다."},
   "path":{"meter":"채집","ranks":["초보 약초꾼","숙련 약초꾼","노련한 약초꾼","약초 명인"],"multipliers":[1.2,1,0.8]},
-  "harvest":{"actor":"soyeon","title":"깊은 산속으로","chance":80,"duration":1,"weight":1,"repeat":true,"success":62,"growth":30,"rations":10,"risk":true,"major_bonus":{"tournament":3},"level_bonus":[0,6,12,18],"hoe_cap":95,"hoe_bonus":10,"basket_bonus":1,"loot":{"mountain_herb":75,"lingzhi":5,"hemostatic_powder":15,"wound_medicine":5},"amount":2,"rare_level":2,"rare_weight":1,"diversity":6},
+  "harvest":{"actor":"soyeon","title":"깊은 산속으로","chance":80,"duration":1,"weight":1,"repeat":true,"success":62,"growth":30,"rations":10,"risk":true,"major_bonus":{"tournament":3,"bandits":-10,"scarcity":5},"level_bonus":[0,6,12,18],"hoe_cap":95,"hoe_bonus":10,"basket_bonus":1,"loot":{"mountain_herb":75,"lingzhi":5,"hemostatic_powder":15,"wound_medicine":5},"amount":2,"rare_level":2,"rare_weight":1,"diversity":6},
   "appraise":{"book_bonus":5,"chance":55,"share":["hemostatic_powder","wound_medicine"],"guided":85,"success":80,"growth":35,"doctor_growth":12,"limit":3},
   "stall":{"actor":"soyeon","title":"약재 장사 연습","chance":75,"duration":1,"weight":1,"repeat":true,"success":80,"growth":20,"silver":[10,15],"cost":{"mountain_herb":1}},
   "miss":{"harvest":14,"appraise":18,"stall":10},

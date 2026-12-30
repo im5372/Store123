@@ -82,7 +82,7 @@ func _initialize() -> void:
 	s.new_run(42)
 	while not s.invasion_reached():
 		check(advance(s), "advance to invasion")
-	check(s.day == 10 and not advance(s), "invasion date cap")
+	check(s.day == s.config.invasion_day and not advance(s), "invasion date cap")
 	check(not s.buy("iron_sword") and not s.expand_warehouse() and not s.set_interest("rations"), "invasion locks operations")
 	s.new_run(42)
 	check(s.day == 1 and s.silver == 300 and s.capacity() == 12 and s.slots_used() == 5 and s.interest_id == "", "reset")

@@ -362,6 +362,8 @@ func speak(s) -> void:
 			combine = true
 		if note.kind == "thanks" and last in ["success","failure"] and lines.size() >= limit and note.event == last_event:
 			combine = true
+		if note.kind=="field_report" and visit.has("scene"):
+			continue
 		if lines.size() >= limit and not combine:
 			break
 		if note.kind == "reward":
@@ -387,6 +389,14 @@ func speak(s) -> void:
 				var herb: String = feature.event.used.keys().front()
 				values.material = "이번엔 %s 한 첩을 달여 보았어요. "%s.catalog[herb].name
 		var message: String = _say(s,kind,values,lines.is_empty())
+		if kind=="field_report":
+			var event: Dictionary = s.world.major.records[note.event]
+			event.get_or_add("heard",{})[p.id] = s.day
+			var key: String = note.event+"-"+p.id
+			episodes[key] = {"id":key,"title":event.title,"major":note.event,"actor":p.id,"day":s.day,"text":message,"status":"완료","event":note.event,"inline":true}
+			if not visit.has("scene"):
+				visit.scene = key
+				visit.options = []
 		if not feature.is_empty() and note.key==feature.key:
 			special.feature(s,feature,message)
 		delivered[p.id + note.key] = s.day

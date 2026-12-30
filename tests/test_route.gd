@@ -44,7 +44,7 @@ func play_to(target: int) -> void:
 		s.next_day()
 
 func facts() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	var r := read_route()
 	check(r.days.keys()==[5,10] and r.days[5][0].title=="무림대회" and r.days[10][0].title=="마교 침공","public only")
 	s.config.invasion_day = 36
@@ -54,11 +54,11 @@ func facts() -> void:
 	r = read_route()
 	check(r.duration==36 and r.days.keys()==[13,36],"configured duration")
 	s.config.invasion_day = 10
-	s.new_run(3)
+	s.new_run(3,null,10)
 	s.story.notify("hwa","hidden","shortage",{},"shortage")
 	s.people.baek.history.append({"text":"비밀"})
 	check(read_route().rumors.is_empty() and not str(read_route().days).contains("비밀"),"hidden")
-	s.new_run(3)
+	s.new_run(3,null,10)
 	play_to(4)
 	r = read_route()
 	check(r.rumors.has("shortage") and r.rumors.shortage.day==3 and r.rumors.shortage.name=="화진","heard")
@@ -103,7 +103,7 @@ func segments(j: Journey) -> void:
 	var copy := slot()
 	check(copy.resume() and copy.state.world.major.selected=={1:"trial_a",2:"invasion"},"no reroll")
 	check(copy.state.world.major.notes==major.notes and read_route().days[4].any(func(row):return row.origin=="점주수첩"),"notebook data")
-	check(j.start(3),"fresh journey")
+	check(j.start(3,"none",null,10),"fresh journey")
 	s = j.state
 	check(s.world.major.notes.is_empty() and s.world.major.selected[1]=="tournament","fresh schedule")
 
@@ -111,7 +111,7 @@ func run() -> void:
 	facts()
 	DirAccess.make_dir_recursive_absolute(folder)
 	var j := slot()
-	check(j.start(3),"start")
+	check(j.start(3,"none",null,10),"start")
 	s = j.state
 	segments(j)
 	play_to(8)
@@ -173,7 +173,7 @@ func run() -> void:
 	s = j.state
 	check(s.world.major.selected=={1:"tournament",2:"invasion"},"legacy schedule")
 	check(not "7일까지" in str(read_route().rumors),"hide legacy dates")
-	check(j.start(2) and j.state.journal.announcements.is_empty() and j.state.journal.entries.is_empty(),"new journey")
+	check(j.start(2,"none",null,10) and j.state.journal.announcements.is_empty() and j.state.journal.entries.is_empty(),"new journey")
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)

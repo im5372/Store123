@@ -17,7 +17,7 @@ func close() -> void:
 		s.finish_visit()
 
 func neutral_run() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	s.world.market.daily_percent = [100]
 	for id in s.catalog:
 		s.world.rates[id] = 100
@@ -69,7 +69,7 @@ func prices() -> void:
 	check(not s.world.events.shortage.occurred and s.world.events.shortage.heard == 0 and s.world.price(s,"wound_medicine")==25,"cancelled means no prediction or effect")
 
 func relations() -> void:
-	s.new_run(7)
+	s.new_run(7,null,10)
 	s.current = s.people.baek
 	for n in [0,20,39,40,79,80,100]:
 		s.current.favor = n
@@ -79,7 +79,7 @@ func relations() -> void:
 		check(text.begins_with(s.story.words.baek.tone[s.tier(n)]),"tone")
 		check(s.story._say(s,"personal",{}).is_empty() == (n < 40),"personal tier")
 	for n in [20,40,80]:
-		s.new_run(3)
+		s.new_run(3,null,10)
 		s.people.hwa.favor = n
 		s.world.events.shortage.disclosure = 80
 		s.day = 2
@@ -87,7 +87,7 @@ func relations() -> void:
 		check(s.story.inbox.hwa.is_empty() == (n < 40),"information tier")
 
 func treatment(old: bool, supply: bool, success: bool) -> void:
-	s.new_run(77)
+	s.new_run(77,null,10)
 	s.world.events.clear()
 	var h: Dictionary = s.people.hwa
 	var j: Dictionary = s.people.jang
@@ -141,7 +141,7 @@ func treatment(old: bool, supply: bool, success: bool) -> void:
 	close()
 
 func side_events() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	s.world.events.clear()
 	s.world.schedule(s,"road",6)
 	s.world.schedule(s,"herbs",6)
@@ -162,7 +162,7 @@ func side_events() -> void:
 	check(s.journal.entries.is_empty(), "no private side effects in journal")
 	s.world.cancel(s,"road","호위로 확보")
 	check(not s.world.active("road",7) and s.world.events.road.result == "호위로 확보","cancel reason")
-	s.new_run(3)
+	s.new_run(3,null,10)
 	s.day = 5
 	s.world.morning(s)
 	s.people.hwa.stock = {}

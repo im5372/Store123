@@ -61,7 +61,7 @@ func offer(p: Dictionary,sent: Dictionary,rare: bool) -> Dictionary:
 func fieldwork(s,p: Dictionary) -> void:
 	var engine = s.activities
 	var id := "harvest"
-	if choice(s)=="independent" and p.picked.get(HERB,0)>0:
+	if (choice(s)=="independent" or s.world.major.season.market_day(s)) and p.picked.get(HERB,0)>0 and p.stock.get(HERB,0)>0:
 		id = "stall"
 	var plan: Dictionary = engine.plan(p,id,s.day)
 	if plan.is_empty() or not engine._roll(data[id].chance):
@@ -112,7 +112,8 @@ func appraise(s,reserved: Array) -> void:
 	var count: int = p.history.filter(func(e):return e.id=="appraise" and e.ok).size()
 	if p.stock.get(HERB,0)<1 or count>=spec.limit or (count>0 and choice(s)!="learn"):
 		return
-	if not a._roll(spec.guided if count>0 else spec.chance):
+	var bonus: int = s.world.major.season.rules.effects.plum.appraisal if s.world.major.season.event(s,s.day).get("id")=="plum" else 0
+	if not a._roll((spec.guided if count>0 else spec.chance)+bonus):
 		return
 	var e := {"id":"appraise","actor":ID,"target":"hwa","title":"약재 감별","start":s.day,"end":s.day,
 		"key":"appraise-%d"%s.day,"cost":{HERB:1}}

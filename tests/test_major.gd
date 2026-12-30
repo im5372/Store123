@@ -40,7 +40,7 @@ func spec(title: String,segment := 1) -> Dictionary:
 	return {"title":title,"segments":[segment],"offset":2,"duration":1,"weight":1}
 
 func draw() -> void:
-	s.new_run(12)
+	s.new_run(12,null,10)
 	var m = s.world.major
 	m.definitions.tournament.enabled = false
 	m.choose(s)
@@ -79,7 +79,7 @@ func draw() -> void:
 	check(route.sections.size()==6 and route.sections[2].theme=="정사충돌" and m.records.invasion.day==30,"30 days")
 
 func linked() -> void:
-	s.new_run(2)
+	s.new_run(2,null,10)
 	s.config.invasion_day = 30
 	var m = s.world.major
 	m.definitions.child = spec("후속",2)
@@ -106,7 +106,7 @@ func linked() -> void:
 	check(m.records.child.status=="취소" and not m.records.child.applied and read_route().sections[1].status=="취소","start revalidation")
 
 func conflicts() -> void:
-	s.new_run(7)
+	s.new_run(7,null,10)
 	s.config.invasion_day = 30
 	s.world.events.clear()
 	var m = s.world.major
@@ -124,7 +124,7 @@ func conflicts() -> void:
 	s.day = 8
 	m.close_day(s)
 	check(m.selected[4]=="after" and m.records.after.parents==["2"],"outgoing link")
-	s.new_run(3)
+	s.new_run(3,null,10)
 	m=s.world.major
 	m.definitions.tournament.enabled = false
 	m.definitions.secret = spec("미공개 시험")
@@ -135,7 +135,7 @@ func conflicts() -> void:
 
 func paid() -> void:
 	var j := slot()
-	check(j.start(3),"new")
+	check(j.start(3,"none",null,10),"new")
 	s = j.state
 	var m = s.world.major
 	s.world.events.clear()
@@ -175,7 +175,7 @@ func paid() -> void:
 
 func archive() -> void:
 	var j := slot()
-	check(j.start(8),"ten days")
+	check(j.start(8,"none",null,10),"ten days")
 	s=j.state
 	play_to(10)
 	check(s.invasion_reached() and s.world.major.records.invasion.actual==10,"invasion day")

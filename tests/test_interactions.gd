@@ -15,7 +15,7 @@ func check(ok: bool, label: String) -> void:
 		push_error(label)
 
 func setup(day: int = 6) -> void:
-	shop.new_run(77)
+	shop.new_run(77,null,10)
 	shop.day = day
 	b = shop.people.baek
 	j = shop.people.jang
@@ -221,7 +221,7 @@ func contribution() -> void:
 	close()
 	shop.next_day()
 	check(h.stock.wound_medicine == 1 and shop.medical_contribution == 0 and j.injured, "unfinished care")
-	shop.new_run(77)
+	shop.new_run(77,null,10)
 	check(shop.medical_contribution == 0 and shop.activities.joint.pending.is_empty(), "reset")
 
 func _initialize() -> void:

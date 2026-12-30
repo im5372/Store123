@@ -36,7 +36,7 @@ func route(day: int,title: String) -> bool:
 	return view.days.get(day,[]).any(func(row):return row.title==title)
 
 func normal() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	var d = s.delivery
 	check(not d.dispatch(s,"jang","urgent",{"iron_sword":1}),"unknown recipient")
 	known("jang")
@@ -67,7 +67,7 @@ func normal() -> void:
 	check(d.acknowledge("jang") and not d.acknowledge("jang"),"thanks once")
 
 func events() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	known("baek")
 	s.day = 4
 	var p = s.people.baek
@@ -100,7 +100,7 @@ func events() -> void:
 
 func risk() -> void:
 	var j := slot()
-	check(j.start(3),"new journey")
+	check(j.start(3,"none",null,10),"new journey")
 	s = j.state
 	known("baek")
 	s.world.schedule(s,"road",2)
@@ -122,12 +122,12 @@ func risk() -> void:
 	tomorrow()
 	check(o.received and o.risk=="지연","no reroll")
 	check(j.save() and j.resume() and j.state.delivery.orders[0].received,"saved receipt")
-	check(j.start(4) and j.state.delivery.orders.is_empty(),"new run reset")
+	check(j.start(4,"none",null,10) and j.state.delivery.orders.is_empty(),"new run reset")
 	var old = j.snapshot()
 	old.systems.erase("delivery")
 	check(j._write("active_run.dat",j._pack(old,{"count":0})) and j.resume() and j.state.delivery.orders.is_empty(),"legacy")
 	for lost in [true,false]:
-		s.new_run(3)
+		s.new_run(3,null,10)
 		known("hwa")
 		s.day = 9
 		s.world.schedule(s,"road",10)
@@ -138,7 +138,7 @@ func risk() -> void:
 		check(s.delivery.orders[0].status==("물품 분실" if lost else "미도착") and s.defense.preparation.roster.hwa.stock==stock,"invasion cutoff")
 
 func returns() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	known("jang")
 	s.inventory = {"wound_medicine":3}
 	s.unit_costs = {"wound_medicine":[null,24,35]}
@@ -154,7 +154,7 @@ func returns() -> void:
 	s.inventory.clear()
 	check(s.delivery.recover(s,o.id) and not s.delivery.recover(s,o.id),"reclaim once")
 	check(s.inventory.wound_medicine==2 and s.unit_costs.wound_medicine==[null,24] and s.silver==250,"original costs, no refund")
-	s.new_run(3)
+	s.new_run(3,null,10)
 	known("baek")
 	s.people.baek.activity = {"id":"retreat","end":3}
 	check(s.delivery.dispatch(s,"baek","urgent",{"rations":1}),"absent")
@@ -162,7 +162,7 @@ func returns() -> void:
 	check(s.delivery.orders[0].eta==4,"hold for retreat")
 
 func medicine() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	known("hwa")
 	s.people.hwa.stock.clear()
 	s.people.hwa.requests.clear()
@@ -194,7 +194,7 @@ func press(parent: Node, caption: String) -> void:
 
 func screens() -> void:
 	var j := slot()
-	check(j.start(3),"UI journey")
+	check(j.start(3,"none",null,10),"UI journey")
 	s = j.state
 	known("jang")
 	var ui := preload("res://scenes/main.tscn").instantiate()
@@ -244,7 +244,7 @@ func screens() -> void:
 
 func archive() -> void:
 	var j := slot()
-	check(j.start(9),"full journey")
+	check(j.start(9,"none",null,10),"full journey")
 	s = j.state
 	check(not s.guild.buy(s,"person","jang").is_empty(),"contact")
 	check(s.delivery.dispatch(s,"jang","urgent",{"cotton_armor":1}),"armor")

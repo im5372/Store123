@@ -47,9 +47,9 @@ func stock() -> void:
 	for kind in ["medicine","arms"]:
 		var added := {}
 		for seed_value in range(1,13):
-			s.new_run(seed_value)
+			s.new_run(seed_value,null,10)
 			var plain := preload("res://scripts/shop_state.gd").new()
-			plain.new_run(seed_value)
+			plain.new_run(seed_value,null,10)
 			var book = s.specials
 			check(book.reserve(s,2,kind),"book market")
 			plain.opened = true
@@ -70,7 +70,7 @@ func stock() -> void:
 		check(added.size()>=2 and not added.has("century_herb") and not added.has("clear_sword"),"pool")
 
 func invite(injured: bool) -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	var book = s.specials
 	check(not book.reserve(s,2,"invite","jang"),"unknown")
 	s.open_shop()
@@ -137,7 +137,7 @@ func screens(j: Journey) -> void:
 	await process_frame
 
 func real_visit() -> void:
-	s.new_run(3)
+	s.new_run(3,null,10)
 	s.open_shop()
 	var p = s.current
 	var d: int = p.available
@@ -151,7 +151,7 @@ func real_visit() -> void:
 	check(p.visits.filter(func(v):return v.day==d).size()<=1,"unique")
 
 func invitation_resume(j: Journey) -> void:
-	check(j.start(3),"start invitation")
+	check(j.start(3,"none",null,10),"start invitation")
 	s = j.state
 	s.open_shop()
 	var p = s.current
@@ -183,7 +183,7 @@ func run() -> void:
 	var j := slot()
 	invitation_resume(j)
 	j = slot()
-	check(j.start(3),"new run")
+	check(j.start(3,"none",null,10),"new run")
 	s = j.state
 	var old := j.snapshot().duplicate(true)
 	old.systems.erase("specials")
@@ -216,7 +216,7 @@ func run() -> void:
 	check(viewer.timeline(report).filter(func(line):return "특별 일정" in line).size()==2,"timeline")
 	viewer.free()
 	check(j.save() and j._profile().history.back().report.special_schedules==s.specials.records,"archive")
-	check(j.start(3) and j.state.specials.records.is_empty(),"reset")
+	check(j.start(3,"none",null,10) and j.state.specials.records.is_empty(),"reset")
 	s = j.state
 	await screens(j)
 	s.config.invasion_day = 30
