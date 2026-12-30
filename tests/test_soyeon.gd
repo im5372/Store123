@@ -208,7 +208,7 @@ func finale() -> void:
 	viewer.open(viewer.person.bind("soyeon"))
 	await process_frame
 	check(viewer.page.get_global_rect().end.y<=720,"archive layout")
-	check(has_soyeon(viewer.page),"chronicle ending fallback")
+	check(viewer.page.find_children("*","TextureRect",true,false).any(func(pic):return pic.texture.resource_path=="res://assets/endings/characters/soyeon_herbal_shop.png"),"chronicle shop illustration")
 	viewer.open(viewer.record.bind(j._profile().history.back()))
 	await process_frame
 	check(has_soyeon(viewer.page),"past journey portrait")

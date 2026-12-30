@@ -44,9 +44,9 @@
     "merchant":{"title":"첫 장사","choice":"independent","text":"제가 캔 산약초를 직접 팔았어요. 작은 가게를 열 꿈에 한 발 다가섰답니다!"}
   },
   "endings":{
-    "herb_shop":{"title":"산골의 약재상","text":"소연은 산길에서 익힌 안목과 장터에서 번 밑천으로 작은 약재상을 열었다. 첫 손님은 고향 마을에서 찾아왔다."},
-    "herb_bond":{"title":"약초로 맺은 인연","text":"화진과 여러 번 약초를 가려낸 소연은 의원 곁에서 환자에게 쓸 약재를 고르는 일을 이어 갔다."},
-    "herb_dream":{"title":"접어 버린 꿈","text":"거듭된 시련 끝에 소연은 가게를 열 계획을 내려놓았다. 당장은 몸과 살림을 돌볼 때였다."},
+    "herb_shop":{"image":"res://assets/endings/characters/soyeon_herbal_shop.png","title":"산골의 약재상","text":"소연은 산길에서 익힌 안목과 장터에서 번 밑천으로 작은 약재상을 열었다. 첫 손님은 고향 마을에서 찾아왔다."},
+    "herb_bond":{"image":"res://assets/endings/characters/soyeon_herbal_bond.png","title":"약초로 맺은 인연","text":"화진과 여러 번 약초를 가려낸 소연은 의원 곁에서 환자에게 쓸 약재를 고르는 일을 이어 갔다."},
+    "herb_dream":{"image":"res://assets/endings/characters/soyeon_folded_dream.png","title":"접어 버린 꿈","text":"거듭된 시련 끝에 소연은 가게를 열 계획을 내려놓았다. 당장은 몸과 살림을 돌볼 때였다."},
     "herb_open":{"title":"아직 걷는 산길","text":"소연은 약재상 간판에 쓸 이름을 작은 종이에 적어 두었다. 그 꿈의 뒷이야기는 아직 쓰이지 않았다."}
   }
 }

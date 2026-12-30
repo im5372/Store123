@@ -47,9 +47,9 @@
       "lines":{"text":"홀로 검을 휘두르다 내 보폭에 맞는 초식을 찾았소. 이게 내 검의 시작인가 보오."}}
   },
   "endings":{
-    "rising_blade":{"title":"천하의 신성","text":"그의 검을 본 이들은 더 이상 어느 집안 출신인지 묻지 않았다. 강호가 기억한 이름은 하연이었다."},
-    "sword_friend":{"title":"검우","text":"백운이 검을 내밀면 하연은 웃으며 맞섰다. 서로의 빈틈을 가르쳐 주는 두 사람은 평생의 검우가 되었다."},
-    "family_shadow":{"title":"가문의 그늘","text":"거듭 길을 잃은 하연은 끝내 자신만의 초식을 찾지 못했다. 그는 가문의 검을 다시 배우러 고향으로 돌아갔다."},
+    "rising_blade":{"image":"res://assets/endings/characters/hayeon_rising_blade.png","title":"천하의 신성","text":"그의 검을 본 이들은 더 이상 어느 집안 출신인지 묻지 않았다. 강호가 기억한 이름은 하연이었다."},
+    "sword_friend":{"image":"res://assets/endings/characters/hayeon_sword_friend.png","title":"검우","text":"백운이 검을 내밀면 하연은 웃으며 맞섰다. 서로의 빈틈을 가르쳐 주는 두 사람은 평생의 검우가 되었다."},
+    "family_shadow":{"image":"res://assets/endings/characters/hayeon_family_shadow.png","title":"가문의 그늘","text":"거듭 길을 잃은 하연은 끝내 자신만의 초식을 찾지 못했다. 그는 가문의 검을 다시 배우러 고향으로 돌아갔다."},
     "blade_open":{"title":"미완의 검로","text":"가문의 검과 자신의 검 사이에서 하연이 남긴 물음은 아직 답을 얻지 못했다."}
   }
 }
