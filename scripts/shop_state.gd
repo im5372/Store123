@@ -1,4 +1,5 @@
 extends RefCounted
+const Chronicle = preload("res://scripts/chronicle.gd")
 ## Shop and daily visitor state.
 
 const Activities = preload("res://scripts/activities.gd")
@@ -426,6 +427,7 @@ func _receive() -> void:
 	if queue.is_empty():
 		activities.close_day(self)
 		specials.finish(self)
+		Chronicle.seal(self)
 		return
 	current = people[queue.pop_front()]
 	current.available = day + rng.randi_range(rules.return_days[0], rules.return_days[1])
@@ -756,6 +758,7 @@ func start_defense() -> Dictionary:
 		world.major.finish(self,"invasion","승리" if report.won else "패배")
 		report.major_events = world.major.records.duplicate(true)
 		report.special_schedules = specials.records.duplicate(true)
+		Chronicle.finale(self,report)
 		for id in report.roster:
 			var row: Dictionary = report.roster[id]
 			if row.damage == "전사":

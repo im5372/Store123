@@ -78,6 +78,7 @@ func dispatch(s,target: String,method: String,items: Dictionary) -> bool:
 	for id in items:
 		s.notebook.record(s,"delivery",target,id,items[id],"dispatch")
 	_step(order,s.day,"표행 출발","%s · 제%d일 도착 예정"%[order.service,eta])
+	s.Chronicle.postscript(s)
 	if not s.current.is_empty():
 		s._propose()
 	return true
@@ -103,6 +104,7 @@ func recover(s,id: String) -> bool:
 		o.pending = false
 		o.recovered = true
 		_step(o,s.day,"창고 회수")
+		s.Chronicle.postscript(s)
 		if not s.current.is_empty():
 			s._propose()
 		return true

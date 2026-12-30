@@ -489,10 +489,19 @@ func timeline(r: Dictionary) -> Array:
 
 func review(r: Dictionary) -> void:
 	_begin("지난 여정 되돌아보기")
+	if r.has("chapters"):
+		_link(page,"강호록 열기",_read_chapters.bind(r),true)
 	var list := _scroll()
 	for caption in timeline(r):
 		var label := _line(_card(list),caption)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+func _read_chapters(report: Dictionary) -> void:
+	var reader := preload("res://scripts/chronicle_view.gd").new()
+	add_child(reader)
+	page.hide()
+	reader.closed.connect(page.show)
+	reader.past(report)
 
 func finale(index := -1) -> void:
 	var r: Dictionary = ui.state.defense.result

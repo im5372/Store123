@@ -122,11 +122,14 @@ func viewer_test() -> void:
 	ui.journey = j
 	root.add_child(ui)
 	await process_frame
-	check(ui.showing_discovery and j.item_notices.is_empty(),"notice displayed")
+	check("•" in ui.menu_button.text and j.item_notices.is_empty(),"notice displayed")
 	ui._lobby_book("baek")
 	await process_frame
 	check(ui.records.get_global_rect().end.x<=1280,"journal bounds")
-	ui._book_discoveries("baek")
+	var archive := Viewer.new()
+	ui.add_child(archive)
+	archive.setup(ui)
+	archive.open(archive.discoveries.bind("baek",true))
 	var viewer = ui.get_child(-1)
 	await process_frame
 	await process_frame

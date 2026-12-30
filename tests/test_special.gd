@@ -118,11 +118,7 @@ func screens(j: Journey) -> void:
 	check(v.data.days[5].any(func(row):return row.title=="무림대회"),"public event retained")
 	var resumed := slot()
 	check(resumed.resume() and resumed.state.specials.at(5).kind=="medicine","autosave")
-	press(v,"점주수첩")
-	var notes = ui.get_child(-1)
-	check(notes.list.get_child(0).text.contains("약재 장날") and s.notebook.plans.is_empty(),"separate notebook")
-	press(notes,"돌아가기")
-	await process_frame
+	check(v.notes.disabled and s.notebook.plans.is_empty() and v.data.days[5].any(func(row):return "약재 장날" in row.title),"future booking on route")
 	press(v,"예약 변경 및 취소")
 	editor = v.get_child(-1)
 	press(editor,"병장기 장날")

@@ -5,7 +5,7 @@ signal delivery
 signal guild
 signal route
 signal market
-signal notebook(day: int)
+signal chronicle(day: int)
 signal collection
 signal operate
 signal main
@@ -27,39 +27,14 @@ func _collect(s) -> void:
 	headlines.clear()
 	requests.clear()
 	schedule.clear()
-	var rows := []
-	var seen := {}
 	for id in s.journal.entries:
 		var entry: Dictionary = s.journal.entries[id]
 		if entry.need not in ["","없음"] and requests.size() < 3:
 			requests[id] = entry.name + " · " + entry.need
-		for line in entry.lines:
-			if line.source not in ["소식","결과","진행 중","종료"]:
-				continue
-			var key := str([line.day,line.event,line.text])
-			if seen.has(key):
-				continue
-			seen[key] = true
-			var shared: bool = s.story.chains.has(line.event) and line.text.contains(entry.name)
-			var prefix: String = "" if shared or line.source != "소식" else entry.name+" · "
-			rows.append({"day":line.day,"text":prefix+line.text})
-	for line in s.journal.announcements:
-		if line.source=="치료":
-			rows.append(line)
-	for alert in s.world.alerts:
-		if not rows.any(func(row): return row.text == alert):
-			rows.append({"day":s.day,"text":alert})
-	for order in s.delivery.orders:
-		if order.received:
-			rows.append({"day":order.arrival,"text":"표행 완료 · %s에게 %s 전달"%[order.name,order.summary]})
-	for event in s.world.major.records.values():
-		if event.public and event.finished:
-			var text: String = event.title+" · "+event.status
-			if event.id=="tournament" and s.journal.entries.get("baek",{}).get("lines",[]).any(func(line): return line.get("event")=="tournament" and line.source=="소식"):
-				continue
-			if event.result!="" and event.id!="tournament":
-				text += " · "+event.result
-			rows.append({"day":event.finished,"text":text})
+	for row in s.Chronicle.page(s,s.day):
+		headlines.push_front(row.text.replace("\n"," "))
+		if row.type in ["news","notice","major"]:
+			news.append(row.text)
 	var route_data := preload("res://scripts/route_data.gd").new()
 	route_data.build(s)
 	var forecasts := {}
@@ -82,16 +57,6 @@ func _collect(s) -> void:
 			if row.origin=="천하표국":
 				text += " · "+row.text
 			schedule.append(text)
-	for e in s.specials.records:
-		if e.cancelled:
-			rows.append({"day":e.cancelled,"text":e.title+" 취소 · "+e.reason})
-		elif e.executed:
-			rows.append({"day":e.day,"text":e.title+" · "+e.result})
-	rows.reverse()
-	rows.sort_custom(func(a,b): return a.day > b.day)
-	for row in rows:
-		headlines.append("제%d일  %s" % [row.day,row.text])
-	news = headlines.slice(0,3)
 	upcoming = route_data.next
 
 func _card(parent: Control, title: String, height: int) -> VBoxContainer:
@@ -163,12 +128,13 @@ func refresh(s) -> void:
 	for child in right.get_children():
 		right.remove_child(child)
 		child.queue_free()
-	_summary("오늘의 강호 소식",headlines,"새로 전해진 소식이 없습니다.")
+	var title := "강호록   ·   제%d일"%s.day
+	if s.Chronicle.unread(s,s.day):
+		title += "   • 새 글"
+	var diary := _summary(title,headlines,"아직 적어 둔 이야기가 없습니다.","강호록 열기",chronicle.emit.bind(s.day))
+	for text in headlines.slice(2,5):
+		_line(diary,text)
 	_summary("다가오는 일정",schedule,"공개된 일정이 없습니다.")
-	var plans: Array = s.notebook.on_day(s.day)
-	var count := plans.filter(func(p): return p.done).size()
-	var lines := plans.map(func(p): return ("완료   " if p.done else "계획   ")+s.notebook.describe(s,p))
-	_summary("점주수첩   ·   %d / %d 완료"%[count,plans.size()],lines,"오늘 기록한 계획이 없습니다.","점주수첩 열기",notebook.emit.bind(s.day))
 
 func _menu(root: Control,title: String,actions: Dictionary) -> void:
 	var bar := HBoxContainer.new()

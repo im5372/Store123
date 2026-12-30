@@ -1,5 +1,7 @@
 extends RefCounted
 ## Public snapshots, independent of private inventories, schedules and event rolls.
+var chapters := {}
+var read_pages := {}
 var entries := {}
 var announcements := []
 

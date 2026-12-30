@@ -18,7 +18,7 @@ const FIELDS := {
 	"notebook":["plans","serial"],
 	"specials":["records"],
 	"guild":["records","offers","offer_day"],
-	"journal":["entries","announcements"],
+	"journal":["entries","announcements","chapters","read_pages"],
 	"defense":["preparation","result","rng"]
 }
 var state: Shop
@@ -299,6 +299,8 @@ func _restore(data: Dictionary) -> bool:
 			fields.get_or_add("episodes",{})
 		if name=="journal":
 			fields.get_or_add("announcements",[])
+			fields.get_or_add("chapters",{})
+			fields.get_or_add("read_pages",{})
 		if name=="world":
 			fields.get_or_add("quotes",{})
 		for field in FIELDS[name]:
@@ -400,6 +402,9 @@ func _restore(data: Dictionary) -> bool:
 	if s.guild.offer_day==0:
 		s.guild.refresh(s)
 	Discovery.restore_evidence(s.people,s.journal.entries,s.catalog)
+	for d in range(1,s.day+int(s.opened and s.current.is_empty())):
+		if not s.journal.chapters.has(d):
+			s.journal.chapters[d] = Shop.Chronicle.page(s,d)
 	state = s
 	ui = data.ui
 	generation = data.generation

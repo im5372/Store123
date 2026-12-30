@@ -4,9 +4,10 @@ signal closed
 signal rescheduled
 signal journal
 signal market
-signal notebook(day: int)
+signal chronicle(day: int)
 
 var shop
+var notes := _button("강호록")
 var booking := _button("특별 일정 등록",true)
 var restriction := _label("",17,MUTED)
 
@@ -133,8 +134,7 @@ func build(s) -> void:
 	for b in [previous,home,following]:
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		footer.add_child(b)
-	var notes := _button("점주수첩")
-	notes.pressed.connect(func(): notebook.emit(selected))
+	notes.pressed.connect(func(): chronicle.emit(selected))
 	footer.add_child(notes)
 	for caption in ["강호인연록","시세첩"]:
 		var button := _button(caption)
@@ -243,6 +243,7 @@ func _line(parent: Control,value: String,color := INK) -> void:
 
 func select(day: int) -> void:
 	selected = day
+	notes.disabled = day>shop.day
 	var e: Dictionary = shop.specials.at(day)
 	restriction.text = shop.specials.blocked(shop,day,e.get("id",0))
 	restriction.visible = restriction.text!=""

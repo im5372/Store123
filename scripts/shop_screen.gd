@@ -59,42 +59,10 @@ var profit: Label
 var restriction: Label
 var market_button: Button
 var shopping := false
-var showing_discovery := false
-
-func _notify_discovery() -> void:
-	if showing_discovery or journey==null or journey.item_notices.is_empty():
-		return
-	showing_discovery = true
-	var info: Dictionary = journey.item_notices.pop_front()
-	var notice := PanelContainer.new()
-	notice.mouse_filter = MOUSE_FILTER_IGNORE
-	notice.z_index = 40
-	notice.add_theme_stylebox_override("panel",_style(GREEN,WOOD))
-	var text := _label("새로운 발견   ·   %s   ·   %s   |   강호열전에 기록했습니다.\n%s"%[state.profiles[info.owner].name,info.name,info.text],17,PAPER)
-	text.mouse_filter = MOUSE_FILTER_IGNORE
-	text.custom_minimum_size.x = 610
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	notice.add_child(text)
-	add_child(notice)
-	notice.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
-	notice.offset_left = -325
-	notice.offset_right = 325
-	notice.offset_top = 8
-	notice.offset_bottom = 86
-	notice.size = Vector2(650,78)
-	await get_tree().create_timer(3.5).timeout
-	notice.queue_free()
-	showing_discovery = false
-	_notify_discovery()
-
-func _book_discoveries(owner: String) -> void:
-	var viewer := preload("res://scripts/archive_screen.gd").new()
-	shop_margin.hide()
-	add_child(viewer)
-	viewer.setup(self)
-	viewer.closed.connect(shop_margin.show)
-	viewer.open(viewer.discoveries.bind(owner,true))
+func _refresh_book_mark() -> void:
+	if journey:
+		journey.item_notices.clear()
+	menu_button.text = "메뉴 •" if state.Chronicle.unread(state,state.day) else "메뉴"
 
 func _test_seed() -> int:
 	for arg in OS.get_cmdline_user_args():
@@ -126,7 +94,7 @@ func _ready() -> void:
 	_refresh(saved.get("message","공급상인과 물품을 사고팔 수 있어."))
 	if journey != null:
 		_show_lobby(false)
-		_notify_discovery()
+		_refresh_book_mark()
 		if journey.error != "":
 			save_warning.dialog_text = journey.error
 			save_warning.popup_centered()
@@ -148,7 +116,7 @@ func _save() -> bool:
 		save_warning.dialog_text = journey.error
 		save_warning.popup_centered()
 		return false
-	_notify_discovery()
+	_refresh_book_mark()
 	return true
 
 func _main() -> void:
@@ -181,7 +149,7 @@ func _show_lobby(write := true) -> void:
 	lobby.delivery.connect(_delivery)
 	lobby.guild.connect(_guild)
 	lobby.route.connect(_route)
-	lobby.notebook.connect(_notebook.bind(lobby))
+	lobby.chronicle.connect(_chronicle.bind(lobby))
 	lobby.market.connect(_market)
 	lobby.collection.connect(_collection)
 	lobby.operate.connect(_operate)
@@ -261,17 +229,19 @@ func _service_changed() -> void:
 		lobby.refresh(state)
 	_save()
 
-func _notebook(day: int,source: Control) -> void:
-	var view := preload("res://scripts/notebook_view.gd").new()
+func _chronicle(day: int,source: Control) -> void:
+	if day<1 or day>state.day:
+		return
+	var prior := state.journal.read_pages.duplicate()
+	var view := preload("res://scripts/chronicle_view.gd").new()
 	add_child(view)
 	source.hide()
-	view.closed.connect(source.show)
-	view.changed.connect(func():
+	view.closed.connect(func():
+		source.show()
 		if lobby:
 			lobby.refresh(state)
-		if source!=lobby:
-			source.reload(state)
-		_save()
+		if prior!=state.journal.read_pages:
+			_save()
 	)
 	view.build(state,day)
 
@@ -280,7 +250,7 @@ func _route(parent_view: Control = null) -> void:
 	var view := preload("res://scripts/route_view.gd").new()
 	route_view = view
 	add_child(view)
-	view.notebook.connect(_notebook.bind(view))
+	view.chronicle.connect(_chronicle.bind(view))
 	view.rescheduled.connect(func():
 		if lobby:
 			lobby.refresh(state)
@@ -321,7 +291,7 @@ func _build_menu() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation",12)
 	menu.add_child(col)
-	var actions := {"영업으로 돌아가기":_return_to_shop,"강호인연록":_menu_book,"시세첩":_market,"강호여정도":_route,"개방":_guild,"천하표국":_delivery,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
+	var actions := {"영업으로 돌아가기":_return_to_shop,"강호록":func(): _chronicle(state.day,shop_margin),"강호인연록":_menu_book,"시세첩":_market,"강호여정도":_route,"개방":_guild,"천하표국":_delivery,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
 	for title in actions:
 		var button := _button(title,title=="영업으로 돌아가기")
 		button.custom_minimum_size = Vector2(300,54)
@@ -843,7 +813,7 @@ func _advance() -> void:
 		_on_next_day()
 		return
 	if state.current.is_empty():
-		_refresh("오늘 영업을 마쳤어. 확인한 소식은 강호인연록에 남겨 둘게.")
+		_refresh("오늘 영업을 마쳤어. 확인한 소식은 강호록에 남겨 둘게.")
 	else:
 		page = state.current.id
 		_refresh("새 인연을 강호인연록에 기록했어." if state.current.visits.size() == 1 else "손님의 이야기를 들어 보자.")
@@ -1150,7 +1120,7 @@ func _refresh_records() -> void:
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 12)
 	col.add_child(heading)
-	heading.add_child(_label("강호인연록" if reading else "제%d일  ·  오늘의 강호 소식" % state.day, 26, GREEN))
+	heading.add_child(_label("강호인연록" if reading else "제%d일  ·  강호록" % state.day, 26, GREEN))
 	var entries := state.journal.ledger(state) if reading else state.journal.entries
 	if reading:
 		if entries.is_empty():
@@ -1171,8 +1141,8 @@ func _refresh_records() -> void:
 		col.add_child(detail)
 		var met := state.journal.entries.has(page)
 		if met and journey!=null:
-			var button := _button("발견 기록",true)
-			button.pressed.connect(_book_discoveries.bind(page))
+			var button := _button("강호록",true)
+			button.pressed.connect(_chronicle.bind(state.day,shop_margin))
 			heading.add_child(button)
 		if met:
 			detail.add_child(visuals.thumbnail(page,76))
@@ -1202,9 +1172,10 @@ func _refresh_records() -> void:
 			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			lines.add_child(line)
 	else:
-		if state.activities.reports.is_empty():
-			lines.add_child(_label("오늘은 새로 전해진 소식이 없어.", 20, MUTED))
-		for report in state.activities.reports:
-			var item := _label(report,21)
+		var open := _button("강호록 열기",true)
+		open.pressed.connect(_chronicle.bind(state.day,shop_margin))
+		heading.add_child(open)
+		for row in state.Chronicle.page(state,state.day):
+			var item := _label(row.text,20)
 			item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			lines.add_child(item)

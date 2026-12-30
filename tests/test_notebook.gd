@@ -94,34 +94,42 @@ func run() -> void:
 	root.add_child(ui)
 	await process_frame
 	var before := var_to_bytes(j.snapshot())
-	press(ui.lobby,"점주수첩 열기")
+	press(ui.lobby,"강호록 열기")
 	press(ui.get_child(-1),"돌아가기")
 	await process_frame
 	press(ui.lobby,"강호여정도")
 	var view = ui.route_view
 	view.jump(6)
-	press(view,"점주수첩")
-	var editor = ui.get_child(-1)
-	check(editor.day==6 and before==var_to_bytes(j.snapshot()),"read only")
-	editor.kind.select(4)
-	editor._fields()
-	editor.memo.text = "배송 일정 확인"
-	press(editor,"계획 저장")
-	press(editor,"돌아가기")
+	check(view.notes.disabled,"future closed")
+	view.jump(1)
+	press(view,"강호록")
+	var reader = ui.get_child(-1)
+	check(reader.day==1 and before==var_to_bytes(j.snapshot()),"read only")
+	check(reader.dates[5].disabled and reader.following.disabled,"future chapter locked")
+	press(reader,"돌아가기")
 	await process_frame
-	check(view.visible and view.selected==6 and view.data.days[6].any(func(r):return r.origin=="점주수첩"),"route refreshed")
-	check(ui.lobby.schedule.any(func(line):return line.contains("배송 일정 확인")),"lobby updated")
-	var saved := slot()
-	check(saved.resume() and saved.state.notebook.on_day(6).size()==1,"autosave")
+	check(view.visible and view.selected==1,"return to route")
 	press(view,"돌아가기")
 	await process_frame
 	check(ui.lobby.enter.text=="영업 준비","ready")
 	ui.lobby.enter.pressed.emit()
 	ui._advance()
 	var guest = s.current.id
+	var held := var_to_bytes(s.visit)
+	press(ui.menu,"강호록")
+	reader = ui.get_child(-1)
+	await process_frame
+	await process_frame
+	check(reader.body.get_global_rect().end.x<=1280 and reader.number.get_global_rect().end.y<=720,"reader bounds")
+	check(reader.day==s.day and reader.body.text.contains(s.profiles[guest].name),"shop chapter")
+	press(reader,"돌아가기")
+	await process_frame
+	check(ui.shop_margin.visible and held==var_to_bytes(s.visit),"no visit mutation")
+	var loaded := slot()
+	check(loaded.resume() and not s.Chronicle.unread(loaded.state,1),"saved reading position")
 	ui._show_lobby()
 	check(ui.lobby.enter.text=="영업 재개","resume")
-	press(ui.lobby,"점주수첩 열기")
+	press(ui.lobby,"강호록 열기")
 	press(ui.get_child(-1),"돌아가기")
 	ui.lobby.enter.pressed.emit()
 	check(s.current.id==guest and s.day==1,"guest retained")

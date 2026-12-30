@@ -83,6 +83,7 @@ func cancel(s,day: int) -> bool:
 	if day<=s.day or e.get("status")!="예약됨":
 		return false
 	_cancel(e,s.day,"점주가 예약을 취소했습니다.")
+	s.Chronicle.postscript(s)
 	return true
 
 func _cancel(e: Dictionary,day: int,message: String) -> void:

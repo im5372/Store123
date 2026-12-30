@@ -203,6 +203,7 @@ func buy(s,kind: String,id: String) -> Dictionary:
 	s.silver -= cost
 	records.append(r)
 	s.notebook.record(s,"intel",id if kind=="person" else "",id if kind=="market" else "")
+	s.Chronicle.postscript(s)
 	return r
 
 func describe(r: Dictionary) -> String:
