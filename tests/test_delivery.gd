@@ -229,13 +229,9 @@ func screens() -> void:
 			before = var_to_bytes(j.snapshot())
 		press(view,"표행 기록")
 		press(view.history,"돌아가기")
-		press(view,"강호인연록")
+		press(view,"강호열전")
 		ui.book_button.pressed.emit()
 		check(view.visible,"journal return")
-		press(view,"강호여정도")
-		press(ui.get_child(-1),"돌아가기")
-		await process_frame
-		check(view.visible,"route return")
 		press(view,"돌아가기")
 		await process_frame
 		check(before==var_to_bytes(j.snapshot()),"unchanged "+mode)

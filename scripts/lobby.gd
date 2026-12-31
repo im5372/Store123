@@ -4,7 +4,7 @@ signal archive(history: bool)
 signal delivery
 signal guild
 signal route
-signal market
+var date: Button
 signal chronicle(day: int)
 signal collection
 signal operate
@@ -51,7 +51,7 @@ func _collect(s) -> void:
 				continue
 			if day==s.day and row.origin=="개방" and not row.has("phase"):
 				continue
-			if row.origin=="점주수첩" and (day==s.day or row.get("phase","").ends_with("완료")):
+			if row.origin=="점주수첩":
 				continue
 			var text: String = "제%d일   %s   ·   %s"%[day,row.origin,row.title]
 			if row.origin=="천하표국":
@@ -160,7 +160,8 @@ func build(s,generation: int,visuals,honor := "초보 상인") -> void:
 	header.add_theme_constant_override("separation",22)
 	root.add_child(header)
 	header.add_child(_label("강호만물상",30,WOOD))
-	var date := _label("제%d일    ·    마교 침공까지 %d일"%[s.day,maxi(0,int(s.config.invasion_day)-s.day)],21,GREEN)
+	date = _button("제%d일    ·    마교 침공까지 %d일"%[s.day,maxi(0,int(s.config.invasion_day)-s.day)],true)
+	date.pressed.connect(route.emit)
 	date.size_flags_horizontal = SIZE_EXPAND_FILL
 	header.add_child(date)
 	stats = _label("",21)
@@ -224,5 +225,5 @@ func build(s,generation: int,visuals,honor := "초보 상인") -> void:
 		var panel := preload("res://scripts/defense_detail.gd").new()
 		add_child(panel)
 		panel.build(s)
-	_menu(root,"현재 여정",{"시세첩":market.emit,"천하표국":delivery.emit,"개방":guild.emit,"강호여정도":route.emit,"강호인연록":book.emit.bind(""),"항전 준비 현황":readiness})
-	_menu(root,"기록과 수집",{"강호열전":archive.emit.bind(false),"역대 만물상":archive.emit.bind(true),"만물보감":collection.emit})
+	_menu(root,"현재 여정",{"강호열전":book.emit.bind(""),"개방":guild.emit,"천하표국":delivery.emit,"항전 준비 현황":readiness})
+	_menu(root,"기록과 수집",{"역대 만물상":archive.emit.bind(true),"만물보감":collection.emit})

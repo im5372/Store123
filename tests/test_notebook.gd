@@ -95,21 +95,10 @@ func run() -> void:
 	await process_frame
 	var before := var_to_bytes(j.snapshot())
 	press(ui.lobby,"강호록 열기")
-	press(ui.get_child(-1),"돌아가기")
-	await process_frame
-	press(ui.lobby,"강호여정도")
-	var view = ui.route_view
-	view.jump(6)
-	check(view.notes.disabled,"future closed")
-	view.jump(1)
-	press(view,"강호록")
 	var reader = ui.get_child(-1)
 	check(reader.day==1 and before==var_to_bytes(j.snapshot()),"read only")
 	check(reader.dates[5].disabled and reader.following.disabled,"future chapter locked")
 	press(reader,"돌아가기")
-	await process_frame
-	check(view.visible and view.selected==1,"return to route")
-	press(view,"돌아가기")
 	await process_frame
 	check(ui.lobby.enter.text=="영업 준비","ready")
 	ui.lobby.enter.pressed.emit()

@@ -162,8 +162,8 @@ func check_ui() -> void:
 	check(actor.visible and actor.texture.atlas.resource_path.ends_with("/soyeon.png"),"visitor art")
 	ui._lobby_book("soyeon")
 	await process_frame
-	check(has_soyeon(ui.records),"journal art")
-	check(ui.records.get_global_rect().end.x<=1280,"journal layout")
+	check(has_soyeon(ui.biographies.page),"journal art")
+	check(ui.biographies.page.get_global_rect().end.x<=1280,"journal layout")
 	ui.free()
 
 func has_soyeon(panel: Control) -> bool:
@@ -205,7 +205,7 @@ func finale() -> void:
 	var viewer=preload("res://scripts/archive_screen.gd").new()
 	ui.add_child(viewer)
 	viewer.setup(ui)
-	viewer.open(viewer.person.bind("soyeon"))
+	viewer.open(viewer.gallery.bind("soyeon",2))
 	await process_frame
 	check(viewer.page.get_global_rect().end.y<=720,"archive layout")
 	check(viewer.page.find_children("*","TextureRect",true,false).any(func(pic):return pic.texture.resource_path=="res://assets/endings/characters/soyeon_herbal_shop.png"),"chronicle shop illustration")

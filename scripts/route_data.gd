@@ -133,8 +133,8 @@ func _purchases(s) -> void:
 	var shown := {}
 	for r in s.guild.records:
 		if r.kind in ["market","person"]:
-			schedule(r.day,r.day,r.title,"개방",r.report.text if r.kind=="person" else "예상 시세 구입 · 시세첩에서 확인")
-		if r.has("major_id") or "강호여정도" not in r.scope:
+			schedule(r.day,r.day,r.title,"개방",r.report.text if r.kind=="person" else "예상 시세 구입 · 개방 구매 기록에서 확인")
+		if r.has("major_id") or (r.kind=="person" and r.report.activity.is_empty()) or r.kind=="market":
 			continue
 		if r.kind=="person":
 			var a: Dictionary = r.report.activity

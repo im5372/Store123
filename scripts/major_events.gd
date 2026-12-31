@@ -104,6 +104,10 @@ func _assign(s,segment: int,id: String,d: Dictionary,first: int) -> void:
 		"public":d.get("disclosure","public")=="public","sale":d.get("disclosure")=="guild",
 		"source":"공통 일정","parents":_parents(d),"children":[],"conditions":d.get("conditions",{}).duplicate(),
 		"exclude":d.get("exclude",[]).duplicate(),"world_event":d.get("world_event",""),"applied":false}
+	# Keep the opening preparation window while withholding the draw from the map.
+	if s.config.invasion_day==15 and segment==1 and records[id].public:
+		records[id].public = false
+		records[id].sale = true
 	for parent in records[id].parents:
 		records[parent].children.append(id)
 
@@ -176,6 +180,16 @@ func choose(s,seed_override = null) -> void:
 			pending.erase(segment)
 	_assign(s,count,"invasion",definitions.invasion,s.config.invasion_day)
 	s.activities.contest_day = records.get("tournament",{}).get("day",0)
+
+func can_prepare(s,e: Dictionary) -> bool:
+	return e.get("public",false) or (s.config.invasion_day==15 and e.get("segment")==1 and e.get("sale",false) and definitions.get(e.id,season.catalog.get(e.id,{})).get("disclosure")=="public")
+
+func hear_visit(s) -> void:
+	var spoken := " ".join(s.visit_speech())
+	for e in records.values():
+		if not e.public and e.sale and e.status=="예정" and e.title in spoken:
+			reveal(e.id,"인물 대화")
+			e.revealed = s.day
 
 func reveal(id: String,source := "개방") -> void:
 	if records.has(id) and not records[id].public:

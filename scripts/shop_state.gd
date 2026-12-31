@@ -441,9 +441,21 @@ func _receive() -> void:
 	journal.meet(self)
 	story.special.begin(self)
 	story.speak(self)
+	world.major.hear_visit(self)
 	current.equipment = economy.equipment(current)
 	journal.entries[current.id].equipment = current.equipment.duplicate(true)
 	_propose()
+
+func visit_speech() -> Array:
+	var speech: Array = visit.lines.duplicate()
+	if visit.get("ask","") != "":
+		speech.append(visit.ask)
+	var scene: Dictionary = story.episodes.get(visit.get("scene",""),{})
+	if not scene.is_empty() and not scene.get("inline",false) and (visit.trades.is_empty() or story.special.waiting(self) or scene.has("reply")):
+		if story.special.waiting(self):
+			speech = [speech.front()] if current.visits.size()==1 and not speech.is_empty() else []
+		speech.append(scene.get("reply",scene.text))
+	return speech
 
 func finish_visit() -> void:
 	if story.special.waiting(self) and not story.special.answer(self,""):
@@ -687,6 +699,7 @@ func _transfer(action: String,item: String) -> void:
 	story.request_line(self)
 	if solved:
 		story.reaction(self,request)
+	world.major.hear_visit(self)
 	_propose()
 
 func pending_request(p: Dictionary,item: String) -> Dictionary:

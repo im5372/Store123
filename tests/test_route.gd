@@ -133,26 +133,12 @@ func run() -> void:
 		elif mode=="shopping":
 			ui._toggle()
 		var before := var_to_bytes(j.snapshot())
-		press(ui.lobby if mode=="lobby" else ui.menu,"강호여정도")
+		(ui.lobby.date if mode=="lobby" else ui.date_label).pressed.emit()
 		var view = ui.route_view
 		for i in 4:
 			await process_frame
-		check(view.selected==8 and view.markers[8].today and view.segment==1 and view.markers.has(10),"auto focus "+mode)
-		press(view,"이전 구간")
-		check(view.segment==0 and view.markers.has(1),"previous")
-		press(view,"다음 구간")
-		check(view.segment==1 and view.markers.has(10),"next")
-		view.markers[10].pressed.emit()
-		check(view.selected==10 and s.day==8,"inspect")
-		press(view,"시세첩")
-		press(ui.get_child(-1),"돌아가기")
-		await process_frame
-		check(view.visible and view.selected==10,"market back")
-		press(view,"강호인연록")
-		ui.book_button.pressed.emit()
-		check(view.visible and view.selected==10,"journal back")
-		press(view,"오늘로 이동")
-		check(view.selected==8,"home")
+		check(view.cards.size()==2 and "마교 침공" in view.cards.back().text and "완료" in view.cards[0].text,"real schedule")
+		check(view.panel.get_global_rect().end.x<=1280 and view.panel.get_global_rect().end.y<=720,"bounds")
 		press(view,"돌아가기")
 		await process_frame
 		check(before==var_to_bytes(j.snapshot()) and (ui.lobby.visible if mode=="lobby" else ui.shop_margin.visible),"unchanged "+mode)

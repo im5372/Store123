@@ -158,9 +158,9 @@ func buy(s,kind: String,id: String) -> Dictionary:
 		r.report = _person(s,id)
 		r.position = s.journal.entries.get(id,{}).get("lines",[]).size()
 		r.title = s.profiles[id].name+"의 근황"
-		r.scope = ["강호인연록"]
+		r.scope = ["강호열전"]
 		if not r.report.activity.is_empty():
-			r.scope.append("강호여정도")
+			r.scope.append("다가오는 일정")
 			r.last = r.report.activity.last
 	elif kind=="market":
 		r.title = s.catalog[id].name+" 시세 전망"
@@ -172,14 +172,14 @@ func buy(s,kind: String,id: String) -> Dictionary:
 		r.quotes = r.original.duplicate(true)
 		r.changed = false
 		r.status = "유효"
-		r.scope = ["시세첩"]
+		r.scope = ["개방"]
 	elif id.begins_with("major/"):
 		r.major_id = id.trim_prefix("major/")
 		var event: Dictionary = s.world.major.records[r.major_id]
 		s.world.major.reveal(r.major_id)
 		event.revealed = s.day
 		r.title = event.title
-		r.scope = ["강호여정도"]
+		r.scope = ["다가오는 일정"]
 		r.first = event.day
 		r.last = event.last
 		r.status = event.status
@@ -187,7 +187,7 @@ func buy(s,kind: String,id: String) -> Dictionary:
 	else:
 		var e: Dictionary = s.world.events[id]
 		r.title = Route.TITLES[id]
-		r.scope = ["강호여정도"]
+		r.scope = ["다가오는 일정"]
 		r.first = e.start
 		r.last = e.end
 		r.status = e.status

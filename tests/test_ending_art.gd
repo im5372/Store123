@@ -62,7 +62,7 @@ func _initialize() -> void:
 				continue
 			verify(v,id)
 			check(v.profile.chronicles[id].count==1,id+" unlocked")
-			v.open(v.person.bind(owner,id))
+			v.open(v.gallery.bind(owner,2,id))
 			verify(v,id)
 			for other in v.groups[owner]:
 				if not v.profile.chronicles.has(other):

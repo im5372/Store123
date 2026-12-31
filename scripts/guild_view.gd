@@ -1,6 +1,5 @@
 extends "res://scripts/service_view.gd"
 
-signal market
 signal bought
 var guild
 var person := OptionButton.new()
@@ -10,7 +9,6 @@ var news := VBoxContainer.new()
 var history := OptionButton.new()
 var modal := AcceptDialog.new()
 var result := _label("",19)
-var market_item := ""
 
 func _art() -> Control:
 	return _stage(guild.rules.art,"개방 정보상  ·  곽삼")
@@ -23,7 +21,7 @@ func build(shop) -> void:
 	center.add_child(_label("정보 의뢰",24,GREEN))
 	for kind in ["person","market"]:
 		center.add_child(HSeparator.new())
-		center.add_child(_label("인물 동향" if kind=="person" else "시세 동향",21))
+		center.add_child(_label("인물 동향" if kind=="person" else "물품 수급과 시세",21))
 		var picker := person if kind=="person" else item
 		_picker(picker)
 		for id in (s.profiles if kind=="person" else s.catalog):
@@ -42,7 +40,12 @@ func build(shop) -> void:
 	right.add_child(_label("오늘의 풍문",24,GREEN))
 	news.size_flags_vertical = SIZE_EXPAND_FILL
 	news.add_theme_constant_override("separation",10)
-	right.add_child(news)
+	var scroll_news := ScrollContainer.new()
+	scroll_news.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll_news.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	news.size_flags_horizontal = SIZE_EXPAND_FILL
+	right.add_child(scroll_news)
+	scroll_news.add_child(news)
 	right.add_child(HSeparator.new())
 	right.add_child(_label("구매 기록 다시 보기",19))
 	_picker(history)
@@ -50,10 +53,10 @@ func build(shop) -> void:
 	right.add_child(history)
 	var footer := HBoxContainer.new()
 	body.get_parent().add_child(footer)
-	for caption in ["강호인연록","시세첩","강호여정도"]:
+	for caption in ["강호열전"]:
 		var button := _button(caption)
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		button.pressed.connect({"강호인연록":journal.emit,"시세첩":market.emit,"강호여정도":route.emit}[caption])
+		button.pressed.connect(journal.emit)
 		footer.add_child(button)
 	modal.title = "개방의 정보"
 	modal.ok_button_text = "확인"
@@ -91,7 +94,7 @@ func _refresh() -> void:
 		var spec: Dictionary = guild.product(id)
 		news.add_child(HSeparator.new())
 		news.add_child(_label("희귀 기연" if spec.kind=="rare" else "강호 동향",20,GREEN))
-		var hint := _label(spec.teaser,18)
+		var hint := _label(("제%d일  ·  "%s.world.major.records[id.trim_prefix("major/")].day if id.begins_with("major/") else "")+spec.teaser,18)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		news.add_child(hint)
 		var button := _button("",true)
@@ -122,10 +125,8 @@ func _request(kind: String,id: String) -> void:
 	_show(receipt,true)
 
 func _show(r: Dictionary,fresh: bool) -> void:
-	if r.kind=="market":
-		market_item = r.target
 	speech.text = "헤헤, 이 정도 소식이면 은자가 아깝지 않으실 겁니다." if fresh else "이미 값을 치르신 소식입죠. 다시 들려드릴까요?"
-	result.text = guild.describe(r)+"\n\n"+", ".join(r.scope)+"에 기록되었습니다."
+	result.text = guild.describe(r)+"\n\n"+"개방의 구매 기록에서 다시 확인할 수 있습니다."
 	result.get_parent().scroll_vertical = 0
 	modal.popup_centered(Vector2i(590,410))
 	history.select(0)

@@ -63,10 +63,10 @@ func build(shop) -> void:
 	send.pressed.connect(_preview)
 	var footer := HBoxContainer.new()
 	body.get_parent().add_child(footer)
-	for title in ["표행 기록","강호인연록","강호여정도"]:
+	for title in ["표행 기록","강호열전"]:
 		var b := _button(title)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.pressed.connect({"표행 기록":_history,"강호인연록":journal.emit,"강호여정도":route.emit}[title])
+		b.pressed.connect({"표행 기록":_history,"강호열전":journal.emit}[title])
 		footer.add_child(b)
 	confirm.title = "표행 의뢰 확인"
 	confirm.get_label().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

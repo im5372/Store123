@@ -8,12 +8,14 @@ const HELP := {
 	"perks":"지난 여정의 유산을 이어받아 새로운 여정을 시작할 수 있습니다."
 }
 var journey
+var from_shop := false
 var legacy
 var choice := "none"
 var confirm: Button
 var help_popup := AcceptDialog.new()
 
-func build(slot, preparing := false) -> void:
+func build(slot, preparing := false, shop := false) -> void:
+	from_shop = shop
 	journey = slot
 	legacy = slot.legacy
 	profile = slot._profile()
@@ -87,7 +89,7 @@ func _icon(canvas: Control,group: String) -> void:
 func collection() -> void:
 	_begin("만물보감")
 	var header := page.get_child(0)
-	header.get_child(0).text = "로비로 돌아가기"
+	header.get_child(0).text = "영업으로 돌아가기" if from_shop else "로비로 돌아가기"
 	header.get_child(-1).custom_minimum_size.x = header.get_child(0).get_combined_minimum_size().x
 	var row := _box(page,true)
 	for group in HELP:

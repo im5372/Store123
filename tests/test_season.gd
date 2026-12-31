@@ -22,7 +22,14 @@ func play(seed_value: int,index: int) -> void:
 	var second: String = chosen[2]
 	var route := Route.new()
 	route.build(s)
-	check(route.sections.size()==3 and route.sections[1].title=="미공개","hidden")
+	check(route.sections.size()==3 and route.sections[0].title=="미공개" and route.sections[1].title=="미공개","hidden")
+	check(j.save() and j.resume(),"save unknowns")
+	s = j.state
+	m = s.world.major
+	check(m.selected==chosen and not m.records[chosen[1]].public and not m.records[second].public,"no disclosure on reload")
+	if index%3==0:
+		var first := s.guild.buy(s,"world","major/"+chosen[1])
+		check(first.get("title")==m.records[chosen[1]].title and first.first==5 and not m.records[second].public,"only purchased event")
 	if index%2==0:
 		var receipt := s.guild.buy(s,"world","major/"+second)
 		check(receipt.get("title")==m.records[second].title and receipt.first==10,"guild")
@@ -30,6 +37,8 @@ func play(seed_value: int,index: int) -> void:
 		check(route.sections[1].title==receipt.title,"disclosure")
 	for d in range(1,16):
 		check(s.day==d and not s.invasion_reached(),"commercial day %d"%d)
+		if d==2:
+			check(m.records[chosen[1]].public,"first announcement")
 		if d==7:
 			check(m.records[second].public,"official announcement")
 		if d in [5,10,15]:
@@ -42,6 +51,8 @@ func play(seed_value: int,index: int) -> void:
 				check(m.records.invasion.actual==0,"before final trade")
 		s.open_shop()
 		while not s.current.is_empty():
+			if d==1 and m.records[chosen[1]].title in " ".join(s.visit_speech()):
+				check(m.records[chosen[1]].public,"revealed through visit")
 			if chosen[1]!="tournament":
 				check("무림대회" not in str(s.visit.lines)+s.visit.get("ask","")+s.story.episodes.get(s.visit.get("scene",""),{}).get("text",""),"no contest")
 			s.finish_visit()

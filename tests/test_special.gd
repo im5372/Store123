@@ -103,32 +103,16 @@ func screens(j: Journey) -> void:
 	ui.journey = j
 	root.add_child(ui)
 	await process_frame
-	press(ui.lobby,"강호여정도")
+	check(s.specials.reserve(s,5,"medicine") and j.save(),"booked in older run")
+	ui.lobby.refresh(s)
+	check(ui.lobby.schedule.any(func(line):return "약재 장날" in line),"legacy schedule")
+	ui.lobby.date.pressed.emit()
 	var v = ui.route_view
-	check(v.booking.disabled and v.restriction.visible,"today blocked")
-	v.jump(5)
-	press(v,"특별 일정 등록")
-	var editor = v.get_child(-1)
-	press(editor,"인연 초청")
-	check(editor.save.disabled,"no strangers")
-	press(editor,"약재 장날")
-	press(editor,"일정 등록")
-	await process_frame
-	check(ui.lobby.schedule.any(func(line):return "약재 장날" in line),"lobby schedule")
-	check(v.data.days[5].any(func(row):return row.title=="무림대회"),"public event retained")
+	check(v.find_children("*","Button",true,false).size()==1,"read only")
+	check("무림대회" in v.cards[0].text,"public event retained")
 	var resumed := slot()
-	check(resumed.resume() and resumed.state.specials.at(5).kind=="medicine","autosave")
-	check(v.notes.disabled and s.notebook.plans.is_empty() and v.data.days[5].any(func(row):return "약재 장날" in row.title),"future booking on route")
-	press(v,"예약 변경 및 취소")
-	editor = v.get_child(-1)
-	press(editor,"병장기 장날")
-	press(editor,"예약 변경")
-	await process_frame
-	check(s.specials.at(5).kind=="arms","edit")
-	press(v,"예약 변경 및 취소")
-	press(v.get_child(-1),"예약 취소")
-	await process_frame
-	check(s.specials.at(5).is_empty() and s.day==1 and s.silver==300,"free cancel")
+	check(resumed.resume() and resumed.state.specials.at(5).kind=="medicine","preserve reservation")
+	check(s.specials.cancel(s,5) and s.day==1 and s.silver==300,"free cancel")
 	ui.queue_free()
 	await process_frame
 

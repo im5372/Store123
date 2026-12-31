@@ -89,8 +89,7 @@ func _initialize() -> void:
 				check(node.text != viewer.endings[id].title,"hidden title")
 			for image in viewer.page.find_children("*","TextureRect",true,false):
 				check(image.texture.resource_path != viewer.endings[id].image,"hidden art")
-	viewer.open(viewer.actors)
-	viewer.open(viewer.person.bind("jang"))
+	viewer.open(viewer.gallery.bind("jang",2))
 	viewer.open(viewer.history)
 	viewer.open(viewer.record.bind(before))
 	viewer.open(viewer.review.bind(before.report))

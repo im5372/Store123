@@ -137,28 +137,77 @@ func _progress(ids: Array) -> String:
 	var n := ids.filter(func(id): return profile.chronicles.has(id)).size()
 	return "%d / %d" % [n,ids.size()]
 
-func gallery() -> void:
-	_begin("강호열전     ·     " + _progress(endings.keys()))
+func gallery(owner := "", tab := 0, selected := "") -> void:
+	var ledger: Dictionary = ui.state.journal.ledger(ui.state)
+	var available := ledger.keys()
+	for id in profiles:
+		if id not in available and groups.has(id) and _known(id):
+			available.append(id)
+	if owner not in available:
+		owner = "" if available.is_empty() else available.front()
+	if owner!="" and not _known(owner):
+		tab = 0
+	if not pages.is_empty():
+		pages[-1] = gallery.bind(owner,tab,selected)
+	_begin("강호열전")
 	var row := _box(page,true)
-	var personal := endings.keys().filter(func(id): return endings[id].owner != "")
-	for overall in [true,false]:
-		var col := _box(_card(row))
-		col.alignment = BoxContainer.ALIGNMENT_CENTER
-		var ids: Array = groups[""] if overall else personal
-		if overall:
-			col.add_child(ui.visuals.background_layer())
-			col.get_child(0).size_flags_vertical = SIZE_EXPAND_FILL
-		else:
-			var portraits := _box(col,true)
-			for owner in groups:
-				if owner != "" and _known(owner):
-					var portrait: TextureRect = ui.visuals._layer(ui.visuals.character(owner,"portrait"))
-					portrait.size_flags_horizontal = SIZE_EXPAND_FILL
-					portraits.add_child(portrait)
-		_line(col,_progress(ids),32,GREEN)
-		var button := _link(col,"강호의 결말" if overall else "인물 열전",open.bind(overall_grid if overall else actors),overall)
-		button.custom_minimum_size.y = 96
-		button.add_theme_font_size_override("font_size",30)
+	var left := _box(row,false,2)
+	for id in available:
+		var actor := _link(left,profiles[id].name,gallery.bind(id,tab),id==owner)
+		actor.custom_minimum_size.y = 66
+		if _known(id):
+			actor.icon = ui.visuals.character(id,"portrait")
+			actor.add_theme_constant_override("icon_max_width",52)
+	var space := Control.new()
+	space.size_flags_vertical = SIZE_EXPAND_FILL
+	left.add_child(space)
+	_link(left,"강호의 결말  "+_progress(groups[""]),open.bind(overall_grid))
+	var panel := _card(row)
+	panel.size_flags_stretch_ratio = 8
+	var right := _box(panel)
+	if owner=="":
+		_line(right,"아직 전해진 인물 이야기가 없습니다.",22,MUTED)
+		return
+	var tabs := _box(right,true,0)
+	var titles := ["현재 인연","지난 이야기","인물별 결말"]
+	for i in titles.size():
+		var button := _link(tabs,titles[i],gallery.bind(owner,i),tab==i)
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		button.disabled = i!=0 and not _known(owner)
+	if tab==2:
+		if selected not in groups[owner] or not profile.chronicles.has(selected):
+			selected = ""
+		_person(right,owner,selected)
+		return
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
+	var col := _box(scroll,false,0)
+	if tab==1:
+		_stories(col,owner)
+	else:
+		_current_bond(col,owner,ledger.get(owner,{}))
+
+func _current_bond(col: Control,owner: String,entry: Dictionary) -> void:
+	if entry.is_empty():
+		_line(col,"이번 여정에서 확인한 소식이 없습니다.",20,MUTED)
+		return
+	if ui.state.journal.entries.has(owner):
+		var top := _box(col,true,0)
+		top.add_child(ui.visuals.thumbnail(owner,94))
+		var info := _box(top,false,0)
+		_line(info,entry.name+"   ·   "+entry.role,23,GREEN)
+		ui._gauges(info,owner,entry)
+		ui._equipment_slots(col,entry.get("equipment",{}))
+		_line(col,"상태  %s (제%d일 확인)    ·    필요 물품  %s (제%d일 확인)"%[entry.status,entry.status_day,entry.need,entry.need_day],18)
+		if entry.has("last_work"):
+			_line(col,"최근 활동   "+entry.last_work,18,MUTED)
+	else:
+		_line(col,"아직 직접 만나지 못했습니다.",19,MUTED)
+	col.add_child(HSeparator.new())
+	for record in entry.lines:
+		_line(col,"제%d일    %s    ·    %s"%[record.day,record.source,record.text],18).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 func _tile(parent: Control,id: String,callback: Callable,compact := false) -> void:
 	var locked: bool = not profile.chronicles.has(id)
@@ -182,7 +231,7 @@ func _tile(parent: Control,id: String,callback: Callable,compact := false) -> vo
 	thumb.gui_input.connect(_tap.bind(callback))
 	var button := _link(box,endings[id].title,callback,true)
 	if compact:
-		button.custom_minimum_size.x = 196
+		button.custom_minimum_size.x = 165
 		button.size_flags_vertical = SIZE_SHRINK_CENTER
 		button.add_theme_font_size_override("font_size",18)
 
@@ -208,66 +257,12 @@ func _known(owner: String) -> bool:
 		return true
 	return profile.get("item_discoveries",{}).values().any(func(d):return d.owner==owner)
 
-func actors() -> void:
-	_begin("인물 열전")
-	var grid := GridContainer.new()
-	grid.columns = mini(5,groups.size()-1)
-	grid.size_flags_vertical = SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation",12)
-	grid.add_theme_constant_override("v_separation",12)
-	page.add_child(grid)
-	for owner in groups:
-		if owner == "":
-			continue
-		var actor: Dictionary = profiles[owner]
-		var col := _box(_card(grid))
-		if not _known(owner):
-			col.alignment = BoxContainer.ALIGNMENT_CENTER
-			_line(col,"아직 만나지 못한 인물",20,MUTED)
-			continue
-		var portrait: TextureRect = ui.visuals._layer(ui.visuals.character(owner,"portrait"))
-		portrait.size_flags_vertical = SIZE_EXPAND_FILL
-		col.add_child(portrait)
-		var ids: Array = groups[owner]
-		_line(col,actor.role+"    "+_progress(ids))
-		var bar := ProgressBar.new()
-		bar.max_value = ids.size()
-		bar.value = ids.filter(func(id): return profile.chronicles.has(id)).size()
-		bar.show_percentage = false
-		bar.custom_minimum_size.y = 14
-		bar.add_theme_stylebox_override("fill",_style(GREEN,GREEN,5,0))
-		col.add_child(bar)
-		_link(col,actor.name,open.bind(person.bind(owner)),true)
-
-func discoveries(owner: String,local := false) -> void:
-	if not pages.is_empty():
-		pages[-1] = discoveries.bind(owner,local)
-	_begin("발견 기록   ·   "+profiles[owner].name)
-	var row := _box(page,true)
-	var actors_list := _box(row,false,2)
-	for id in profiles:
-		if ui.state.journal.entries.has(id) or (not local and groups.has(id) and _known(id)):
-			_link(actors_list,profiles[id].name,discoveries.bind(id,local),id==owner)
-	var right := _box(row,false,7)
-	if not local:
-		var tabs := _box(right,true,0)
-		_link(tabs,"인물 결말",person.bind(owner))
-		_link(tabs,"발견 기록",discoveries.bind(owner),true)
-	_line(right,"처음 확인한 당시의 기록입니다. 현재 소지품은 강호인연록에서 확인하세요.",17,MUTED)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(scroll)
-	var col := _box(scroll,false,0)
-	if ui.state.journal.entries.has(owner):
-		for line in ui.state.journal.entries[owner].lines:
-			if line.source=="이야기":
-				_line(col,"제%d일 · %s"%[line.day,line.text],18)
-	if owner=="soyeon":
-		for past in profile.history:
-			for line in past.report.get("journal",{}).get(owner,{}).get("lines",[]):
-				if line.source=="이야기":
-					_line(col,"제%d대 · 제%d일 · %s"%[past.generation,line.day,line.text],18)
+func _stories(col: Control,owner: String) -> void:
+	_line(col,"지난 여정에서 전해진 이야기와 처음 확인한 물품의 쓰임",19,GREEN)
+	for past in profile.history:
+		for line in past.report.get("journal",{}).get(owner,{}).get("lines",[]):
+			if line.source in ["이야기","소식","결과"]:
+				_line(col,"제%d대 · 제%d일 · %s"%[past.generation,line.day,line.text],18)
 	var grouped := {}
 	for d in profile.get("item_discoveries",{}).values():
 		if d.owner==owner:
@@ -299,21 +294,14 @@ func example(d: Dictionary) -> void:
 	_line(box,"제%d일 활용   ·   %s"%[d.used,d.activity])
 	_line(box,d.text,23,GREEN)
 
-func person(owner: String,selected := "") -> void:
-	if not pages.is_empty():
-		pages[-1] = person.bind(owner,selected)
-	_begin(profiles[owner].name+"     ·     "+_progress(groups[owner]))
-	var row := _box(page,true)
+func _person(parent: Control,owner: String,selected: String) -> void:
+	var row := _box(parent,true)
 	var list := _box(row,false,3)
 	for id in groups[owner]:
-		_tile(list,id,person.bind(owner,id),true)
+		_tile(list,id,gallery.bind(owner,2,id),true)
 		if selected == "" and profile.chronicles.has(id):
 			selected = id
 	var panel := _box(row,false,7)
-	var tabs := _box(panel,true,0)
-	_link(tabs,"인물 결말",person.bind(owner),true)
-	var available := _known(owner)
-	_link(tabs,"발견 기록",discoveries.bind(owner)).disabled = not available
 	if selected == "":
 		panel.alignment = BoxContainer.ALIGNMENT_CENTER
 		_line(panel,"아직 발견한 결말이 없습니다.",22,MUTED)

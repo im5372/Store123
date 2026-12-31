@@ -72,7 +72,7 @@ func valid(d) -> bool:
 func eligible(s,id: String) -> bool:
 	var d: Dictionary = specs[id]
 	var major: Dictionary = s.world.major.records.get(d.major,{})
-	if not major.get("public",false) or major.status=="취소" or not s.people.has(d.actor):
+	if not s.world.major.can_prepare(s,major) or major.status=="취소" or not s.people.has(d.actor):
 		return false
 	var delta: int = s.day-major.day
 	if delta<d.window[0] or delta>d.window[1] or s.invasion_reached():
@@ -330,6 +330,7 @@ func answer(s,choice: String) -> bool:
 		log_line(s,row.actor,row.id,"점주 · "+o.text)
 	log_line(s,row.actor,row.id,row.reply)
 	s.visit.options = []
+	s.world.major.hear_visit(s)
 	return true
 
 func close(s) -> void:

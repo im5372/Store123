@@ -54,7 +54,7 @@ func _run() -> void:
 	check(before == report_bytes(),"completed report preserved")
 	check(current_scene.lobby.visible and not current_scene.shop_margin.visible,"lobby first")
 	check("300" in current_scene.lobby.stats.text and "5 / 12" in current_scene.lobby.stats.text,"real summary")
-	check(shop.world.major.records[shop.world.major.selected[1]].title in current_scene.lobby.upcoming and current_scene.lobby.requests.is_empty(),"public schedule")
+	check(shop.world.major.records[shop.world.major.selected[1]].title not in current_scene.lobby.upcoming and current_scene.lobby.requests.is_empty(),"public schedule")
 	var run_id = shop.run_id
 	current_scene.lobby.enter.pressed.emit()
 	current_scene._advance()

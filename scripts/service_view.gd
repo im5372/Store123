@@ -2,7 +2,6 @@ extends "res://scripts/ui_base.gd"
 
 signal closed
 signal journal
-signal route
 var s
 var wallet := _label("",21,GREEN)
 var speech := _label("",19)

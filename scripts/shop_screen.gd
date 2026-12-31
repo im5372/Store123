@@ -3,7 +3,7 @@ extends "res://scripts/ui_base.gd"
 
 const ShopState = preload("res://scripts/shop_state.gd")
 var state := ShopState.new()
-var date_label: Label
+var date_label: Button
 var silver_label: Label
 var space_label: Label
 var warehouse_grid: GridContainer
@@ -24,11 +24,8 @@ const Lobby = preload("res://scripts/lobby.gd")
 var lobby: Lobby
 var menu: PopupPanel
 var menu_button: Button
-var from_lobby := false
 var route_view: Control
-var route_return := {}
-var prior_page := ""
-var prior_reading := false
+var biographies: Control
 var save_warning: AcceptDialog
 
 var finale := preload("res://scripts/defense_screen.gd").new()
@@ -57,7 +54,6 @@ var more: Button
 var amount_label: Label
 var profit: Label
 var restriction: Label
-var market_button: Button
 var shopping := false
 func _refresh_book_mark() -> void:
 	if journey:
@@ -79,7 +75,7 @@ func _ready() -> void:
 	add_child(finale)
 	finale.hide()
 	var saved: Dictionary = {} if journey == null else journey.ui
-	reading = saved.get("reading",false)
+	reading = false
 	page = saved.get("page","")
 	selected = saved.get("selected","")
 	if GROUPS.has(saved.get("category")):
@@ -108,8 +104,8 @@ func _ready() -> void:
 func _save() -> bool:
 	if journey == null:
 		return true
-	journey.ui = {"reading":prior_reading if from_lobby else reading,
-		"page":prior_page if from_lobby else page,"shopping":shopping,
+	journey.ui = {"reading":false,
+		"page":page,"shopping":shopping,
 		"selling":counter.selling,"supplier_count":counter.count,
 		"selected":selected,"category":category,"quantity":quantity,"message":status_label.text}
 	if not journey.save() or journey.error != "":
@@ -131,11 +127,6 @@ func _main() -> void:
 func _show_lobby(write := true) -> void:
 	if journey == null or (write and not _save()):
 		return
-	if from_lobby:
-		reading = prior_reading
-		page = prior_page
-		from_lobby = false
-		_refresh_records()
 	shop_margin.hide()
 	finale.hide()
 	if lobby:
@@ -150,27 +141,43 @@ func _show_lobby(write := true) -> void:
 	lobby.guild.connect(_guild)
 	lobby.route.connect(_route)
 	lobby.chronicle.connect(_chronicle.bind(lobby))
-	lobby.market.connect(_market)
 	lobby.collection.connect(_collection)
 	lobby.operate.connect(_operate)
 	lobby.main.connect(_main)
 	lobby.book.connect(_lobby_book)
 	lobby.archive.connect(_archive)
 
+func _source() -> Control:
+	return lobby if lobby and lobby.visible else shop_margin
+
 func _collection() -> void:
+	var source := _source()
 	var viewer := preload("res://scripts/collection.gd").new()
 	add_child(viewer)
-	lobby.hide()
-	viewer.closed.connect(_show_lobby.bind(false))
-	viewer.build(journey)
+	source.hide()
+	viewer.closed.connect(func():
+		if source==lobby:
+			_show_lobby(false)
+		else:
+			visuals.choose(journey._profile().get("background","basic"))
+			_refresh_guest()
+			source.show())
+	viewer.build(journey, false, source==shop_margin)
 
-func _archive(history: bool) -> void:
+func _archive(history: bool, owner := "", parent: Control = null) -> void:
+	var source := parent if parent else _source()
 	var viewer := preload("res://scripts/archive_screen.gd").new()
 	add_child(viewer)
-	lobby.hide()
+	source.hide()
 	viewer.setup(self)
-	viewer.closed.connect(lobby.show)
-	viewer.open(viewer.history if history else viewer.gallery)
+	viewer.closed.connect(source.show)
+	if history:
+		viewer.open(viewer.history)
+	else:
+		reading = true
+		biographies = viewer
+		viewer.closed.connect(func(): reading = false)
+		viewer.open(viewer.gallery.bind(owner))
 
 func _operate() -> void:
 	if not state.defense.result.is_empty():
@@ -182,23 +189,12 @@ func _operate() -> void:
 		shop_margin.show()
 
 func _lobby_book(id: String) -> void:
-	prior_reading = reading
-	prior_page = page
-	from_lobby = true
-	lobby.hide()
-	shop_margin.show()
-	reading = true
-	page = id if id != "" else page
-	_refresh_records()
+	_archive(false,id)
 
-func _menu_book() -> void:
-	reading = true
-	_refresh_records()
-	_save()
-
-func _return_to_shop() -> void:
-	if reading:
-		_toggle_book()
+func _readiness() -> void:
+	var view := preload("res://scripts/defense_detail.gd").new()
+	add_child(view)
+	view.build(state)
 
 func _delivery() -> void:
 	var source: Control = lobby if lobby and lobby.visible else shop_margin
@@ -206,8 +202,7 @@ func _delivery() -> void:
 	add_child(view)
 	source.hide()
 	view.closed.connect(source.show)
-	view.route.connect(_route.bind(view))
-	view.journal.connect(_route_journal.bind(view))
+	view.journal.connect(_archive.bind(false,"",view))
 	view.changed.connect(_service_changed)
 	view.build(state)
 
@@ -217,9 +212,7 @@ func _guild() -> void:
 	add_child(view)
 	source.hide()
 	view.closed.connect(source.show)
-	view.market.connect(func(): _market(view,view.market_item))
-	view.route.connect(_route.bind(view))
-	view.journal.connect(_route_journal.bind(view))
+	view.journal.connect(_archive.bind(false,"",view))
 	view.bought.connect(_service_changed)
 	view.build(state)
 
@@ -245,41 +238,15 @@ func _chronicle(day: int,source: Control) -> void:
 	)
 	view.build(state,day)
 
-func _route(parent_view: Control = null) -> void:
-	var source: Control = parent_view if parent_view else (lobby if lobby and lobby.visible else shop_margin)
-	var view := preload("res://scripts/route_view.gd").new()
-	route_view = view
-	add_child(view)
-	view.chronicle.connect(_chronicle.bind(view))
-	view.rescheduled.connect(func():
-		if lobby:
-			lobby.refresh(state)
-		_save()
-	)
-	source.hide()
-	view.closed.connect(source.show)
-	view.market.connect(_market.bind(view))
-	view.journal.connect(_route_journal.bind(view))
-	view.build(state)
-
-func _route_journal(view: Control) -> void:
-	route_view = view
-	route_return = {"page":page,"reading":reading}
-	route_view.hide()
-	shop_margin.show()
-	reading = true
-	_refresh_records()
-
-func _market(parent_view: Control = null,focus_item := "") -> void:
-	var source: Control = parent_view if parent_view else (lobby if lobby and lobby.visible else shop_margin)
-	var book := preload("res://scripts/market_book.gd").new()
-	add_child(book)
-	source.hide()
-	book.closed.connect(source.show)
-	book.build(state,focus_item if focus_item!="" else selected)
+func _route() -> void:
+	if is_instance_valid(route_view) and route_view.visible:
+		return
+	route_view = preload("res://scripts/route_view.gd").new()
+	add_child(route_view)
+	route_view.build(state)
 
 func _open_menu() -> void:
-	menu.popup_centered(Vector2i(360,560))
+	menu.popup_centered(Vector2i(524,480))
 
 func _build_menu() -> void:
 	save_warning = AcceptDialog.new()
@@ -291,14 +258,26 @@ func _build_menu() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation",12)
 	menu.add_child(col)
-	var actions := {"영업으로 돌아가기":_return_to_shop,"강호록":func(): _chronicle(state.day,shop_margin),"강호인연록":_menu_book,"시세첩":_market,"강호여정도":_route,"개방":_guild,"천하표국":_delivery,"만물상 로비로":_show_lobby,"메인 화면으로":_main}
-	for title in actions:
-		var button := _button(title,title=="영업으로 돌아가기")
-		button.custom_minimum_size = Vector2(300,54)
-		button.pressed.connect(menu.hide)
-		button.disabled = title == "만물상 로비로" and journey == null
-		button.pressed.connect(actions[title])
-		col.add_child(button)
+	var sections := {
+		"현재 여정":{"강호록":func(): _chronicle(state.day,shop_margin),"강호열전":_toggle_book,"개방":_guild,"천하표국":_delivery,"항전 준비 현황":_readiness},
+		"지난 여정 및 수집":{"역대 만물상":_archive.bind(true),"만물보감":_collection},
+		"게임 관리":{"만물상 로비로":_show_lobby,"메인 화면으로":_main,"게임으로 돌아가기":menu.hide}
+	}
+	for section in sections:
+		col.add_child(_label(section,19,GREEN))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation",10)
+		grid.add_theme_constant_override("v_separation",8)
+		col.add_child(grid)
+		for title in sections[section]:
+			var button := _button(title,title=="게임으로 돌아가기")
+			button.size_flags_horizontal = SIZE_EXPAND_FILL
+			button.disabled = journey==null and title in ["만물상 로비로","만물보감"]
+			if title!="게임으로 돌아가기":
+				button.pressed.connect(menu.hide)
+			button.pressed.connect(sections[section][title])
+			grid.add_child(button)
 
 func _panel() -> PanelContainer:
 	var p := PanelContainer.new()
@@ -315,7 +294,6 @@ func _build_ui() -> void:
 	amount_label = _label("",19)
 	profit = _label("",17)
 	restriction = _label("",17,MUTED)
-	market_button = _button("시세첩")
 	var font := SystemFont.new()
 	font.font_names = PackedStringArray(["Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", "Arial"])
 	var shared_theme := Theme.new()
@@ -343,7 +321,8 @@ func _build_ui() -> void:
 	header.add_theme_constant_override("separation", 20)
 	root.add_child(header)
 	header.add_child(_label("강호만물상", 29))
-	date_label = _label("", 22, GREEN)
+	date_label = _button("",true)
+	date_label.pressed.connect(_route)
 	header.add_child(date_label)
 	progress = _label("", 19, GREEN)
 	header.add_child(progress)
@@ -494,9 +473,7 @@ func _build_ui() -> void:
 	toggle = _button("공급상인")
 	toggle.pressed.connect(_toggle)
 	footer.add_child(toggle)
-	market_button.pressed.connect(_market)
-	footer.add_child(market_button)
-	book_button = _button("강호인연록")
+	book_button = _button("강호열전")
 	book_button.pressed.connect(_toggle_book)
 	footer.add_child(book_button)
 	next_button = _button("다음 날", true)
@@ -816,7 +793,7 @@ func _advance() -> void:
 		_refresh("오늘 영업을 마쳤어. 확인한 소식은 강호록에 남겨 둘게.")
 	else:
 		page = state.current.id
-		_refresh("새 인연을 강호인연록에 기록했어." if state.current.visits.size() == 1 else "손님의 이야기를 들어 보자.")
+		_refresh("새 인연을 강호열전에 기록했어." if state.current.visits.size() == 1 else "손님의 이야기를 들어 보자.")
 	_save()
 
 func _toggle() -> void:
@@ -1035,14 +1012,8 @@ func _refresh_guest(change := 0,gain := 0.0) -> void:
 	_equipment_slots(guest,state.economy.equipment(person))
 	_gauges(guest,person.id,person,change,gain)
 	var missing := state.needs()
-	var speech: Array = state.visit.lines.duplicate()
-	if state.visit.get("ask","") != "":
-		speech.append(state.visit.ask)
+	var speech := state.visit_speech()
 	var scene: Dictionary = state.story.episodes.get(state.visit.get("scene",""),{})
-	if not scene.is_empty() and not scene.get("inline",false) and (state.visit.trades.is_empty() or state.story.special.waiting(state) or scene.has("reply")):
-		if state.story.special.waiting(state):
-			speech = [speech.front()] if person.visits.size()==1 and not speech.is_empty() else []
-		speech.append(scene.get("reply",scene.text))
 	var line := _label("\n".join(speech) if not speech.is_empty() else state.story.words.facts.done, 18)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.add_theme_stylebox_override("normal",_style(Color("#fff4df"),Color("#dac39f"),6,6))
@@ -1081,36 +1052,15 @@ func _refresh_guest(change := 0,gain := 0.0) -> void:
 		guest.add_child(proposal)
 
 func _toggle_book() -> void:
-	if not route_return.is_empty():
-		page = route_return.page
-		reading = route_return.reading
-		route_return.clear()
-		_refresh_records()
-		shop_margin.hide()
-		route_view.show()
-		return
-	if from_lobby:
-		_show_lobby()
-		return
-	reading = not reading
-	_refresh_records()
-	_save()
-
-func _select_page(id: String) -> void:
-	page = id
-	_refresh_records()
-	if route_return.is_empty():
-		_save()
+	if reading:
+		biographies.back()
+	else:
+		_archive(false,page)
 
 func _refresh_records() -> void:
-	var closed := state.opened and state.current.is_empty()
-	records.visible = reading or closed
+	records.visible = state.opened and state.current.is_empty()
 	body.visible = not records.visible
-	book_button.text = "돌아가기" if reading else "강호인연록"
-	menu_button.visible = not from_lobby and route_return.is_empty()
-	next_button.visible = not reading
-	toggle.visible = not reading and not state.current.is_empty()
-	market_button.visible = not reading and not closed
+	toggle.visible = not state.current.is_empty()
 	_clear(records)
 	if not records.visible:
 		return
@@ -1120,43 +1070,7 @@ func _refresh_records() -> void:
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 12)
 	col.add_child(heading)
-	heading.add_child(_label("강호인연록" if reading else "제%d일  ·  강호록" % state.day, 26, GREEN))
-	var entries := state.journal.ledger(state) if reading else state.journal.entries
-	if reading:
-		if entries.is_empty():
-			col.add_child(_label("아직 만난 인물이 없어.", 20, MUTED))
-			return
-		if not entries.has(page):
-			page = entries.keys()[0]
-		for id in entries:
-			var tab := _button(entries[id].name, page == id)
-			if state.journal.entries.has(id):
-				tab.icon = visuals.character(id,"portrait")
-			tab.add_theme_constant_override("icon_max_width",36)
-			tab.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			tab.pressed.connect(_select_page.bind(id))
-			heading.add_child(tab)
-		var entry: Dictionary = entries[page]
-		var detail := HBoxContainer.new()
-		col.add_child(detail)
-		var met := state.journal.entries.has(page)
-		if met and journey!=null:
-			var button := _button("강호록",true)
-			button.pressed.connect(_chronicle.bind(state.day,shop_margin))
-			heading.add_child(button)
-		if met:
-			detail.add_child(visuals.thumbnail(page,76))
-		var facts := VBoxContainer.new()
-		facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		detail.add_child(facts)
-		facts.add_child(_label("%s   ·   %s" % [entry.name,entry.role],22))
-		if met and page=="soyeon":
-			facts.add_child(_label("21세 · 작은 약재상을 여는 것이 꿈이다.    최근 활동  "+entry.get("last_work","미확인"),17,MUTED))
-		if met:
-			_equipment_slots(facts,entry.get("equipment",{}))
-			_gauges(facts,page,entry)
-			facts.add_child(_label("상태  %s (제%d일 확인)       필요 물품  %s (제%d일 확인)" % [entry.status, entry.status_day, entry.need, entry.need_day], 18, MUTED))
+	heading.add_child(_label("제%d일  ·  강호록" % state.day, 26, GREEN))
 	col.add_child(HSeparator.new())
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1166,16 +1080,10 @@ func _refresh_records() -> void:
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.add_theme_constant_override("separation", 12)
 	scroll.add_child(lines)
-	if reading:
-		for record in entries[page].lines:
-			var line := _label("제%d일    %s    ·    %s" % [record.day, record.source, record.text], 19)
-			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			lines.add_child(line)
-	else:
-		var open := _button("강호록 열기",true)
-		open.pressed.connect(_chronicle.bind(state.day,shop_margin))
-		heading.add_child(open)
-		for row in state.Chronicle.page(state,state.day):
-			var item := _label(row.text,20)
-			item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			lines.add_child(item)
+	var open := _button("강호록 열기",true)
+	open.pressed.connect(_chronicle.bind(state.day,shop_margin))
+	heading.add_child(open)
+	for row in state.Chronicle.page(state,state.day):
+		var item := _label(row.text,20)
+		item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lines.add_child(item)

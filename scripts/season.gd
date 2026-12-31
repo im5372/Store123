@@ -34,7 +34,7 @@ func market_day(s) -> bool:
 
 func requests(s) -> void:
 	for e in s.world.major.records.values():
-		if not rules.effects.has(e.id) or not e.has("people") or not e.public or e.status not in ["예정","진행 중"] or e.day-s.day>=5:
+		if not rules.effects.has(e.id) or not e.has("people") or not s.world.major.can_prepare(s,e) or e.status not in ["예정","진행 중"] or e.day-s.day>=5:
 			continue
 		var spec: Dictionary = rules.effects.get(e.id,{})
 		for id in e.people:

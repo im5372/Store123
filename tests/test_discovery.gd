@@ -125,12 +125,9 @@ func viewer_test() -> void:
 	check("•" in ui.menu_button.text and j.item_notices.is_empty(),"notice displayed")
 	ui._lobby_book("baek")
 	await process_frame
-	check(ui.records.get_global_rect().end.x<=1280,"journal bounds")
-	var archive := Viewer.new()
-	ui.add_child(archive)
-	archive.setup(ui)
-	archive.open(archive.discoveries.bind("baek",true))
-	var viewer = ui.get_child(-1)
+	var viewer = ui.biographies
+	check(viewer.page.get_global_rect().end.x<=1280,"journal bounds")
+	viewer.gallery("baek",1)
 	await process_frame
 	await process_frame
 	check(viewer.page.get_global_rect().end.x<=1280 and viewer.page.get_global_rect().end.y<=720,"discovery bounds")
@@ -138,10 +135,10 @@ func viewer_test() -> void:
 	for label in viewer.page.find_children("*","Label",true,false):
 		labels+=label.text
 	check("이번 여정" in labels and "이전 여정" in labels and "장무진" not in labels,"separate knowledge")
-	viewer.open(viewer.person.bind("baek"))
+	viewer.open(viewer.gallery.bind("baek",2))
 	await process_frame
 	check(viewer.page.get_global_rect().end.y<=720,"ending tab bounds")
-	viewer.discoveries("baek")
+	viewer.gallery("baek",1)
 	await process_frame
 	check(viewer.page.get_global_rect().end.y<=720,"archive tab bounds")
 	viewer.back()
@@ -150,7 +147,7 @@ func viewer_test() -> void:
 	check(viewer.page.get_global_rect().end.y<=720,"example bounds")
 	viewer.back()
 	viewer.back()
-	check(ui.shop_margin.visible and ui.reading,"journal return")
+	check(ui.lobby.visible and not ui.reading,"journal return")
 	s.current={}
 	s.queue=[]
 	s.opened=true

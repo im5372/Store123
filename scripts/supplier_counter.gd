@@ -86,9 +86,15 @@ func refresh(id: String) -> void:
 		summary.text = "창고에서 판매할 물품을 선택하세요." if selling else "목록에서 매입할 물품을 선택하세요."
 		return
 	var quote: Dictionary = shop.supplier_preview(id,selling,count)
-	var past = shop.world.historical_average(id,shop.day)
-	var history := "기록 없음" if past==null else _amount(past)
-	summary.text = "%s  ·  %s가 %d은자    |    전일까지 평균 매입 시세 %s"%[shop.catalog[id].name,side,quote.unit,history]
+	var product: Dictionary = shop.catalog[id]
+	if selling:
+		var basis: Dictionary = shop.sale_info(id,true)
+		var paid := "매입가 기록 없음" if not basis.paid else "내 평균 매입가 "+_amount(basis.average)
+		summary.text = "%s  ·  현재 판매가 %d은자    |    %s"%[product.name,quote.unit,paid]
+	else:
+		var diff := int(quote.unit)-int(product.buy_price)
+		var comparison := "기준과 같음" if diff==0 else ("▲ %d 비쌈"%diff if diff>0 else "▼ %d 저렴"%-diff)
+		summary.text = "%s  ·  매입가 %d은자   |   기준 %d   %s   ·   재고 %d개"%[product.name,quote.unit,product.buy_price,comparison,shop.supplier_quantity(id)]
 	if limit==0:
 		result.text = quote.error
 		return
@@ -100,7 +106,7 @@ func refresh(id: String) -> void:
 			result.text = "출고 원가 미확인 %d개  ·  전체 차익 미확인"%(count-quote.known)
 		else:
 			var margin: int = quote.total-quote.cost
-			result.text = "출고 원가 %d은자    ·    예상 차익 %+d은자"%[quote.cost,margin]
+			result.text = "선택분 매입 원가 %d은자    ·    예상 차익 %+d은자"%[quote.cost,margin]
 			result.add_theme_color_override("font_color",GREEN if margin>0 else (Color("#ad421c") if margin<0 else INK))
 	else:
 		result.text = "총 지출 %d은자    ·    최대 매입 가능 %d개"%[quote.total,limit]

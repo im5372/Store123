@@ -64,29 +64,26 @@ func run() -> void:
 		elif mode=="shopping":
 			ui._toggle()
 		var before := var_to_bytes(j.snapshot())
-		press(ui.lobby if mode=="lobby" else ui.menu,"시세첩")
-		var book = ui.get_child(-1)
-		book.select("millennium_ginseng")
-		check("재고 없음" in book.availability.text and book.average.text=="매입가 기록 없음","reference")
-		book.select("wound_medicine")
-		for key in ["buy","visitor","merchant"]:
-			book.tabs[key].pressed.emit()
-			check(book.chart.actual=={1:day_one.wound_medicine[key],2:q[key]} and book.chart.forecast.is_empty(),"observed only "+key)
-			check(book.cards[key][0].text=="현재 %d은자" % q[key],"current "+key)
-		check(book.cards.visitor[2].text.contains(str(q.visitor-day_one.wound_medicine.buy)+"은자"),"visitor margin")
-		check(book.chart.average==day_one.wound_medicine.buy and book.chart.actual.size()==2,"two observations")
-		book.chart.points = {1:Vector2(60,70),2:Vector2(120,60)}
-		var mouse := InputEventMouseMotion.new()
-		mouse.position = Vector2(61,72)
-		book.chart._gui_input(mouse)
-		check(book.chart.hovered==1,"hover")
-		var touch := InputEventScreenTouch.new()
-		touch.position = Vector2(121,60)
-		touch.pressed = true
-		book.chart._gui_input(touch)
-		check(book.chart.hovered==2,"touch")
-		press(book,"돌아가기")
-		await process_frame
+		var labels := ui.find_children("*","Button",true,false).map(func(btn):return btn.text)
+		for caption in ["시세첩","강호인연록","강호여정도","점주수첩","발견 기록","특별 일정 등록"]:
+			check(caption not in labels,"retired "+caption)
+		if mode=="supplier":
+			ui.counter.refresh("wound_medicine")
+			check(str(q.buy)+"은자" in ui.counter.summary.text and "기준" in ui.counter.summary.text,"buy panel")
+			ui.counter.refresh("")
+		if mode=="shopping":
+			ui._open_menu()
+			await process_frame
+			check(ui.menu.size.y<=720 and ui.menu.size.x<=1280,"menu size")
+			press(ui.menu,"게임으로 돌아가기")
+			for title in ["강호열전","역대 만물상","만물보감","항전 준비 현황"]:
+				press(ui.menu,title)
+				var viewer = ui.get_child(-1)
+				await process_frame
+				press(viewer,"영업으로 돌아가기" if title=="만물보감" else "돌아가기")
+				await process_frame
+				check(ui.shop_margin.visible and ui.shopping,"resume from "+title)
+		check(s.world.quotes[1]==day_one and s.world.quotes[2].wound_medicine==q,"price data retained")
 		check(before==var_to_bytes(j.snapshot()) and (ui.lobby.visible if mode=="lobby" else ui.shop_margin.visible),"read only "+mode)
 	ui.queue_free()
 	await process_frame

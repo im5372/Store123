@@ -193,23 +193,15 @@ func run() -> void:
 			before = var_to_bytes(j.snapshot())
 			view.orders.person.pressed.emit()
 			view.modal.hide()
-		press(view,"강호인연록")
+		press(view,"강호열전")
 		if mode=="lobby":
-			check(ui.records.find_children("*","TextureRect",true,false).all(func(t):return not t.texture is AtlasTexture) and ui.records.find_children("*","Button",true,false).all(func(b):return b.icon==null),"no portrait")
+			check(ui.biographies.page.find_children("*","TextureRect",true,false).all(func(t):return not t.texture is AtlasTexture) and ui.biographies.page.find_children("*","Button",true,false).all(func(b):return b.icon==null),"no portrait")
 		ui.book_button.pressed.emit()
 		check(view.visible,"journal return")
-		for title in ["강호여정도","시세첩"]:
-			press(view,title)
-			var sub = ui.get_child(-1)
-			if title=="시세첩":
-				for key in ["buy","merchant","visitor"]:
-					sub.switch(key)
-					check(sub.chart.forecast.size()==3,"chart "+key)
-				sub.select("saber")
-				check(sub.chart.forecast.is_empty(),"hidden other")
-			press(sub,"돌아가기")
-			await process_frame
-			check(view.visible,title+" return")
+		var forecast := s.guild.latest("market",view.item.get_selected_metadata())
+		view._show(forecast,false)
+		check("상인 판매가" in view.result.text and "시세첩" not in view.result.text,"forecast in receipt")
+		view.modal.hide()
 		press(view,"돌아가기")
 		await process_frame
 		check(before==var_to_bytes(j.snapshot()),"unchanged "+mode)
