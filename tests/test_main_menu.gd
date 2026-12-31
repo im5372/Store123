@@ -96,6 +96,8 @@ func _run() -> void:
 	check(current_scene.state.day == 1 and current_scene.state.journal.entries.is_empty() and report_bytes() == before,"clean restart")
 	current_scene.lobby.enter.pressed.emit()
 	while not current_scene.state.invasion_reached():
+		if current_scene.morning_notice:
+			current_scene.morning_notice.confirm.pressed.emit()
 		current_scene._advance()
 		while not current_scene.state.current.is_empty():
 			current_scene._advance()

@@ -1,0 +1,33 @@
+{
+  "unknown": {
+    "file": "unknown.png"
+  },
+  "tournament": {
+    "file": "martial_tournament.png",
+    "story": "천하의 무인들이 비무대에 모였다. 검을 손질하는 소리와 부상에 대비해 약을 챙기는 의원들의 목소리로 장터가 분주하다."
+  },
+  "forge": {
+    "file": "weapon_festival.png",
+    "story": "강호의 장인들이 저마다 벼려 낸 병장기를 펼쳐 놓았다. 좋은 칼을 알아보려는 무인들의 발길이 이어진다."
+  },
+  "plum": {
+    "file": "plum_festival.png",
+    "story": "화산에 매화가 만개했다. 꽃구경을 나온 여행객과 먼 길을 달려온 상인들로 장터가 모처럼 활기를 띤다."
+  },
+  "alliance": {
+    "file": "martial_alliance.png",
+    "story": "마교의 위협에 맞서 강호의 무인들이 뜻을 모으기 시작했다. 장터에서도 다가올 싸움에 대비해 무구를 살피는 이들이 부쩍 늘었다."
+  },
+  "bandits": {
+    "file": "bandit_subjugation.png",
+    "story": "산길을 위협하는 녹림채를 토벌하러 무인들이 나섰다. 고갯길이 다시 열릴지, 상인들은 마음을 졸이며 소식을 기다린다."
+  },
+  "scarcity": {
+    "file": "herb_shortage.png",
+    "story": "산길 사정이 나빠져 약재를 구하기가 어려워졌다. 환자를 돌볼 약을 찾아 의원들이 장터를 바삐 오간다."
+  },
+  "invasion": {
+    "file": "demonic_invasion.png",
+    "story": "마교의 무리가 강호로 밀려온다. 그동안 맺어 온 인연과 마련해 온 물자가 곧 시험대에 오른다."
+  }
+}

@@ -25,6 +25,7 @@ var lobby: Lobby
 var menu: PopupPanel
 var menu_button: Button
 var route_view: Control
+var morning_notice: Control
 var biographies: Control
 var save_warning: AcceptDialog
 
@@ -187,6 +188,25 @@ func _operate() -> void:
 		finale.display(false)
 	else:
 		shop_margin.show()
+		_morning_notice()
+
+func _morning_notice() -> void:
+	if state.opened or state.invasion_reached() or is_instance_valid(morning_notice):
+		return
+	for event in state.world.major.public_events(state):
+		if event.day!=state.day or event.status not in ["예정","진행 중"]:
+			continue
+		var record: Dictionary = state.world.major.records[event.id]
+		if record.get("badge_seen",false):
+			return
+		morning_notice = preload("res://scripts/event_popup.gd").new()
+		add_child(morning_notice)
+		morning_notice.dismissed.connect(func():
+			record.badge_seen = true
+			morning_notice = null
+			_save())
+		morning_notice.build(state,record)
+		return
 
 func _lobby_book(id: String) -> void:
 	_archive(false,id)
@@ -775,6 +795,7 @@ func _on_next_day() -> void:
 			status_label.text = ("무림대회 당일 · " if state.day == state.activities.contest_day else "") + " ".join(state.world.alerts)
 
 		_save()
+		_morning_notice()
 
 func _advance() -> void:
 	counter.selling = false

@@ -160,6 +160,8 @@ func _run() -> void:
 	await process_frame
 	var last_trade := 15 if scene.state.config.invasion_day==15 else 9
 	for d in range(last_trade):
+		if scene.morning_notice:
+			scene.morning_notice.confirm.pressed.emit()
 		scene.next_button.pressed.emit()
 		while not scene.state.current.is_empty():
 			scene.next_button.pressed.emit()

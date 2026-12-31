@@ -137,7 +137,7 @@ func run() -> void:
 		var view = ui.route_view
 		for i in 4:
 			await process_frame
-		check(view.cards.size()==2 and "마교 침공" in view.cards.back().text and "완료" in view.cards[0].text,"real schedule")
+		check(view.cards.size()==2 and "마교 침공" in view.cards.back().text and "종료" in view.cards[0].text,"real schedule")
 		check(view.panel.get_global_rect().end.x<=1280 and view.panel.get_global_rect().end.y<=720,"bounds")
 		press(view,"돌아가기")
 		await process_frame

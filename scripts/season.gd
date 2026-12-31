@@ -32,6 +32,12 @@ func factor(s,item: String,day: int) -> float:
 func market_day(s) -> bool:
 	return event(s,s.day).get("id") in ["plum","scarcity"]
 
+func requested_items(spec: Dictionary,id: String,path: String) -> Array:
+	var items := []
+	for wanted in spec.get(path,[]):
+		items.append({"steel_sword":"steel_saber","basic_sword_manual":"basic_saber_manual"}.get(wanted,wanted) if id=="jang" else wanted)
+	return items
+
 func requests(s) -> void:
 	for e in s.world.major.records.values():
 		if not rules.effects.has(e.id) or not e.has("people") or not s.world.major.can_prepare(s,e) or e.status not in ["예정","진행 중"] or e.day-s.day>=5:
@@ -41,8 +47,7 @@ func requests(s) -> void:
 			var p: Dictionary = s.people[id]
 			if s.activities.busy(p,s.day) or s.story.requests.any(func(r):return r.owner==id and r.get("occasion")==e.id):
 				continue
-			for wanted in spec.get(p.path,[]):
-				var item: String = {"steel_sword":"steel_saber","basic_sword_manual":"basic_saber_manual"}.get(wanted,wanted) if id=="jang" else wanted
+			for item in requested_items(spec,id,p.path):
 				if p.stock.get(item,0)>0 or p.requests.any(func(r):return r.options.has(item)):
 					continue
 				if item=="steel_sword" and p.stock.get("clear_sword",0)>0:

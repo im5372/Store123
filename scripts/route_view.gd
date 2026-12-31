@@ -1,6 +1,7 @@
 extends "res://scripts/ui_base.gd"
 ## Read-only. Unknown slots are derived from the segment boundaries, never a hidden record.
 signal closed
+const Notice = preload("res://scripts/event_popup.gd")
 var cards := []
 var panel := PanelContainer.new()
 
@@ -30,6 +31,11 @@ func build(s) -> void:
 		hide()
 		closed.emit()
 		queue_free())
+	var strip := GridContainer.new()
+	strip.columns = 3
+	strip.add_theme_constant_override("h_separation",14)
+	strip.add_theme_constant_override("v_separation",8)
+	col.add_child(strip)
 	var days := GridContainer.new()
 	days.columns = mini(15,total)
 	col.add_child(days)
@@ -44,14 +50,41 @@ func build(s) -> void:
 	var span: int = s.world.major.SPAN
 	for first in range(1,total+1,span):
 		var end := mini(total,first+span-1)
-		var text := "제%d일      미확인 사건"%end
-		var active := false
+		var record := {}
 		for event in events:
 			if event.day>=first and event.day<=end:
-				text = "제%d일      %s     ·     %s"%[event.day,event.title,event.status]
-				active = event.status=="진행 중"
+				record = s.world.major.records[event.id]
 				break
-		var card := _label(text,21,PAPER if active else INK)
-		card.add_theme_stylebox_override("normal",_style(GREEN if active else Color("#fff4dd"),Color("#cbb38c"),6,9))
-		col.add_child(card)
-		cards.append(card)
+		_card(strip,s,record,end)
+
+func _card(strip: Control,s,e: Dictionary,end: int) -> void:
+	var day: int = e.get("day",end)
+	var status: String = e.get("status","미확인")
+	if status=="완료":
+		status = "종료"
+	elif e.get("id")=="invasion" and day==s.day and status=="예정":
+		status = "진행 중"
+	var active := status=="진행 중"
+	var box := PanelContainer.new()
+	box.size_flags_horizontal = SIZE_EXPAND_FILL
+	box.custom_minimum_size.x = 254
+	box.add_theme_stylebox_override("panel",_style(Color("#fff4dd"),GREEN if active else Color("#cbb38c"),9,8))
+	strip.add_child(box)
+	var body := VBoxContainer.new()
+	box.add_child(body)
+	var date := _label("제%d일"%day,19,GREEN)
+	date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(date)
+	var badge := Notice.picture(e.get("id","unknown"),104)
+	body.add_child(badge)
+	var card := _label(e.get("title","미확인 사건")+"\n"+status,19,GREEN if active else WOOD)
+	card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(card)
+	cards.append(card)
+	if day<=s.day and status in ["진행 중","종료"]:
+		var button := _button("다시 보기",active)
+		body.add_child(button)
+		button.pressed.connect(func():
+			var popup := Notice.new()
+			add_child(popup)
+			popup.build(s,e,true))

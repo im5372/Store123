@@ -43,6 +43,7 @@ Godot 프로젝트 관리자에서 `project.godot`을 가져온 뒤 F5를 누른
 ```sh
 godot --headless --path . --import
 godot --headless --path . --script res://tests/test_main_menu.gd
+godot --headless --path . --script res://tests/test_event_badges.gd
 godot --headless --path . --script res://tests/test_journey.gd
 godot --headless --path . --script res://tests/test_archive.gd
 godot --headless --path . --script res://tests/test_legacy.gd

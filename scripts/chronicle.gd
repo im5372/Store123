@@ -345,8 +345,10 @@ static func postscript(s) -> void:
 
 func compose(s) -> void:
 	for e in s.world.major.records.values():
-		if e.actual==day and e.public and e.get("revealed",0)<=day and e.id!="invasion":
-			add("event/"+e.id,"major",(particle(e.title,"이가")+" 시작됐다. "+e.get("summary","")).strip_edges(),"","현장")
+		var last_morning: bool = e.id=="invasion" and s.config.invasion_day==15 and e.day==day
+		if (last_morning or (e.actual==day and e.id!="invasion")) and e.public and e.get("revealed",0)<=day:
+			var intro: String = words.mornings.get(e.id,particle(e.title,"이가")+" 시작됐다.")
+			add("event/"+e.id,"major",(intro+" "+e.get("summary","")).strip_edges(),"","현장")
 	services(s)
 	var known := {}
 	for id in s.journal.entries:
